@@ -27,53 +27,53 @@ Project's internal codename:
 -->
 
 ### User persona 1
-**Persona description**: Game browser
-**Name**: Alex
-**Importance of users corresponding to this persona**: Very High - 75% of users
-**Broad goal**: Find new games to add to my catalogue
+**Persona description**: Game browser <br>
+**Name**: Alex<br>
+**Importance of users corresponding to this persona**: Very High - 75% of users<br>
+**Broad goal**: Find new games to add to my catalogue<br>
 
 User stories:
 - As a game browser, I want to be recommended games based on my taste.
-    Recommendation Quiz
-    Suggestions list
+	- Recommendation Quiz
+    - Suggestions list
 - As a game browser, I want to see what are the popular games that I can purchase.
-	Home highlight games
+	- Home highlight games
 - As a game browser, I want to look up games.
-	Search bar
-	Filter
-	Sort
+	- Search bar
+	- Filter
+	- Sort
 - As a game browser, I want to see game details.
-	Game details page
-	Comments
+	- Game details page
+	- Comments
 - As a game browser, I want to see if a game will be worth buying.
-	Prediction of play time
-	Value score (price vs. playtime)
+	- Prediction of play time
+	- Value score (price vs. playtime)
 ### User persona 2
-**Persona description**: Social gamer
-**Name**: Vincent
-**Importance of users corresponding to this persona**: Moderate - 10% of users
-**Broad goal**: See friend stats and comments
+**Persona description**: Social gamer<br>
+**Name**: Vincent<br>
+**Importance of users corresponding to this persona**: Moderate - 10% of users<br>
+**Broad goal**: See friend stats and comments<br>
 
 User stories:
 - As a social gamer, I want to access my steam friend list.
-	Steam account connection
-	Friend status
-	Last logged in
+	- Steam account connection
+	- Friend status
+	- Last logged in
 - As a social gamer, I want to see what games my friends are recommended and what they think of them.
-	Shared recommended games
-	Commenting
+	- Shared recommended games
+	- Commenting
 - As a social gamer, I want to see how much time a friend will play a game.
-	Play time prediction
-	Achievement completion prediction
+	- Play time prediction
+	- Achievement completion prediction
 - As a social gamer, I want to discuss games and predictions with friends.
-	Comments feature
-	Reactions
-	Highlight game to friends
+	- Comments feature
+	- Reactions
+	- Highlight game to friends
 ### User persona 3
-**Persona description**: Stats enjoyer
-**Name**: Lucy
-**Importance of users corresponding to this persona**: Moderate - 10% of users
-**Broad goal**: See account metrics, game metrics and discuss.
+**Persona description**: Stats enjoyer<br>
+**Name**: Lucy<br>
+**Importance of users corresponding to this persona**: Moderate - 10% of users<br>
+**Broad goal**: See account metrics, game metrics and discuss.<br>
 
 User stories:
 - As a stats enjoyer, I want to see my account metrics.
@@ -82,21 +82,21 @@ User stories:
 	- Favourite genres
 	- Average play time (general, by genre, by tag)
 - As a stats enjoyer, I want to compare my stats to global averages and friends.
-	Friend list with toggle stats columns
-	Global stats for given game in profile
+	- Friend list with toggle stats columns
+	- Global stats for given game in profile
 ### User persona 4
-**Persona description**: Journalist
-**Name**: Rose
-**Importance of users corresponding to this persona**: Few - 5% of users
-**Broad goal**: See game trends 
+**Persona description**: Journalist<br>
+**Name**: Rose<br>
+**Importance of users corresponding to this persona**: Few - 5% of users<br>
+**Broad goal**: See game trends <br>
 
 User stories:
 - As a journalist, I want to see what games are trending and why.
-	Current player count
-	Average hours played
+	- Current player count
+	- Average hours played
 - As a journalist, I want to see how an unreleased game will perform.
-	Player count prediction
-	Player retention prediction
+	- Player count prediction
+	- Player retention prediction
 
 
 ## Mockups
