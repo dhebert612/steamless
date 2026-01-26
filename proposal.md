@@ -71,6 +71,7 @@ List of features presented:
 * Game information (description, cover image, price)
 * Game statistics provided by our API
 * Commenting system for games
+* Prediction for unreleased games
 
 ### User profile page
  ![User profile](/wireframes/Profile.drawio.png)
@@ -94,3 +95,4 @@ List of features presented:
 
 List of features presented:
 * Overall steam games statistics
+* View predictions
