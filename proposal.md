@@ -48,3 +48,49 @@ Project's internal codename:
 
     Organize mockups by screen type and include a feature list for each.
 -->
+### Home page
+![Home Page](/wireframes/Home.drawio.png)
+
+List of features presented:
+* Browse
+* Quiz link
+* Top games
+
+### Browse page
+ ![Browse page](/wireframes/Browse.drawio.png)
+
+ List of features presented:
+* Browse
+* sorting/filtering
+* selecting games
+
+### Game description page
+ ![Game description](/wireframes/Game.drawio.png)
+
+ List of features presented:
+* Game information (description, cover image, price)
+* Game statistics provided by our API
+* Commenting system for games
+
+### User profile page
+ ![User profile](/wireframes/Profile.drawio.png)
+
+ List of features presented:
+* User profile picture
+* User friends list
+* User game data
+* link to steam account
+* Commenting system on user profiles
+
+### Compare games page
+![Compare games](/wireframes/Compare.drawio.png)
+
+List of features presented:
+* Selecting games
+* comparing games based on a topic
+
+### Games report
+![Games report](/wireframes/Report.drawio.png)
+
+List of features presented:
+* Overall steam games statistics
