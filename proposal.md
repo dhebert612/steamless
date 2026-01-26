@@ -5,13 +5,79 @@
 - Marc-Olivier Carrier-Favreau
 
 ## Project Summary
-Software company name:
+Software company name: Byron Inc. 
 
-Official project name:
+Official project name: Steamless
 
-Project's internal codename:
+Project's internal codename: Vapor 
 
-<!-- TODO: Write a project summary -->
+Project Summary: Steamless is a game discovery and analytics platform that helps mainly PC gamers find games of all genres and hopefully their next favorite game through personalized recommendations, trend insights. The platform aggregates data from Steam's API and presents it through interactble interfaces designed to avoid the massive Catalog that is Steam (a platform with over 120k games). 
+
+Steam's massive catalog can be a pain for gamers:
+- There's too many games to choose from, and gamers don't know what they want in the end 
+- They don't know whether the game they want offers good value for money 
+- Reviews, playtime data, and recommendations are sometimes not all available on the same platform (Steam) 
+
+Solution: 
+
+We address these problems with the following elements: 
+
+-Guided Discovery (A platform that can learn your preferences, through simple questions (i.e Recommendations quiz))
+
+-We calculate certain metrics to help users choose games like cost per hour of entertainment, average playtime, review sentiment etc. 
+
+-Analytics table that combines trending games, personalized recommendations and so on... 
+
+Technology Stack: 
+
+Frontend: Next.js (React based framework)
+Database: PostgreSQL 
+Cache: Redis
+Styling: TypeScript 
+
+External API: Steam API 
+
+Provider: Valve Corporation 
+Documentation: stemacommunity.com/dev 
+Cost: Free (100k calls per day)
+https://steamcommunity.com/dev 
+
+
+Datasets: 
+
+1. Steam Games Catalog 
+Source: Kaggle, Steam Games Dataset by Martin Buskos 
+URL: https://www.kaggle.com/datasets/fronkongames/steam-games-dataset 
+Format: CSV/JSON
+
+2. Steam Games Dataset updated as of May 2024 by RitikSaran 
+URL: github.com/RitikSarang/steam-games-dataset-may2024 
+(Includes Average playtime, review score %, recommendations peak CCU etc.) 
+
+3. Steam Games Metadata and Player Reviews (2020–2024) 
+Author: Hisham Abdelqader 
+URL: https://data.mendeley.com/datasets/jxy85cr3th/2 
+The central research hypothesis behind this work suggests that specific characteristics of video games, such as genre, pricing, and supported platform, are closely associated with trends in user sentiment and review volume. Understanding these patterns can contribute to predictive models of game reception and improve design and marketing strategies for future releases. 
+
+Competitive Analysis: 
+
+SteamDB: Databse explorer, price history, technical metadata, developer-focused, does not give recommendations, the interface is also data-heavy/techincal, not consumer-friendly 
+
+Steam Store: Official marketplace, overwhelming catalog, no value metrics
+
+Steam 250: Curated rankings using weighted algos. 
+Static rankings only, no personaization 
+
+Steamless (our product): Will differentiate itself with 
+-Recommendation Quiz 
+-Value Sores 
+-Unifidied Dashboards
+-Game comparisons 
+-Personal Analytics
+-Consumer-Friendly UX 
+
+
+
 
 
 ## User Profiles
