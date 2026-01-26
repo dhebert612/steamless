@@ -26,6 +26,78 @@ Project's internal codename:
         Revise personas as the project evolves.
 -->
 
+### User persona 1
+**Persona description**: Game browser
+**Name**: Alex
+**Importance of users corresponding to this persona**: Very High - 75% of users
+**Broad goal**: Find new games to add to my catalogue
+
+User stories:
+- As a game browser, I want to be recommended games based on my taste.
+    Recommendation Quiz
+    Suggestions list
+- As a game browser, I want to see what are the popular games that I can purchase.
+	Home highlight games
+- As a game browser, I want to look up games.
+	Search bar
+	Filter
+	Sort
+- As a game browser, I want to see game details.
+	Game details page
+	Comments
+- As a game browser, I want to see if a game will be worth buying.
+	Prediction of play time
+	Value score (price vs. playtime)
+### User persona 2
+**Persona description**: Social gamer
+**Name**: Vincent
+**Importance of users corresponding to this persona**: Moderate - 10% of users
+**Broad goal**: See friend stats and comments
+
+User stories:
+- As a social gamer, I want to access my steam friend list.
+	Steam account connection
+	Friend status
+	Last logged in
+- As a social gamer, I want to see what games my friends are recommended and what they think of them.
+	Shared recommended games
+	Commenting
+- As a social gamer, I want to see how much time a friend will play a game.
+	Play time prediction
+	Achievement completion prediction
+- As a social gamer, I want to discuss games and predictions with friends.
+	Comments feature
+	Reactions
+	Highlight game to friends
+### User persona 3
+**Persona description**: Stats enjoyer
+**Name**: Lucy
+**Importance of users corresponding to this persona**: Moderate - 10% of users
+**Broad goal**: See account metrics, game metrics and discuss.
+
+User stories:
+- As a stats enjoyer, I want to see my account metrics.
+	Account metrics 
+	- Best value game (price vs. playtime)
+	- Favourite genres
+	- Average play time (general, by genre, by tag)
+- As a stats enjoyer, I want to compare my stats to global averages and friends.
+	Friend list with toggle stats columns
+	Global stats for given game in profile
+### User persona 4
+**Persona description**: Journalist
+**Name**: Rose
+**Importance of users corresponding to this persona**: Few - 5% of users
+**Broad goal**: See game trends 
+
+User stories:
+- As a journalist, I want to see what games are trending and why.
+	Current player count
+	Average hours played
+- As a journalist, I want to see how an unreleased game will perform.
+	Player count prediction
+	Player retention prediction
+
 
 ## Mockups
 
