@@ -28,12 +28,14 @@ We address these problems with the following elements:
 
 -Analytics table that combines trending games, personalized recommendations and so on... 
 
+-ML for predictions and recommendations.
+
 Technology Stack: 
 
 Frontend: Next.js (React based framework)
 Database: PostgreSQL 
 Cache: Redis
-Styling: TypeScript 
+Language: TypeScript 
 
 External API: Steam API 
 
