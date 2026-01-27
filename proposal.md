@@ -22,28 +22,35 @@ Solution:
 
 We address these problems with the following elements: 
 
--Guided Discovery (A platform that can learn your preferences, through simple questions (i.e Recommendations quiz))
+- Guided Discovery (A platform that can learn your preferences, through simple questions (i.e Recommendations quiz))
 
--We calculate certain metrics to help users choose games like cost per hour of entertainment, average playtime, review sentiment etc. 
+- We calculate certain metrics to help users choose games like cost per hour of entertainment, average playtime, review sentiment etc. 
 
--Analytics table that combines trending games, personalized recommendations and so on... 
+- Analytics table that combines trending games, personalized recommendations and so on... 
 
--ML for predictions and recommendations.
+- ML for predictions and recommendations.
 
 Technology Stack: 
 
-Frontend: Next.js (React based framework)
-Database: PostgreSQL 
-Cache: Redis
-Language: TypeScript 
+Frontend: Next.js (React based framework)<br>
+Database: PostgreSQL<br>
+Cache: Redis<br>
+Language: TypeScript<br>
 
-External API: Steam API 
+External APIs: <br>
+[Games-popularity.com](https://games-popularity.com/api-docs) <br>
 
-Provider: Valve Corporation 
-Documentation: stemacommunity.com/dev 
-Cost: Free (100k calls per day)
-https://steamcommunity.com/dev 
+[Steam API](https://steamcommunity.com/dev)<br>
+Provider: Valve Corporation <br>
+Documentation: stemacommunity.com/dev<br>
+Cost: Free (100k calls per day)<br>
 
+Libraries:
+- Front-end testing: [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) + [jest](https://jestjs.io/)
+- ORM: [Prisma](https://www.prisma.io/)
+- End-to-End testing: [Playwright](https://playwright.dev/)
+- Backend testing: [Mock Service Worker](https://mswjs.io/) + [jest](https://jestjs.io/)
+- Styling: [shadcn](https://ui.shadcn.com/docs/installation/next)
 
 Datasets: 
 
@@ -106,11 +113,11 @@ User stories:
     - Suggestions list
 - As a game browser, I want to see what are the popular games that I can purchase.
 	- Home highlight games
-- As a game browser, I want to look up games.
+- As a game browser, I want to look up games, so that I can find specific titles or genres I'm interested in.
 	- Search bar
 	- Filter
 	- Sort
-- As a game browser, I want to see game details.
+- As a game browser, I want to see game details, so that I can learn more about a game before purchasing.
 	- Game details page
 	- Comments
 - As a game browser, I want to see if a game will be worth buying.
@@ -123,7 +130,7 @@ User stories:
 **Broad goal**: See friend stats and comments<br>
 
 User stories:
-- As a social gamer, I want to access my steam friend list.
+- As a social gamer, I want to access my steam friend list, so that I can see what my friends are playing and when they're online.
 	- Steam account connection
 	- Friend status
 	- Last logged in
@@ -159,10 +166,11 @@ User stories:
 **Broad goal**: See game trends <br>
 
 User stories:
-- As a journalist, I want to see what games are trending and why.
+- As a journalist, I want to see what games are trending and why, so that I can write informed articles about the gaming industry.
 	- Current player count
 	- Average hours played
-- As a journalist, I want to see how an unreleased game will perform.
+	- Trending page
+- As a journalist, I want to see how an unreleased game will perform, so that I can provide predictive analysis and coverage.
 	- Player count prediction
 	- Player retention prediction
 
