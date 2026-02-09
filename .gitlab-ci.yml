@@ -1,0 +1,124 @@
+stages:
+  - validate
+  - build
+  - release
+  - deploy
+
+variables:
+  NODE_ENV: production
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+  GIT_DEPTH: "1"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_AUDIT: "false"
+
+# Better cache key: changes only when dependencies change
+cache:
+  key:
+    files:
+      - server/package-lock.json
+  paths:
+    - .npm/
+    - server/.next/cache/
+  policy: pull-push
+
+# Run pipeline when server changes OR on main (so merge to main always builds and deploys)
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - server/**/*
+    - when: never
+
+validate:
+  stage: validate
+  image: node:22
+  variables:
+    NODE_ENV: development
+  script:
+    - cd server
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npx prisma generate
+    - npm run lint
+    - npm run test:unit
+  artifacts:
+    # Pass deps + prisma client forward so build doesn't reinstall
+    expire_in: 1 week
+    paths:
+      - server/node_modules/
+      - server/node_modules/.prisma/
+      - server/node_modules/@prisma/
+      - server/package-lock.json
+      - server/prisma/
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - server/**/*
+
+build:
+  stage: build
+  image: node:22
+  variables:
+    NODE_ENV: development
+    # Placeholders so prisma/blob modules load during build (real values set at runtime on Azure)
+    SERVER: "build-placeholder"
+    DATABASE: "build-placeholder"
+    USER: "build-placeholder"
+    PASSWORD: "build-placeholder"
+  script:
+    - cd server
+    - npm ci
+    - npx prisma generate
+    - export NODE_ENV=production
+    - npm run build
+  artifacts:
+    paths:
+      - server/.next
+      - server/public
+      - server/package.json
+      - server/package-lock.json
+      - server/next.config.*
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - server/**/*
+
+release:
+  stage: release
+  image: node:22
+  dependencies:
+    - build
+  script:
+    - cd server
+    - npm ci --omit=dev
+    - npx bestzip@latest app.zip .next public package.json package-lock.json next.config.mjs
+  artifacts:
+    paths:
+      - server/app.zip
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - changes:
+        - server/**/*
+
+# Deploy to Azure only on main. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
+deploy:
+  stage: deploy
+  image: mcr.microsoft.com/azure-cli
+  needs: ["release"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - az login --service-principal
+      -u $AZ_SP_ID
+      -p $AZ_SP_SECRET
+      --tenant $AZ_TENANT
+
+    - az webapp config appsettings set
+      --resource-group $RESOURCE_GROUP_NAME
+      --name $APP_NAME
+      --settings WEBSITE_RUN_FROM_PACKAGE=1
+
+    - az webapp deploy
+      --resource-group $RESOURCE_GROUP_NAME
+      --name $APP_NAME
+      --src-path server/app.zip
+      --type zip

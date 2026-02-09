@@ -1,0 +1,54 @@
+{
+  "name": "steamless",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x",
+    "npm": "10.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "seed:blob": "npx tsx scripts/seed-blob.ts",
+    "lint": "eslint",
+    "azurite": "azurite --silent --location .azurite --debug .azurite/debug.log --skipApiVersionCheck",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "npm exec jest --",
+    "test:unit:watch": "npm exec jest -- --watch",
+    "test:unit:coverage": "npm exec jest -- --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:debug": "playwright test --debug",
+    "test:ci": "npm run test:unit:coverage && playwright test --reporter=html"
+  },
+  "dependencies": {
+    "@azure/storage-blob": "^12.30.0",
+    "@prisma/adapter-mssql": "^7.3.0",
+    "@prisma/client": "^7.3.0",
+    "dotenv": "^17.2.3",
+    "event-target-shim": "^6.0.2",
+    "mssql": "^12.2.0",
+    "next": "16.1.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/mssql": "^9.1.9",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "azurite": "^3.33.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.1.6",
+    "jest": "^30.2.0",
+    "msw": "^2.12.7",
+    "prisma": "^7.3.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5"
+  }
+}
