@@ -89,6 +89,7 @@ release:
 
 # Deploy to Azure only on main. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
 # Testing on staging branch for now, rules changed to == staging, test if it works, if it does change it back to on commit to main branch
+# AAA
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli

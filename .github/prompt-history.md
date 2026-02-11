@@ -1,0 +1,1 @@
+1. Please modify the .gitlab-ci.yml files and paths for our new directory structure as the server folder was removed since Next doesn't really have a front and backend, look at my current context for reference of directory structure (Byron)
