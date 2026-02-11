@@ -88,12 +88,13 @@ release:
     - if: '$CI_COMMIT_BRANCH == "staging"'
 
 # Deploy to Azure only on main. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
+# Testing on staging branch for now, rules changed to == staging, test if it works, if it does change it back to on commit to main branch
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
   needs: ["release"]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
   script:
     - az login --service-principal
       -u $AZ_SP_ID
