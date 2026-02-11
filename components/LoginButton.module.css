@@ -1,0 +1,59 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  background: linear-gradient(180deg, #1b2838 0%, #171a21 100%);
+  color: #c7d5e0;
+  border: none;
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.button:hover {
+  background: linear-gradient(180deg, #2a475e 0%, #1b2838 100%);
+  color: #fff;
+}
+
+.steamIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+}
+
+.username {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--foreground, #171717);
+}
+
+.logout {
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--foreground, #171717);
+  border: 1px solid var(--button-secondary-border, #ebebeb);
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.logout:hover {
+  background: var(--button-secondary-hover, #f2f2f2);
+}

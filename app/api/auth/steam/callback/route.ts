@@ -1,0 +1,56 @@
+import { NextRequest, NextResponse } from "next/server";
+import { verifySteamCallback } from "@/lib/steam-auth";
+import { getSession } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+
+export async function GET(request: NextRequest) {
+  const steamApiKey = process.env.STEAM_API_KEY;
+  if (!steamApiKey) {
+    return NextResponse.redirect(new URL("/?error=config", request.url));
+  }
+
+  const url = new URL(request.url);
+  const callbackUrl = url.origin + url.pathname + url.search;
+
+  const steamUser = await verifySteamCallback(callbackUrl, steamApiKey);
+  if (!steamUser) {
+    return NextResponse.redirect(new URL("/?error=auth_failed", request.url));
+  }
+
+  // Find or create user (findFirst since steamId uses a filtered unique index, not @unique in schema)
+  let user = await prisma.user.findFirst({
+    where: { steamId: steamUser.steamid },
+  });
+
+  if (!user) {
+    const baseUsername = steamUser.username.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 50);
+    let username = baseUsername;
+    let suffix = 0;
+    while (await prisma.user.findUnique({ where: { username } })) {
+      suffix++;
+      username = `${baseUsername}_${suffix}`;
+    }
+
+    user = await prisma.user.create({
+      data: {
+        username,
+        steamId: steamUser.steamid,
+        profilePicture: steamUser.avatar,
+      },
+    });
+  } else if (steamUser.avatar && steamUser.avatar !== user.profilePicture) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { profilePicture: steamUser.avatar },
+    });
+  }
+
+  const session = await getSession();
+  session.userId = user.id;
+  session.steamId = steamUser.steamid;
+  session.username = steamUser.username;
+  session.avatar = steamUser.avatar;
+  await session.save();
+
+  return NextResponse.redirect(new URL("/", request.url));
+}
