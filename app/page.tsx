@@ -1,9 +1,13 @@
 import Image from "next/image";
+import { LoginButton } from "@/components/LoginButton";
 import styles from "./page.module.css";
 
 export default function Home() {
   return (
     <div className={styles.page}>
+      <header style={{ position: "absolute", top: 24, right: 24 }}>
+        <LoginButton />
+      </header>
       <main className={styles.main}>
         <Image
           className={styles.logo}
