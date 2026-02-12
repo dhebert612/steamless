@@ -1,5 +1,5 @@
 import { prisma } from './prisma';
-import type { User, Game, CommentGame } from "@prisma/client";
+import type { User, Game, CommentGame, ReviewGame } from "@prisma/client";
 
 function isPrismaKnownError(e: unknown): e is { code: string } {
   return e !== null && typeof e === 'object' && 'code' in e && typeof (e as { code: unknown }).code === 'string';
@@ -33,38 +33,49 @@ export async function getUser (username: string): Promise<User | null>{
     return user;
 }
 
-export async function createComment(userId: number, comment: string): Promise<void>{
+export async function createComment(comment: string, userId: number, gameId: number): Promise<void>{
     await prisma.commentGame.create({
         data: {
             comment: comment,
-            UserId: userId
+            UserId: userId,
+            GameId: gameId
         }
     });
 }
 
-export async function getCommentByUserId(userId: number): Promise<Comment[]>{
+export async function getCommentByUserId(userId: number): Promise<CommentGame[]>{
     const commentsUser = await prisma.commentGame.findMany({
         where: {
-            userId: userId
+            UserId: userId
         }
     });
 
     return commentsUser;
 }
 
-export async function getComments(): Promise<Comment[]>{
+export async function getComments(): Promise<CommentGame[]>{
     const comments = await prisma.commentGame.findMany();
 
     return comments;
 }
 
-export async function updateComment(commentId: number, newComment: string, userId: number): Promise<Comment | null> {
+export async function getCommentByGameId(gameId: number): Promise<CommentGame[]> {
+    const commentsGame = await prisma.commentGame.findMany({
+        where: {
+            GameId: gameId
+        }
+    })
+
+    return commentsGame;
+}
+
+export async function updateComment(commentId: number, newComment: string, userId: number): Promise<CommentGame | null> {
     // Only update if the comment belongs to the user
     const existing = await prisma.commentGame.findUnique({
         where: { id: commentId }
     });
 
-    if (!existing || existing.userId !== userId) {
+    if (!existing || existing.UserId !== userId) {
         return null;
     }
 
@@ -74,4 +85,54 @@ export async function updateComment(commentId: number, newComment: string, userI
     });
 
     return updated;
+}
+
+export async function createReview(review: boolean, userId: number, gameId: number): Promise<void>{
+    await prisma.reviewGame.create({
+        data: {
+            review: review,
+            UserId: userId,
+            GameId: gameId
+        }
+    });
+}
+
+export async function getReviews(): Promise<ReviewGame[]> {
+    const reviews = await prisma.reviewGame.findMany();
+    return reviews;
+}
+
+export async function getReviewByUserId(userId: number): Promise<ReviewGame[]> {
+    const reviewByUser = await prisma.reviewGame.findMany({
+        where: {
+            UserId: userId
+        }
+    });
+    return reviewByUser;
+}
+
+export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
+    const reviewByUser = await prisma.reviewGame.findMany({
+        where: {
+            GameId: gameId
+        }
+    });
+    return reviewByUser;
+}
+
+export async function updateReview(review: boolean, userId: number, reviewId: number): Promise<void> {
+    const exists = await prisma.reviewGame.findUnique({
+        where: {
+           id: reviewId 
+        }
+    });
+
+    if (!exists || exists.UserId !== userId) {
+        return;
+    }
+
+    await prisma.reviewGame.update({
+        where: { id: reviewId },
+        data: { review: review }
+    });
 }
