@@ -130,6 +130,7 @@ deploy:
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> 7c3da21 (Remove deprecated deploy command)
   - >
@@ -182,3 +183,6 @@ deploy:
 =======
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --timeout 600"
 >>>>>>> 7c3da21 (Remove deprecated deploy command)
+=======
+    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --timeout 600"
+>>>>>>> 0e24714 (Modify deploy script, settings already applied)
