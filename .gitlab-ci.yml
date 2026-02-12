@@ -79,7 +79,7 @@ release:
     - build
   script:
     - npm ci --omit=dev
-    - npx bestzip@latest app.zip .next public package.json package-lock.json next.config.ts
+    - npx bestzip@latest app.zip .next public package.json package-lock.json next.config.ts node_modules
   artifacts:
     paths:
       - app.zip
@@ -87,28 +87,18 @@ release:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
 
-# Deploy to Azure only on main. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
-# Testing on staging branch for now, rules changed to == staging, test if it works, if it does change it back to on commit to main branch
-# AAA
+# Deploy to Azure. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
+# Testing on staging branch for now, change back to main when confirmed working
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
   needs: ["release"]
   rules:
     - if: '$CI_COMMIT_BRANCH == "staging"'
+  before_script:
+    - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
   script:
-    - az login --service-principal
-      -u $AZ_SP_ID
-      -p $AZ_SP_SECRET
-      --tenant $AZ_TENANT
+    - "az webapp config appsettings set --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --settings WEBSITE_RUN_FROM_PACKAGE=1"
+    - "az webapp config appsettings set --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --settings SCM_MAX_ZIP_PACKAGE_COUNT=1"
+    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 
-    - az webapp config appsettings set
-      --resource-group $RESOURCE_GROUP_NAME
-      --name $APP_NAME
-      --settings WEBSITE_RUN_FROM_PACKAGE=1
-
-    - az webapp deploy
-      --resource-group $RESOURCE_GROUP_NAME
-      --name $APP_NAME
-      --src-path app.zip
-      --type zip
