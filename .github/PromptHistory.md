@@ -55,3 +55,7 @@ const gameId = searchParams.get('gameId'); (David)
 27. Similar games: `getSimilarGames` in `lib/game-data.ts` uses `getSimilarGamesFromDb` with genre OR publisher matching. Added `BROAD_GENRES` filter (Strategy, Action, Adventure, Indie, Casual, RPG, Free to Play) so only non-broad genres (e.g. Tower Defense) are used for matching, avoiding irrelevant results (e.g. Bloons TD 6 → Dota 2). Shows 5 similar games, deduplicated by name. (Andrew)
 
 28. Your progress (achievements): For logged-in Steam users, GameDescription shows a "Your progress" section with achievement count, progress bar, 5 achievement previews, and "View all" button. Achievements include name, description, icon, and unlock date. `getPlayerProgress` in `lib/game-data.ts` calls `getSteamPlayerAchievements` and merges with `getSteamSchemaForGame` for descriptions and icons. Achievements modal shows full list with expand/collapse. (Andrew)
+
+10. can you add type validation const userId = searchParams.get('userId');
+const comment = searchParams.get('comment');
+const gameId = searchParams.get('gameId'); (David)
