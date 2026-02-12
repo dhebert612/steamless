@@ -1,10 +1,14 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { getCommentByGameId  } from '../../../../lib/crud';
+import { getCommentByGameId } from '../../../../lib/crud';
 
-export async function GET(request: NextRequest, { params }: { params: { gameId: number } }) {
-    const { gameId } = params;
+export async function GET(request: NextRequest, { params }: { params: { gameId: string } }) {
+    const gameId = Number(params.gameId);
+    if (!Number.isInteger(gameId)) {
+        return NextResponse.json({ error: 'Invalid gameId' }, { status: 400 });
+    }
+
     let comments;
-    try{
+    try {
         comments = await getCommentByGameId(gameId);
     } catch (e) {
         console.error('getCommentByGameId error', e);
