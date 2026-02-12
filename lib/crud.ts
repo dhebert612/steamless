@@ -33,19 +33,20 @@ export async function getUser (username: string): Promise<User | null>{
     return user;
 }
 
-export async function createComment(userId: number, comment: string): Promise<void>{
+export async function createComment(comment: string, userId: number, gameId: number): Promise<void>{
     await prisma.commentGame.create({
         data: {
             comment: comment,
-            UserId: userId
+            UserId: userId,
+            GameId: gameId
         }
     });
 }
 
-export async function getCommentByUserId(userId: number): Promise<Comment[]>{
+export async function getCommentByUserId(userId: number): Promise<CommentGame[]>{
     const commentsUser = await prisma.commentGame.findMany({
         where: {
-            userId: userId
+            UserId: userId
         }
     });
 
@@ -58,7 +59,7 @@ export async function getComments(): Promise<Comment[]>{
     return comments;
 }
 
-export async function updateComment(commentId: number, newComment: string, userId: number): Promise<Comment | null> {
+export async function updateComment(commentId: number, newComment: string, userId: number): Promise<CommentGame | null> {
     // Only update if the comment belongs to the user
     const existing = await prisma.commentGame.findUnique({
         where: { id: commentId }
