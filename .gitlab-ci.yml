@@ -21,44 +21,8 @@ cache:
 
 workflow:
   rules:
-<<<<<<< HEAD
-<<<<<<< HEAD
     - if: '$CI_COMMIT_BRANCH'
-=======
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
-    - when: never
-=======
-    - if: '$CI_COMMIT_BRANCH'
->>>>>>> e029900 (Add workflow rules so feature branches can run build and release)
 
-<<<<<<< HEAD
-validate:
-  stage: validate
-  image: node:22
-  variables:
-    NODE_ENV: development
-  script:
-    - npm ci --prefer-offline --no-audit --no-fund
-    - npx prisma generate
-    - npm run lint
-  artifacts:
-    expire_in: 1 week
-    paths:
-      - node_modules/
-      - node_modules/.prisma/
-      - node_modules/@prisma/
-      - package-lock.json
-      - prisma/
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
->>>>>>> 00316bc (Test deploy on branch with old changes so it doesn't interfer with new changes from staging with extra ENV variables)
-
-=======
->>>>>>> b8e3dd5 (Merge validate and build into one stage so it runs 1 container all together)
 build:
   stage: build
   image: node:22
@@ -81,21 +45,7 @@ build:
       - package.json
       - package-lock.json
       - next.config.*
-<<<<<<< HEAD
-<<<<<<< HEAD
       - prisma/
-<<<<<<< HEAD
-=======
-=======
-      - prisma/
->>>>>>> a4ae5ed (Update gitlab-ci.yml)
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
->>>>>>> 00316bc (Test deploy on branch with old changes so it doesn't interfer with new changes from staging with extra ENV variables)
-=======
->>>>>>> e029900 (Add workflow rules so feature branches can run build and release)
 
 release:
   stage: release
@@ -112,23 +62,7 @@ release:
   artifacts:
     paths:
       - app.zip
-<<<<<<< HEAD
-<<<<<<< HEAD
 
-=======
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
-=======
->>>>>>> e029900 (Add workflow rules so feature branches can run build and release)
-
-<<<<<<< HEAD
-# Deploy to Azure. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
-# Testing on test-deploy branch for now, change back to main when confirmed working
->>>>>>> 00316bc (Test deploy on branch with old changes so it doesn't interfer with new changes from staging with extra ENV variables)
-=======
->>>>>>> a4ae5ed (Update gitlab-ci.yml)
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
@@ -140,16 +74,6 @@ deploy:
   before_script:
     - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
   script:
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 7c3da21 (Remove deprecated deploy command)
-=======
->>>>>>> b8e3dd5 (Merge validate and build into one stage so it runs 1 container all together)
   - >
     az webapp config appsettings set
     --resource-group $RESOURCE_GROUP_NAME
@@ -166,58 +90,4 @@ deploy:
     ENCRYPT=$ENCRYPT
     TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
   - sleep 30
-<<<<<<< HEAD
-<<<<<<< HEAD
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
-=======
-    - "az webapp config appsettings set --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --settings WEBSITE_RUN_FROM_PACKAGE=1"
-    - "az webapp config appsettings set --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --settings SCM_MAX_ZIP_PACKAGE_COUNT=1"
-    - ls -lh app.zip  # Debugging line to check the contents of the zip file
-    - "az webapp deployment source config-zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src app.zip --timeout 600"
-
->>>>>>> 9969513 (Debug file size of the .zip and add a 10 timeout to see if it times out because file is too big)
-=======
-    # Set all environment variables your app needs (one call is more efficient and causes only one restart)
-=======
->>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
-    - >
-      az webapp config appsettings set
-      --resource-group $RESOURCE_GROUP_NAME
-      --name $APP_NAME
-      --settings
-      WEBSITE_RUN_FROM_PACKAGE=1
-      SCM_MAX_ZIP_PACKAGE_COUNT=1
-      NODE_ENV=production
-<<<<<<< HEAD
-      WEBSITE_STARTUP_COMMAND="npm start"
-=======
->>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
-      DATABASE_URL="$DATABASE_URL"
-      DATABASE=$DATABASE
-      SERVER=$SERVER
-      USER=$USER
-      PASSWORD="$PASSWORD"
-      ENCRYPT=$ENCRYPT
-<<<<<<< HEAD
-      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE  
-    - sleep 30
-    - ls -lh app.zip
-    - "az webapp deployment source config-zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src app.zip --timeout 600"
->>>>>>> a4ae5ed (Update gitlab-ci.yml)
-=======
-  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --timeout 600"
->>>>>>> 7c3da21 (Remove deprecated deploy command)
-=======
-    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --timeout 600"
->>>>>>> 0e24714 (Modify deploy script, settings already applied)
-=======
-      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
-    - >
-      az webapp wait --resource-group $RESOURCE_GROUP_NAME
-      --name $APP_NAME
-      --updated
-    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --async"
->>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
-=======
-  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
->>>>>>> b8e3dd5 (Merge validate and build into one stage so it runs 1 container all together)
