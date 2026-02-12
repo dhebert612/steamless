@@ -101,3 +101,12 @@ export async function getReviews(): Promise<ReviewGame[]> {
     const reviews = await prisma.reviewGame.findMany();
     return reviews;
 }
+
+export async function getReviewByUserId(userId: number): Promise<ReviewGame[]> {
+    const reviewByUser = await prisma.reviewGame.findMany({
+        where: {
+            UserId: userId
+        }
+    });
+    return reviewByUser;
+}
