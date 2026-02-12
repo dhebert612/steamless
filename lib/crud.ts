@@ -75,7 +75,7 @@ export async function updateComment(commentId: number, newComment: string, userI
         where: { id: commentId }
     });
 
-    if (!existing || existing.userId !== userId) {
+    if (!existing || existing.UserId !== userId) {
         return null;
     }
 
