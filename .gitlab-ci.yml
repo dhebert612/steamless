@@ -21,7 +21,32 @@ cache:
 
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
+    - when: never
+
+validate:
+  stage: validate
+  image: node:22
+  variables:
+    NODE_ENV: development
+  script:
+    - npm ci --prefer-offline --no-audit --no-fund
+    - npx prisma generate
+    - npm run lint
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - node_modules/
+      - node_modules/.prisma/
+      - node_modules/@prisma/
+      - package-lock.json
+      - prisma/
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 build:
   stage: build
@@ -45,7 +70,10 @@ build:
       - package.json
       - package-lock.json
       - next.config.*
-      - prisma/
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 release:
   stage: release
@@ -62,7 +90,13 @@ release:
   artifacts:
     paths:
       - app.zip
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
+# Deploy to Azure. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
+# Testing on test-deploy branch for now, change back to main when confirmed working
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
@@ -70,6 +104,7 @@ deploy:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
   before_script:
     - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
