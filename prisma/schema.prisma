@@ -7,25 +7,32 @@ datasource db {
 }
 
 model User {
-  id             Int       @id @default(autoincrement())
-  username       String    @unique
-  password       String?   // Optional for Steam-authenticated users
-  steamId        String?   // Uniqueness enforced by filtered index (allows multiple NULLs)
+  id             Int           @id @default(autoincrement())
+  username       String        @unique
+  steamId        String?
   profilePicture String?
-  comments       Comment[]
-  pictures       Picture[]
+  CommentGame    CommentGame[]
 }
 
-model Comment {
+model Game {
+  id           Int           @id
+  name         String
+  releaseDate  DateTime
+  price        Decimal
+  description  String?       @db.NVarChar(Max)
+  developers   String
+  publisher    String
+  categories   String
+  genres       String
+  linux        Boolean
+  commentGames CommentGame[]
+}
+
+model CommentGame {
   id      Int    @id @default(autoincrement())
   comment String
-  userId  Int
-  User    User   @relation(fields: [userId], references: [id])
-}
-
-model Picture {
-  id      Int    @id @default(autoincrement())
-  picture String
-  userId  Int
-  User    User   @relation(fields: [userId], references: [id])
+  GameId  Int
+  UserId  Int
+  Game    Game   @relation(fields: [GameId], references: [id])
+  User    User   @relation(fields: [UserId], references: [id])
 }
