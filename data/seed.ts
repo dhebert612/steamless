@@ -57,7 +57,19 @@ ELSE
     }
 
     // Seed games
-    const games = Object.values(gamesData) as any[];
+    const games = Object.values(gamesData) as {
+      id?: number | string;
+      name?: string;
+      releaseDate?: unknown;
+      price?: unknown;
+      desc?: string;
+      description?: string;
+      developers?: string;
+      publisher?: string;
+      categories?: string;
+      genres?: string;
+      linux?: unknown;
+    }[];
 
     for (const g of games) {
       if (!g || g.id == null) continue;
