@@ -168,6 +168,9 @@ export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
     });
     return reviewByUser;
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> c194d93 (create updateReview() in crud.ts)
 }
 
 export async function updateReview(review: boolean, userId: number, reviewId: number): Promise<void> {
@@ -185,6 +188,9 @@ export async function updateReview(review: boolean, userId: number, reviewId: nu
         where: { id: reviewId },
         data: { review: review }
     });
+<<<<<<< HEAD
 =======
 >>>>>>> 01a6364 (create getReviewByGameId() in crud.ts)
+=======
+>>>>>>> c194d93 (create updateReview() in crud.ts)
 }
