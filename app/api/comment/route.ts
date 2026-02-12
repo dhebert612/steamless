@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import { NextResponse, NextRequest } from 'next/server';
-=======
-import { NextResponse } from 'next/server';
->>>>>>> 760a17149b2b4a5e256641a706ab3696b544cb8a
 import { createComment, getComments } from '../../../lib/crud';
 
 export async function GET() {
@@ -10,7 +6,6 @@ export async function GET() {
     return NextResponse.json({ comments: comments });
 }
 
-<<<<<<< HEAD
 export async function POST(request: NextRequest) {
     const url = new URL(request.url);
     const searchParams = url.searchParams;
@@ -37,8 +32,4 @@ export async function POST(request: NextRequest) {
         console.error('createComment error', e);
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
-=======
-export async function POST() {
-    
->>>>>>> 760a17149b2b4a5e256641a706ab3696b544cb8a
 }
