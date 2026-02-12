@@ -24,6 +24,7 @@ workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
     - when: never
 
 validate:
@@ -46,6 +47,7 @@ validate:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 build:
   stage: build
@@ -71,6 +73,7 @@ build:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 release:
   stage: release
@@ -86,15 +89,17 @@ release:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 # Deploy to Azure. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
-# Testing on staging branch for now, change back to main when confirmed working
+# Testing on test-deploy branch for now, change back to main when confirmed working
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
   needs: ["release"]
   rules:
     - if: '$CI_COMMIT_BRANCH == "staging"'
+    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
   before_script:
     - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
   script:
