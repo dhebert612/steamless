@@ -12,6 +12,7 @@ model User {
   steamId        String?
   profilePicture String?
   CommentGame    CommentGame[]
+  reviewGame     ReviewGame[]
 }
 
 model Game {
@@ -26,6 +27,7 @@ model Game {
   genres       String
   linux        Boolean
   commentGames CommentGame[]
+  reviewGame   ReviewGame[]
 }
 
 model CommentGame {
@@ -35,4 +37,13 @@ model CommentGame {
   UserId  Int
   Game    Game   @relation(fields: [GameId], references: [id])
   User    User   @relation(fields: [UserId], references: [id])
+}
+
+model ReviewGame {
+  id     Int     @id @default(autoincrement())
+  review Boolean
+  GameId Int
+  UserId Int
+  Game   Game    @relation(fields: [GameId], references: [id])
+  User   User    @relation(fields: [UserId], references: [id])
 }
