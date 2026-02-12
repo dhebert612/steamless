@@ -9,7 +9,8 @@ datasource db {
 model User {
   id             Int       @id @default(autoincrement())
   username       String    @unique
-  password       String
+  password       String?   // Optional for Steam-authenticated users
+  steamId        String?   // Uniqueness enforced by filtered index (allows multiple NULLs)
   profilePicture String?
   comments       Comment[]
   pictures       Picture[]
