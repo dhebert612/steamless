@@ -1,5 +1,5 @@
 import { prisma } from './prisma';
-import type { User, Game, CommentGame } from "@prisma/client";
+import type { User, Game, CommentGame, ReviewGame } from "@prisma/client";
 
 function isPrismaKnownError(e: unknown): e is { code: string } {
   return e !== null && typeof e === 'object' && 'code' in e && typeof (e as { code: unknown }).code === 'string';
@@ -95,4 +95,9 @@ export async function createReview(review: boolean, userId: number, gameId: numb
             GameId: gameId
         }
     });
+}
+
+export async function getReviews(): Promise<ReviewGame[]> {
+    const reviews = await prisma.reviewGame.findMany();
+    return reviews;
 }
