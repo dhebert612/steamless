@@ -185,3 +185,12 @@ export async function updateReview(review: boolean, userId: number, reviewId: nu
         data: { review: review }
     });
 }
+
+export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
+    const reviewByUser = await prisma.reviewGame.findMany({
+        where: {
+            GameId: gameId
+        }
+    });
+    return reviewByUser;
+}
