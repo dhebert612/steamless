@@ -21,10 +21,7 @@ cache:
 
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
-    - when: never
+    - if: '$CI_COMMIT_BRANCH'
 
 build:
   stage: build
@@ -49,10 +46,6 @@ build:
       - package-lock.json
       - next.config.*
       - prisma/
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 release:
   stage: release
@@ -69,10 +62,6 @@ release:
   artifacts:
     paths:
       - app.zip
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "staging"'
-    - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
 deploy:
   stage: deploy
