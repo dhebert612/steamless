@@ -33,3 +33,26 @@ Continue working on current tasks.
 
 ### Issues
 1. Small issue in the pipeline
+
+## 2026-02-11
+
+### What we did
+Finished database setup
+Finish CI/CD
+Finish Steam Login
+Continue on home page
+Continue on game description page
+
+### What we'll do before next meeting
+Start comment/review section for game description page
+Start profile page
+Finish in progress pages
+
+### Issues
+CI/CD: 
+-502 errors, containers stopping 
+-app config forces restart before deployment 
+-node_modules files absent from dependencies 
+-infinite polling in deployment stage 
+-validate and build to be put into 1 stage 
+-allow workflow rules for validate and build for feature branches
