@@ -131,6 +131,7 @@ deploy:
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> 7c3da21 (Remove deprecated deploy command)
   - >
@@ -160,6 +161,8 @@ deploy:
 >>>>>>> 9969513 (Debug file size of the .zip and add a 10 timeout to see if it times out because file is too big)
 =======
     # Set all environment variables your app needs (one call is more efficient and causes only one restart)
+=======
+>>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
     - >
       az webapp config appsettings set
       --resource-group $RESOURCE_GROUP_NAME
@@ -168,13 +171,17 @@ deploy:
       WEBSITE_RUN_FROM_PACKAGE=1
       SCM_MAX_ZIP_PACKAGE_COUNT=1
       NODE_ENV=production
+<<<<<<< HEAD
       WEBSITE_STARTUP_COMMAND="npm start"
+=======
+>>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
       DATABASE_URL="$DATABASE_URL"
       DATABASE=$DATABASE
       SERVER=$SERVER
       USER=$USER
       PASSWORD="$PASSWORD"
       ENCRYPT=$ENCRYPT
+<<<<<<< HEAD
       TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE  
     - sleep 30
     - ls -lh app.zip
@@ -186,3 +193,11 @@ deploy:
 =======
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --timeout 600"
 >>>>>>> 0e24714 (Modify deploy script, settings already applied)
+=======
+      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
+    - >
+      az webapp wait --resource-group $RESOURCE_GROUP_NAME
+      --name $APP_NAME
+      --updated
+    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --async"
+>>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
