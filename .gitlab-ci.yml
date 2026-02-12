@@ -129,6 +129,9 @@ deploy:
   script:
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 7c3da21 (Remove deprecated deploy command)
   - >
     az webapp config appsettings set
     --resource-group $RESOURCE_GROUP_NAME
@@ -145,6 +148,7 @@ deploy:
     ENCRYPT=$ENCRYPT
     TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
   - sleep 30
+<<<<<<< HEAD
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 =======
     - "az webapp config appsettings set --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --settings WEBSITE_RUN_FROM_PACKAGE=1"
@@ -175,3 +179,6 @@ deploy:
     - ls -lh app.zip
     - "az webapp deployment source config-zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src app.zip --timeout 600"
 >>>>>>> a4ae5ed (Update gitlab-ci.yml)
+=======
+  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --timeout 600"
+>>>>>>> 7c3da21 (Remove deprecated deploy command)
