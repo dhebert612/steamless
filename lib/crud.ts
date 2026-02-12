@@ -89,7 +89,7 @@ export async function getCommentByUserId(userId: number): Promise<CommentGame[]>
     return commentsUser;
 }
 
-export async function getComments(): Promise<CommentGame[]> {
+export async function getComments(): Promise<CommentGame[]>{
     const comments = await prisma.commentGame.findMany();
 
     return comments;
