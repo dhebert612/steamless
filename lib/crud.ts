@@ -1,39 +1,5 @@
-import { prisma } from "./prisma";
+import { prisma } from './prisma';
 import type { User, Game, CommentGame, ReviewGame } from "@prisma/client";
-
-export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: { review: boolean }[] }) | null> {
-  return prisma.game.findUnique({
-    where: { id },
-    include: { reviewGame: { select: { review: true } } },
-  });
-}
-
-/** Find up to `limit` games that share at least one genre or the same publisher. Excludes the current game. */
-export async function getSimilarGamesFromDb(
-  excludeId: number,
-  genres: string[],
-  publisher?: string,
-  limit = 6
-): Promise<Pick<Game, "id" | "name">[]> {
-  const orConditions: object[] = [];
-  if (genres.length > 0) {
-    orConditions.push(...genres.map((g) => ({ genres: { contains: g } })));
-  }
-  if (publisher?.trim()) {
-    orConditions.push({ publisher: publisher.trim() });
-  }
-  if (orConditions.length === 0) return [];
-
-  const games = await prisma.game.findMany({
-    where: {
-      id: { not: excludeId },
-      OR: orConditions,
-    },
-    select: { id: true, name: true },
-    take: limit,
-  });
-  return games;
-}
 
 function isPrismaKnownError(e: unknown): e is { code: string } {
   return e !== null && typeof e === "object" && "code" in e && typeof (e as { code: unknown }).code === "string";
@@ -131,4 +97,9 @@ export async function createReview(review: boolean, userId: number, gameId: numb
             GameId: gameId
         }
     });
+}
+
+export async function getReviews(): Promise<ReviewGame[]> {
+    const reviews = await prisma.reviewGame.findMany();
+    return reviews;
 }
