@@ -19,3 +19,17 @@ Scrum master: David
 ### Issues
 1. Linking steam how to store token 
 2. Creating a container for dev database.
+
+## 2026-02-11
+
+### What we did
+1. started working on home page
+2. Started working on pipeline and auto deployment
+3. Login Authentication
+4. Start database Scheme
+
+### What we'll do before next meeting
+Continue working on current tasks.
+
+### Issues
+1. Small issue in the pipeline
