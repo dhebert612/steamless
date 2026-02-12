@@ -15,3 +15,7 @@
 8. Test files created: (1) `lib/steam-auth.test.ts` for `getSteamLoginUrl`, `extractSteamId`, and `verifySteamCallback` (including mocked fetch for verification and Steam API responses); (2) `app/api/auth/steam/route.test.ts` for missing API key (500) and successful redirect; (3) `app/api/auth/me/route.test.ts` for logged-out vs logged-in responses; (4) `app/api/auth/logout/route.test.ts` for session destroy; and (5) `components/LoginButton.test.tsx` for loading state, Sign in link when logged out, and user info when logged in. Run with `npm run test:unit`. (Andrew)
 
 9. Please modify the .gitlab-ci.yml files and paths for our new directory structure as the server folder was removed since Next doesn't really have a front and backend, look at my current context for reference of directory structure (Byron)
+
+10. can you add type validation const userId = searchParams.get('userId');
+const comment = searchParams.get('comment');
+const gameId = searchParams.get('gameId'); (David)
