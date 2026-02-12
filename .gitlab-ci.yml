@@ -115,13 +115,14 @@ deploy:
       WEBSITE_RUN_FROM_PACKAGE=1
       SCM_MAX_ZIP_PACKAGE_COUNT=1
       NODE_ENV=production
+      WEBSITE_STARTUP_COMMAND="npm start"
       DATABASE_URL="$DATABASE_URL"
       DATABASE=$DATABASE
       SERVER=$SERVER
       USER=$USER
       PASSWORD="$PASSWORD"
       ENCRYPT=$ENCRYPT
-      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
+      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE  
     - sleep 30
     - ls -lh app.zip
     - "az webapp deployment source config-zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src app.zip --timeout 600"
