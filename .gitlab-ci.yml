@@ -29,6 +29,7 @@ workflow:
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
     - when: never
 
+<<<<<<< HEAD
 validate:
   stage: validate
   image: node:22
@@ -52,6 +53,8 @@ validate:
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 >>>>>>> 00316bc (Test deploy on branch with old changes so it doesn't interfer with new changes from staging with extra ENV variables)
 
+=======
+>>>>>>> b8e3dd5 (Merge validate and build into one stage so it runs 1 container all together)
 build:
   stage: build
   image: node:22
@@ -132,8 +135,11 @@ deploy:
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 >>>>>>> 7c3da21 (Remove deprecated deploy command)
+=======
+>>>>>>> b8e3dd5 (Merge validate and build into one stage so it runs 1 container all together)
   - >
     az webapp config appsettings set
     --resource-group $RESOURCE_GROUP_NAME
@@ -150,6 +156,7 @@ deploy:
     ENCRYPT=$ENCRYPT
     TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
   - sleep 30
+<<<<<<< HEAD
 <<<<<<< HEAD
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 =======
@@ -201,3 +208,6 @@ deploy:
       --updated
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip --async"
 >>>>>>> c862595 (Add CI/CD env variable back and add a wait command that waits for the app to be updated before deploying)
+=======
+  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
+>>>>>>> b8e3dd5 (Merge validate and build into one stage so it runs 1 container all together)
