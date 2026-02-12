@@ -22,12 +22,16 @@ cache:
 workflow:
   rules:
 <<<<<<< HEAD
+<<<<<<< HEAD
     - if: '$CI_COMMIT_BRANCH'
 =======
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
     - when: never
+=======
+    - if: '$CI_COMMIT_BRANCH'
+>>>>>>> e029900 (Add workflow rules so feature branches can run build and release)
 
 <<<<<<< HEAD
 validate:
@@ -80,6 +84,7 @@ build:
 <<<<<<< HEAD
 <<<<<<< HEAD
       - prisma/
+<<<<<<< HEAD
 =======
 =======
       - prisma/
@@ -89,6 +94,8 @@ build:
     - if: '$CI_COMMIT_BRANCH == "staging"'
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 >>>>>>> 00316bc (Test deploy on branch with old changes so it doesn't interfer with new changes from staging with extra ENV variables)
+=======
+>>>>>>> e029900 (Add workflow rules so feature branches can run build and release)
 
 release:
   stage: release
@@ -106,12 +113,15 @@ release:
     paths:
       - app.zip
 <<<<<<< HEAD
+<<<<<<< HEAD
 
 =======
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
+=======
+>>>>>>> e029900 (Add workflow rules so feature branches can run build and release)
 
 <<<<<<< HEAD
 # Deploy to Azure. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
