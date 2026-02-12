@@ -86,3 +86,13 @@ export async function updateComment(commentId: number, newComment: string, userI
 
     return updated;
 }
+
+export async function createReview(review: boolean, userId: number, gameId: number): Promise<void>{
+    await prisma.reviewGame.create({
+        data: {
+            review: review,
+            UserId: userId,
+            GameId: gameId
+        }
+    });
+}
