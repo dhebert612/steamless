@@ -75,8 +75,12 @@ build:
       - package-lock.json
       - next.config.*
 <<<<<<< HEAD
+<<<<<<< HEAD
       - prisma/
 =======
+=======
+      - prisma/
+>>>>>>> a4ae5ed (Update gitlab-ci.yml)
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
@@ -106,9 +110,12 @@ release:
     - if: '$CI_COMMIT_BRANCH == "staging"'
     - if: '$CI_COMMIT_BRANCH == "test-deploy"'
 
+<<<<<<< HEAD
 # Deploy to Azure. Requires CI/CD variables: AZ_SP_ID, AZ_SP_SECRET, AZ_TENANT, RESOURCE_GROUP_NAME, APP_NAME
 # Testing on test-deploy branch for now, change back to main when confirmed working
 >>>>>>> 00316bc (Test deploy on branch with old changes so it doesn't interfer with new changes from staging with extra ENV variables)
+=======
+>>>>>>> a4ae5ed (Update gitlab-ci.yml)
 deploy:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
@@ -120,6 +127,7 @@ deploy:
   before_script:
     - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
   script:
+<<<<<<< HEAD
 <<<<<<< HEAD
   - >
     az webapp config appsettings set
@@ -145,3 +153,24 @@ deploy:
     - "az webapp deployment source config-zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src app.zip --timeout 600"
 
 >>>>>>> 9969513 (Debug file size of the .zip and add a 10 timeout to see if it times out because file is too big)
+=======
+    # Set all environment variables your app needs (one call is more efficient and causes only one restart)
+    - >
+      az webapp config appsettings set
+      --resource-group $RESOURCE_GROUP_NAME
+      --name $APP_NAME
+      --settings
+      WEBSITE_RUN_FROM_PACKAGE=1
+      SCM_MAX_ZIP_PACKAGE_COUNT=1
+      NODE_ENV=production
+      DATABASE_URL="$DATABASE_URL"
+      DATABASE=$DATABASE
+      SERVER=$SERVER
+      USER=$USER
+      PASSWORD="$PASSWORD"
+      ENCRYPT=$ENCRYPT
+      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
+    - sleep 30
+    - ls -lh app.zip
+    - "az webapp deployment source config-zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src app.zip --timeout 600"
+>>>>>>> a4ae5ed (Update gitlab-ci.yml)
