@@ -59,6 +59,16 @@ export async function getComments(): Promise<CommentGame[]>{
     return comments;
 }
 
+export async function getCommentByGameId(gameId: number): Promise<CommentGame[]> {
+    const commentsGame = await prisma.commentGame.findMany({
+        where: {
+            GameId: gameId
+        }
+    })
+
+    return commentsGame;
+}
+
 export async function updateComment(commentId: number, newComment: string, userId: number): Promise<CommentGame | null> {
     // Only update if the comment belongs to the user
     const existing = await prisma.commentGame.findUnique({
