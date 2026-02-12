@@ -112,3 +112,12 @@ export async function getReviewByUserId(userId: number): Promise<ReviewGame[]> {
     });
     return reviewByUser;
 }
+
+export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
+    const reviewByUser = await prisma.reviewGame.findMany({
+        where: {
+            GameId: gameId
+        }
+    });
+    return reviewByUser;
+}
