@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import type { GameDetails, GameBundle, PlayerProgress, SimilarGame } from "@/lib/game-types";
+import { GameComments } from "./GameComments";
 import styles from "./GameDescription.module.css";
 
 const DESC_PREVIEW_WORDS = 75;
@@ -387,22 +388,7 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
         </section>
 
         {/* Reviews / Comments skeleton */}
-        <section className={styles.reviewsSection}>
-          <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
-          <div className={styles.reviewsSkeleton}>
-            {[1, 2, 3].map((i) => (
-              <div key={i} className={styles.reviewCard}>
-                <div className={styles.reviewAvatar} />
-                <div className={styles.reviewBody}>
-                  <div className={styles.reviewHeader} />
-                  <div className={styles.reviewLine} />
-                  <div className={styles.reviewLine} />
-                  <div className={styles.reviewLineShort} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <GameComments gameId={game.id}></GameComments>
 
         {/* Bundles */}
         {bundles.length > 0 && (
