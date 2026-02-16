@@ -69,6 +69,7 @@ export async function getCommentByGameId(gameId: number) {
         include: {
             User: {
                 select: {
+                    id: true,
                     username: true,
                     profilePicture: true
                 }
@@ -95,6 +96,23 @@ export async function updateComment(commentId: number, newComment: string, userI
     });
 
     return updated;
+}
+
+export async function deleteComment(commentId: number, userId: number): Promise<boolean> {
+    // Only delete if the comment belongs to the user
+    const existing = await prisma.commentGame.findUnique({
+        where: { id: commentId }
+    });
+
+    if (!existing || existing.UserId !== userId) {
+        return false;
+    }
+
+    await prisma.commentGame.delete({
+        where: { id: commentId }
+    });
+
+    return true;
 }
 
 export async function createReview(review: boolean, userId: number, gameId: number): Promise<void>{

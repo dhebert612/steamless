@@ -2,11 +2,13 @@
 import { useState, useEffect } from "react";
 import styles from "./GameDescription.module.css";
 import { PostComment } from "./PostComment";
+import { Delete } from "./Delete";
 
 interface Comment {
     id: number;
     comment: string;
     User: {
+        id: Number,
         username: string;
         profilePicture: string;
     };
@@ -14,6 +16,7 @@ interface Comment {
 
 export function GameComments({ gameId }: { gameId: Number }){
     const [comments, setComments] = useState<Comment[]>([]);
+    const [userId, setUserId] = useState<Number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     const fetchComments = async () => {
@@ -66,6 +69,7 @@ export function GameComments({ gameId }: { gameId: Number }){
                     <h3 className={styles.commentUsername}>{comment.User.username}</h3>
                     <p className={styles.commentText}>{comment.comment}</p>
                   </div>
+                  {comment.User.id === userId && <Delete></Delete>}
                 </div>
               ))
             )}
