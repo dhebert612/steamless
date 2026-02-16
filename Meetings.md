@@ -56,3 +56,20 @@ CI/CD:
 -infinite polling in deployment stage 
 -validate and build to be put into 1 stage 
 -allow workflow rules for validate and build for feature branches
+
+## 2026-02-16
+
+### What we did
+In game description page we added achievements, game bundles, and similar games.
+Auto deployment finished
+finished search bar
+started comments api endpoints
+
+### What we'll do before next meeting
+Connect search bar to the database for all games
+start user profile
+start react commenting feature
+
+
+### Issues
+prisma undefined graph property fixed by upgrading npx prisma client from 7.0 to 7.4

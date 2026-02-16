@@ -111,15 +111,6 @@ export async function getReviewByUserId(userId: number): Promise<ReviewGame[]> {
     return reviewByUser;
 }
 
-export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
-    const reviewByUser = await prisma.reviewGame.findMany({
-        where: {
-            GameId: gameId
-        }
-    });
-    return reviewByUser;
-}
-
 export async function updateReview(review: boolean, userId: number, reviewId: number): Promise<void> {
     const exists = await prisma.reviewGame.findUnique({
         where: {
