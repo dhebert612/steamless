@@ -2,19 +2,10 @@
 import { useState, useEffect } from "react";
 import styles from "./GameDescription.module.css";
 
-export function PostComment({ gameId, onCommentPosted }: { gameId: Number; onCommentPosted?: () => void }){
+export function PostComment({ userId, gameId, onCommentPosted }: { userId:Number | null, gameId: Number; onCommentPosted?: () => void }){
     const [comment, setComment] = useState('');
-    const [userId, setUserId] = useState<Number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    useEffect(() => {
-        // Fetch current user session
-        fetch('/api/auth/me')
-            .then(res => res.json())
-            .then(data => {
-                setUserId(data.user?.userId ?? null);
-            })
-            .finally(() => setIsLoading(false));
-    }, []);
+
     const onSubmit = async (e: React.SubmitEvent) => {
         e.preventDefault();
         if(!userId) return;

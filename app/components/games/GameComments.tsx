@@ -19,6 +19,16 @@ export function GameComments({ gameId }: { gameId: Number }){
     const [userId, setUserId] = useState<Number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
+    useEffect(() => {
+        // Fetch current user session
+        fetch('/api/auth/me')
+            .then(res => res.json())
+            .then(data => {
+                setUserId(data.user?.userId ?? null);
+            })
+            .finally(() => setIsLoading(false));
+    }, []);
+
     const fetchComments = async () => {
         try {
             const data = await fetch(`/api/comment/game/${gameId}`, { method: "GET"});
@@ -69,11 +79,11 @@ export function GameComments({ gameId }: { gameId: Number }){
                     <h3 className={styles.commentUsername}>{comment.User.username}</h3>
                     <p className={styles.commentText}>{comment.comment}</p>
                   </div>
-                  {comment.User.id === userId && <Delete></Delete>}
+                  {comment.User.id === userId && <Delete onDelete={()=>{}}></Delete>}
                 </div>
               ))
             )}
-            <PostComment gameId={gameId} onCommentPosted={handleCommentPosted}></PostComment>
+            <PostComment userId={userId} gameId={gameId} onCommentPosted={handleCommentPosted}></PostComment>
           </div>
         </section>
     );
