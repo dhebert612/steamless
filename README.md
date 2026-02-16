@@ -22,7 +22,7 @@ Other commands:
 
 ## Production
 
-Production URL: https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net 
+Production URL: https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net  
 
 ### Cloud DB
 
