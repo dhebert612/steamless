@@ -15,3 +15,39 @@
 8. Test files created: (1) `lib/steam-auth.test.ts` for `getSteamLoginUrl`, `extractSteamId`, and `verifySteamCallback` (including mocked fetch for verification and Steam API responses); (2) `app/api/auth/steam/route.test.ts` for missing API key (500) and successful redirect; (3) `app/api/auth/me/route.test.ts` for logged-out vs logged-in responses; (4) `app/api/auth/logout/route.test.ts` for session destroy; and (5) `components/LoginButton.test.tsx` for loading state, Sign in link when logged out, and user info when logged in. Run with `npm run test:unit`. (Andrew)
 
 9. Please modify the .gitlab-ci.yml files and paths for our new directory structure as the server folder was removed since Next doesn't really have a front and backend, look at my current context for reference of directory structure (Byron)
+
+10. Game description page (`app/games/[id]/page.tsx`): Dynamic route that fetches game data via `getGame(id, currency)` and renders the `GameDescription` component. The currency comes from the `currency` cookie (read in the page) so prices reflect the user's selected region. (Andrew)
+
+11. `getGame` in `lib/game-data.ts` fetches live player count and price from the Steam Store API. It accepts an optional `currency` param (e.g. `us`, `ca`, `gb`, `de`), normalizes `uk`→`gb` and `eu`→`de` (Steam uses `gb` for UK and `de` for EUR; `cc=eu` returns USD), and passes the region to Steam. Uses `Promise.all` to fetch player count and price in parallel. (Andrew)
+
+12. Steam API (`lib/steam-api.ts`): `getSteamPrice(appId, cc)` calls the appdetails endpoint with `cc` for region/currency and returns `price` (number) and `priceFormatted` (e.g. `$39.99`, `38,99€`). Uses Steam's `final_formatted` with currency symbol only (no currency code). `getSteamPlayerCount(appId)` fetches current in-game players. Both are cached in memory with configurable TTL via env vars. (Andrew)
+
+13. `GameDescription` component: Hero area with game image, title, release date, Linux badge; price (formatted from Steam, fallback `$${price.toFixed(2)}`); developer and publisher; metrics cards for review enjoyment %, review count, and active player count; About section; Genres and Features tag groups; Charts placeholder; Reviews & Comments skeleton. (Andrew)
+
+14. `GameDescription.test.tsx`: Component tests using Jest and React Testing Library (`@jest-environment jsdom`). Covers rendering of game name, release date, price (with `priceFormatted` and fallback); Linux badge visibility; developer and publisher; review enjoyment and count (including 1K/1M formatting); active player count and placeholders; About section; Genres and Features tags; game image vs placeholder; Charts and Reviews sections. (Andrew)
+
+15. `app/games/[id]/page.test.tsx`: Page tests for the game detail route. Mocks `next/headers` cookies, `@/lib/game-data` getGame, and `next/navigation` notFound (mocked to throw `NEXT_NOT_FOUND`). Covers: successful render when valid id and game exists; currency from cookie passed to getGame; notFound when game is null; notFound when id is not a number (getGame not called). (Andrew)
+
+16. Game data from Azure DB: `getGame` in `lib/game-data.ts` now fetches base game data from the database via `getGameFromDb` in `lib/crud.ts` (Prisma `game.findUnique` with `reviewGame` included). Still enriches with live Steam price and player count. Maps DB fields: `developers`, `categories`, `genres` parsed from JSON or comma-separated strings; `reviewEnjoyment` computed from `ReviewGame` (positive/total); `releaseDate` formatted; `image` and `libraryHeroImage` from Steam CDN URLs. (Andrew)
+
+17. Steam CDN images: `getSteamHeaderImageUrl(appId)` returns header.jpg (landscape); `getSteamLibraryHeroUrl(appId)` returns library_hero.jpg (3840×1240). Both use `cdn.cloudflare.steamstatic.com/steam/apps/{id}/...`. GameDetails includes `libraryHeroImage` for full-page background. (Andrew)
+
+18. Library Hero background: Game page wrapper uses Library Hero as full-page background with `background-attachment: fixed` (follows on scroll), `background-size: cover`, and a shadowed gradient overlay. Hero section within GameDescription also uses Library Hero behind the framed header image with a left-to-right gradient. "Back to Games" link removed. (Andrew)
+
+19. GameDescription layout: Hero image aspect-ratio 920/430 to match Steam header; reduced padding and gaps; content area styling simplified. About section: description split into paragraphs by `\n\n`; Read More at 75 words (expands to full text, "Show less" to collapse); Play Now! button (green, links to `store.steampowered.com/app/{id}/`, opens in new tab). (Andrew)
+
+20. GameDescription tests (updated): Added tests for Play Now button (href, target, rel); Read more shown when description >75 words; Read more hidden when short; expand/collapse behavior with userEvent. (Andrew)
+
+21. Bundles section: Added Bundles section to GameDescription (Steam-style). Shows bundle title, save text, game thumbnails, price, discount badge, and "View on Steam" button. Bundles are fetched via `getBundlesForGame` in `lib/game-data.ts`, which uses appdetails packages first and falls back to scraping the Steam app page for "Complete your collection" bundles not exposed in the API. (Andrew)
+
+22. Bundle page scraping: `getSteamBundlesFromPage` in `lib/steam-api.ts` fetches the Steam app page and extracts bundle IDs from links (`store.steampowered.com/bundle/{id}/`), app IDs from "Includes X items" sections, prices via regex, and discounts from `-X%` in the HTML. Used when appdetails returns no bundles (e.g. Bloons TD 6, Counter-Strike 1 Anthology). `GameBundle` includes optional `storeUrl` for `/bundle/` URLs instead of `/sub/`. (Andrew)
+
+23. Bundle prices and currency: Page-scraped bundles extract prices from HTML with expanded regex for $, CDN$, £, €, ¥, R$, ₩, ₹, ฿, Fr, kr. API bundles use `currencyCode` from packagedetails for `Intl.NumberFormat`. Added `formatPriceByCc` and `CC_TO_ISO` in `lib/currency.ts` for fallback formatting when parsed price has no symbol. Bundle prices respect the user's selected currency. (Andrew)
+
+24. Bundle price robustness: Only show original (strikethrough) price when parsed original is higher than final; otherwise hide to avoid duplicate identical prices. Show discount badge (-X%) whenever found in HTML, even without original price. Added HTML entity decoding (`&#36;`→`$`, etc.) for prices; expanded search block (600→1000 chars) before `addBundleToCart`; fallback to `data-price-final` attribute (cents) when regex fails. (Andrew)
+
+25. Play Now button: Changed from store URL to `steam://store/{appId}` so clicking opens the Steam client to the game's store page when Steam is installed. Removed `target="_blank"` and `rel` since protocol links are handled by the OS. (Andrew)
+
+26. Similar games: `getSimilarGames` in `lib/game-data.ts` uses `getSimilarGamesFromDb` with genre OR publisher matching. Added `BROAD_GENRES` filter (Strategy, Action, Adventure, Indie, Casual, RPG, Free to Play) so only non-broad genres (e.g. Tower Defense) are used for matching, avoiding irrelevant results (e.g. Bloons TD 6 → Dota 2). Shows 5 similar games, deduplicated by name. (Andrew)
+
+27. Your progress (achievements): For logged-in Steam users, GameDescription shows a "Your progress" section with achievement count, progress bar, 5 achievement previews, and "View all" button. Achievements include name, description, icon, and unlock date. `getPlayerProgress` in `lib/game-data.ts` calls `getSteamPlayerAchievements` and merges with `getSteamSchemaForGame` for descriptions and icons. Achievements modal shows full list with expand/collapse. (Andrew)

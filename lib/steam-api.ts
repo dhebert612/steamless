@@ -1,0 +1,650 @@
+/**
+ * Steam API helpers. Steam allows ~100k requests/day for steampowered.com.
+ * We use in-memory cache + fetch cache to stay well under the limit.
+ */
+
+const PLAYER_CACHE_SECONDS = parseInt(
+  process.env.STEAM_PLAYER_COUNT_CACHE_SECONDS ?? "600",
+  10
+); // 10 min default
+
+const PRICE_CACHE_SECONDS = parseInt(
+  process.env.STEAM_PRICE_CACHE_SECONDS ?? "86400",
+  10
+); // 1 day default
+
+/** Store region for pricing (e.g. 'us' USD, 'ca' CAD). Default: us */
+const STORE_CC = process.env.STEAM_STORE_CC ?? "us";
+
+/** In-memory cache: "appId:cc" -> { price, priceFormatted, discountPercent?, initialFormatted?, expiresAt } */
+const priceCache = new Map<
+  string,
+  { price: number; priceFormatted: string; discountPercent?: number; initialFormatted?: string; expiresAt: number }
+>();
+const playerCache = new Map<
+  number,
+  { count: number; expiresAt: number }
+>();
+/** In-flight player requests: appId -> Promise */
+const playerInFlight = new Map<number, Promise<number | null>>();
+/** In-flight price requests: "appId:cc" -> Promise */
+const priceInFlight = new Map<string, Promise<SteamPriceResult | null>>();
+
+function isCacheValid(entry: { expiresAt: number }): boolean {
+  return Date.now() < entry.expiresAt;
+}
+
+/**
+ * Fetches the current player count for a Steam app.
+ * Uses Steam's GetNumberOfCurrentPlayers endpoint (no API key required).
+ * Cached in-memory (TTL) and via Next.js fetch cache to respect ~100k/day limit.
+ * @param appId Steam App ID (e.g. 730 for CS2, 1934300 for Armored Brigade II)
+ * @returns Current player count, or null if unavailable
+ */
+export async function getSteamPlayerCount(appId: number): Promise<number | null> {
+  const cached = playerCache.get(appId);
+  if (cached && isCacheValid(cached)) {
+    return cached.count;
+  }
+
+  const existing = playerInFlight.get(appId);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = fetchPlayerCount(appId);
+  playerInFlight.set(appId, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      playerCache.set(appId, {
+        count: result,
+        expiresAt: Date.now() + PLAYER_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    playerInFlight.delete(appId);
+  }
+}
+
+async function fetchPlayerCount(appId: number): Promise<number | null> {
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appId}`,
+      { cache: "no-store" }
+    );
+    const data = await res.json();
+    if (data?.response?.result === 1) {
+      return data.response.player_count;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export interface SteamPriceResult {
+  price: number;
+  priceFormatted: string;
+  /** Discount percentage (0–100). Present when on sale. */
+  discountPercent?: number;
+  /** Original price formatted (e.g. "$39.99"). Present when discounted. */
+  initialFormatted?: string;
+}
+
+/**
+ * Fetches the current store price for a Steam app.
+ * Uses Steam Store appdetails endpoint. Cached for 1 day by default.
+ * @param appId Steam App ID
+ * @param cc Currency/region code (e.g. 'us', 'ca', 'uk'). Defaults to env or 'us'.
+ * @returns Price + formatted string, or null if unavailable (e.g. free, not found)
+ */
+export async function getSteamPrice(
+  appId: number,
+  cc: string = STORE_CC
+): Promise<SteamPriceResult | null> {
+  const cacheKey = `${appId}:${cc}`;
+  const cached = priceCache.get(cacheKey);
+  if (cached && isCacheValid(cached)) {
+    return {
+      price: cached.price,
+      priceFormatted: cached.priceFormatted,
+      ...(cached.discountPercent != null && { discountPercent: cached.discountPercent }),
+      ...(cached.initialFormatted && { initialFormatted: cached.initialFormatted }),
+    };
+  }
+
+  const existing = priceInFlight.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = fetchSteamPrice(appId, cc);
+  priceInFlight.set(cacheKey, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      priceCache.set(cacheKey, {
+        price: result.price,
+        priceFormatted: result.priceFormatted,
+        ...(result.discountPercent != null && { discountPercent: result.discountPercent }),
+        ...(result.initialFormatted && { initialFormatted: result.initialFormatted }),
+        expiresAt: Date.now() + PRICE_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    priceInFlight.delete(cacheKey);
+  }
+}
+
+async function fetchSteamPrice(
+  appId: number,
+  cc: string
+): Promise<SteamPriceResult | null> {
+  try {
+    const res = await fetch(
+      `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=${cc}`,
+      { next: { revalidate: PRICE_CACHE_SECONDS } }
+    );
+    const data = await res.json();
+    const app = data?.[String(appId)];
+    if (!app?.success || !app.data) return null;
+
+    const { is_free, price_overview } = app.data;
+    if (is_free) {
+      return { price: 0, priceFormatted: "Free" };
+    }
+    if (!price_overview?.final) return null;
+
+    const price = price_overview.final / 100;
+    const priceFormatted =
+      price_overview.final_formatted ?? `$${price.toFixed(2)}`;
+    const discountPercent =
+      typeof price_overview.discount_percent === "number" && price_overview.discount_percent > 0
+        ? price_overview.discount_percent
+        : undefined;
+    const initialFormatted =
+      discountPercent && price_overview.initial_formatted
+        ? price_overview.initial_formatted
+        : undefined;
+    return {
+      price,
+      priceFormatted,
+      ...(discountPercent != null && { discountPercent }),
+      ...(initialFormatted && { initialFormatted }),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Package/bundle details from Steam packagedetails API */
+export interface SteamPackageDetails {
+  packageId: number;
+  name: string;
+  /** Header image URL for the bundle */
+  headerImage: string;
+  /** Apps in this package: { id, name } */
+  apps: { id: number; name: string }[];
+  /** Price in dollars (final) */
+  price: number;
+  /** Formatted price (e.g. "CDN$ 23.38") */
+  priceFormatted: string;
+  /** Original price before discount, in dollars */
+  initialPrice?: number;
+  /** Formatted original price */
+  initialFormatted?: string;
+  /** Discount percentage (0–100) */
+  discountPercent?: number;
+  /** Bundle savings text (e.g. "Save 10% off all 2 items!") */
+  saveText?: string;
+}
+
+const packageCache = new Map<
+  string,
+  { data: SteamPackageDetails; expiresAt: number }
+>();
+const packageInFlight = new Map<string, Promise<SteamPackageDetails | null>>();
+
+/**
+ * Fetches package IDs (bundles) that include this app from Steam appdetails.
+ * Uses package_groups and packages array. Pass cc for region-consistent results.
+ */
+export async function getSteamPackageIds(
+  appId: number,
+  cc: string = STORE_CC
+): Promise<number[]> {
+  try {
+    const res = await fetch(
+      `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=${cc}`,
+      { next: { revalidate: PRICE_CACHE_SECONDS } }
+    );
+    const data = await res.json();
+    const app = data?.[String(appId)];
+    if (!app?.success || !app.data) return [];
+
+    const ids = new Set<number>();
+
+    // Top-level packages array (e.g. [331501, 358693])
+    const packages = app.data.packages;
+    if (Array.isArray(packages)) {
+      for (const p of packages) {
+        if (typeof p === "number") ids.add(p);
+      }
+    }
+
+    // package_groups.subs (more detailed, may have packages not in top-level array)
+    const groups = app.data.package_groups as Array<{ subs?: Array<{ packageid?: number }> }> | undefined;
+    if (Array.isArray(groups)) {
+      for (const g of groups) {
+        for (const sub of g.subs ?? []) {
+          if (typeof sub?.packageid === "number") ids.add(sub.packageid);
+        }
+      }
+    }
+
+    return [...ids];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetches package/bundle details from Steam packagedetails API.
+ * @param packageId Steam package (sub) ID
+ * @param cc Currency/region code (e.g. 'us', 'ca')
+ */
+export async function getSteamPackageDetails(
+  packageId: number,
+  cc: string = STORE_CC
+): Promise<SteamPackageDetails | null> {
+  const cacheKey = `${packageId}:${cc}`;
+  const cached = packageCache.get(cacheKey);
+  if (cached && isCacheValid(cached)) return cached.data;
+
+  const existing = packageInFlight.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = fetchPackageDetails(packageId, cc);
+  packageInFlight.set(cacheKey, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      packageCache.set(cacheKey, {
+        data: result,
+        expiresAt: Date.now() + PRICE_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    packageInFlight.delete(cacheKey);
+  }
+}
+
+async function fetchPackageDetails(
+  packageId: number,
+  cc: string
+): Promise<SteamPackageDetails | null> {
+  try {
+    const res = await fetch(
+      `https://store.steampowered.com/api/packagedetails?packageids=${packageId}&cc=${cc}`,
+      { next: { revalidate: PRICE_CACHE_SECONDS } }
+    );
+    const data = await res.json();
+    const pkg = data?.[String(packageId)];
+    if (!pkg?.success || !pkg.data) return null;
+
+    const d = pkg.data;
+    const apps = (d.apps as Array<{ id: number; name: string }>) ?? [];
+    const priceObj = d.price as {
+      initial?: number;
+      final?: number;
+      discount_percent?: number;
+      currency?: string;
+    } | undefined;
+
+    const initialCents = priceObj?.initial ?? 0;
+    const finalCents = priceObj?.final ?? 0;
+    const discountPercent = priceObj?.discount_percent;
+    const currencyCode = priceObj?.currency ?? "USD";
+    const initialPrice = initialCents / 100;
+    const price = finalCents / 100;
+
+    const formatPrice = (cents: number) => {
+      if (cents === 0) return "Free";
+      const n = cents / 100;
+      try {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: currencyCode,
+        }).format(n);
+      } catch {
+        return `$${n.toFixed(2)}`;
+      }
+    };
+
+    return {
+      packageId,
+      name: d.name ?? "Bundle",
+      headerImage:
+        d.header_image ??
+        d.page_image ??
+        `https://cdn.cloudflare.steamstatic.com/steam/apps/${apps[0]?.id ?? 0}/header.jpg`,
+      apps,
+      price,
+      priceFormatted: formatPrice(finalCents),
+      initialPrice: initialCents > 0 ? initialPrice : undefined,
+      initialFormatted:
+        initialCents > 0 && discountPercent ? formatPrice(initialCents) : undefined,
+      discountPercent,
+      saveText: apps.length > 1 ? `Save on all ${apps.length} items!` : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Bundle info extracted from Steam app page HTML (for "Complete your collection" bundles) */
+export interface SteamPageBundle {
+  bundleId: number;
+  name: string;
+  storeUrl: string;
+  /** App IDs parsed from "Includes X items" section, if available */
+  appIds: number[];
+  price: number;
+  priceFormatted: string;
+  initialFormatted?: string;
+  discountPercent?: number;
+}
+
+const pageBundleCache = new Map<
+  string,
+  { data: SteamPageBundle[]; expiresAt: number }
+>();
+const PAGE_BUNDLE_CACHE_SECONDS = 3600; // 1 hour
+
+/** Matches prices: $39.17, CDN$ 35.58, £29.99, €34.99, ¥1,980, R$ 99, ₩22,000, ₹999, ฿299, etc. */
+const PRICE_RE =
+  /\$[\d,]+\.?\d*|CDN\$\s*[\d,]+\.?\d*|£[\d,]+\.?\d*|€[\d,]+\.?\d*|¥[\d,]+\.?\d*|R\$\s*[\d,]+\.?\d*|₩[\d,]+\.?\d*|₹[\d,]+\.?\d*|฿[\d,]+\.?\d*|Fr\.?\s*[\d,]+\.?\d*|kr[\s]*[\d,]+\.?\d*/gi;
+
+/** Decode common HTML entities that might hide currency symbols */
+function decodePriceBlock(block: string): string {
+  return block
+    .replace(/&#36;/g, "$")
+    .replace(/&#163;/g, "£")
+    .replace(/&#164;/g, "¤")
+    .replace(/&#165;/g, "¥")
+    .replace(/&#8364;/g, "€")
+    .replace(/&nbsp;/g, " ");
+}
+
+function parsePriceFromMatch(match: string): { value: number; formatted: string } {
+  const numStr = match.replace(/[^\d.,]/g, "").replace(",", "");
+  const value = parseFloat(numStr) || 0;
+  return { value, formatted: match.trim() };
+}
+
+/**
+ * Fetches the Steam app page and extracts "Complete your collection" bundle IDs
+ * that are not exposed in the appdetails API. Used as fallback when packages
+ * from appdetails return no bundles. Pass cc for region-specific pricing.
+ */
+export async function getSteamBundlesFromPage(
+  appId: number,
+  cc: string = STORE_CC
+): Promise<SteamPageBundle[]> {
+  const cacheKey = `${appId}:${cc}`;
+  const cached = pageBundleCache.get(cacheKey);
+  if (cached && isCacheValid(cached)) return cached.data;
+
+  try {
+    const res = await fetch(
+      `https://store.steampowered.com/app/${appId}/?cc=${cc}`,
+      {
+        next: { revalidate: PAGE_BUNDLE_CACHE_SECONDS },
+        headers: {
+          "Accept-Language": "en-US,en;q=0.9",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        },
+      }
+    );
+    const html = await res.text();
+
+    const bundles: SteamPageBundle[] = [];
+    const seen = new Set<number>();
+
+    // Match bundle links: store.steampowered.com/bundle/42349/Legion_of_Bloons_Tower_Defense_Bundle
+    const bundleLinkRe =
+      /store\.steampowered\.com\/bundle\/(\d+)\/([^/?\s&"']+)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = bundleLinkRe.exec(html)) !== null) {
+      const id = parseInt(m[1], 10);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const slug = m[2];
+      const name = slug.replace(/_/g, " ");
+      bundles.push({
+        bundleId: id,
+        name,
+        storeUrl: `https://store.steampowered.com/bundle/${id}/`,
+        appIds: [],
+        price: 0,
+        priceFormatted: "",
+      });
+    }
+
+    // Enrich with app IDs and prices
+    const includesRe = /Includes\s+\d+\s+items?:\s*([\s\S]*?)(?=Bundle info|Add to Cart|addBundleToCart|$)/gi;
+    let blockIdx = 0;
+    while ((m = includesRe.exec(html)) !== null && blockIdx < bundles.length) {
+      const block = m[1];
+      const appIdRe = /store\.steampowered\.com\/app\/(\d+)/g;
+      const ids: number[] = [];
+      let am: RegExpExecArray | null;
+      while ((am = appIdRe.exec(block)) !== null) {
+        ids.push(parseInt(am[1], 10));
+      }
+      if (bundles[blockIdx] && ids.length > 0) {
+        bundles[blockIdx].appIds = [...new Set(ids)];
+      }
+      blockIdx++;
+    }
+
+    // Extract prices and discounts: find addBundleToCart(bundleId) and look backwards
+    for (const bundle of bundles) {
+      const addCartRe = new RegExp(
+        `addBundleToCart\\s*\\(\\s*${bundle.bundleId}\\s*\\)`,
+        "i"
+      );
+      const addCartMatch = addCartRe.exec(html);
+      if (addCartMatch) {
+        const blockStart = Math.max(0, addCartMatch.index - 1000);
+        const rawBlock = html.substring(blockStart, addCartMatch.index);
+        const block = decodePriceBlock(rawBlock);
+        const priceMatches = block.match(PRICE_RE);
+        if (priceMatches && priceMatches.length > 0) {
+          const last = parsePriceFromMatch(priceMatches[priceMatches.length - 1]);
+          bundle.price = last.value;
+          bundle.priceFormatted = last.formatted;
+          if (priceMatches.length > 1) {
+            const first = parsePriceFromMatch(priceMatches[0]);
+            // Only show original price when it's actually higher (avoids duplicate identical prices)
+            if (first.value > last.value) {
+              bundle.initialFormatted = first.formatted;
+              bundle.discountPercent = Math.round(
+                ((first.value - last.value) / first.value) * 100
+              );
+            }
+          }
+        } else {
+          // Fallback: look for data-price-final (cents) in HTML near this bundle
+          const nearHtml = html.substring(
+            Math.max(0, addCartMatch.index - 1500),
+            addCartMatch.index + 200
+          );
+          const dataPriceMatch = nearHtml.match(
+            /data-price-final["\s]*[:=]["\s]*(\d+)/
+          );
+          if (dataPriceMatch) {
+            const cents = parseInt(dataPriceMatch[1], 10);
+            bundle.price = cents / 100;
+            bundle.priceFormatted = ""; // Formatted in game-data fallback
+          }
+        }
+        // Use -X% from block when present (Steam often shows discount without strikethrough original)
+        const discountMatch = block.match(/-(\d+)%/);
+        if (discountMatch) {
+          bundle.discountPercent = parseInt(discountMatch[1], 10);
+        }
+      }
+    }
+
+    if (bundles.length > 0) {
+      pageBundleCache.set(cacheKey, {
+        data: bundles,
+        expiresAt: Date.now() + PAGE_BUNDLE_CACHE_SECONDS * 1000,
+      });
+    }
+    return bundles;
+  } catch {
+    return [];
+  }
+}
+
+/** Achievement from GetPlayerAchievements (requires STEAM_API_KEY) */
+export interface SteamPlayerAchievement {
+  apiname: string;
+  name: string;
+  description: string;
+  achieved: boolean;
+  unlocktime?: number;
+  icon?: string;
+  icongray?: string;
+}
+
+/** Achievement schema from GetSchemaForGame (names, descriptions, icon URLs) */
+export interface SteamAchievementSchema {
+  name: string;
+  displayName: string;
+  description: string;
+  hidden: boolean;
+  icon: string;
+  icongray: string;
+}
+
+/**
+ * Fetches achievement schema (names, descriptions, icons) for a game.
+ * Requires STEAM_API_KEY. Use this to enrich GetPlayerAchievements with descriptions and icon URLs.
+ */
+export async function getSteamSchemaForGame(
+  appId: number,
+  lang = "english"
+): Promise<SteamAchievementSchema[] | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?key=${apiKey}&appid=${appId}&l=${lang}`,
+      { next: { revalidate: 86400 } }
+    );
+    const data = (await res.json()) as {
+      game?: {
+        availableGameStats?: {
+          achievements?: Array<{
+            name: string;
+            displayName: string;
+            description: string;
+            hidden?: number;
+            icon?: string;
+            icongray?: string;
+          }>;
+        };
+      };
+    };
+
+    const achievements = data?.game?.availableGameStats?.achievements;
+    if (!Array.isArray(achievements)) return null;
+
+    return achievements.map((a) => ({
+      name: a.name,
+      displayName: a.displayName ?? a.name,
+      description: a.description ?? "",
+      hidden: a.hidden === 1,
+      icon: a.icon ?? "",
+      icongray: a.icongray ?? "",
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetches achievements for a Steam user in a specific game.
+ * Enriches with GetSchemaForGame for descriptions and icon URLs when GetPlayerAchievements returns empty.
+ * Requires STEAM_API_KEY. Returns null if key missing, profile private, or game has no achievements.
+ */
+export async function getSteamPlayerAchievements(
+  steamId: string,
+  appId: number
+): Promise<{ achievements: SteamPlayerAchievement[]; gameName: string } | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const [playerData, schemaList] = await Promise.all([
+      fetch(
+        `https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/?key=${apiKey}&steamid=${steamId}&appid=${appId}`,
+        { next: { revalidate: 300 } }
+      ).then((r) => r.json()) as Promise<{
+        playerstats?: {
+          success?: boolean;
+          gameName?: string;
+          achievements?: Array<{
+            apiname: string;
+            name: string;
+            description: string;
+            achieved: number;
+            unlocktime?: number;
+            icon?: string;
+            icongray?: string;
+          }>;
+        };
+      }>,
+      getSteamSchemaForGame(appId),
+    ]);
+
+    const stats = playerData?.playerstats;
+    if (!stats?.success || !Array.isArray(stats.achievements)) return null;
+
+    const schemaMap = new Map<string, SteamAchievementSchema>();
+    if (Array.isArray(schemaList)) {
+      for (const a of schemaList) {
+        schemaMap.set(a.name, a);
+      }
+    }
+
+    const achievements: SteamPlayerAchievement[] = stats.achievements.map((a) => {
+      const schema = schemaMap.get(a.apiname);
+      return {
+        apiname: a.apiname,
+        name: schema?.displayName ?? a.name,
+        description: schema?.description || a.description || "",
+        achieved: a.achieved === 1,
+        unlocktime: a.unlocktime,
+        icon: schema?.icon || a.icon,
+        icongray: schema?.icongray || a.icongray,
+      };
+    });
+
+    return {
+      achievements,
+      gameName: stats.gameName ?? "",
+    };
+  } catch {
+    return null;
+  }
+}

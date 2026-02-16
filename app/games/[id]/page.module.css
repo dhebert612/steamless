@@ -1,0 +1,43 @@
+.pageWrapper {
+  min-height: calc(100vh - 4rem);
+  background-color: #0a0a0a;
+  background-size: cover;
+  background-position: center center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+.pageWrapper[data-has-hero] {
+  background-image: linear-gradient(
+      to bottom,
+      rgba(10, 10, 10, 0.7) 0%,
+      rgba(10, 10, 10, 0.55) 40%,
+      rgba(10, 10, 10, 0.5) 60%,
+      rgba(10, 10, 10, 0.75) 100%
+    ),
+    var(--library-hero-url);
+}
+
+@media (prefers-color-scheme: light) {
+  .pageWrapper {
+    background-color: #f1f5f9;
+  }
+
+  .pageWrapper[data-has-hero] {
+    background-image: linear-gradient(
+        to bottom,
+        rgba(241, 245, 249, 0.8) 0%,
+        rgba(241, 245, 249, 0.65) 40%,
+        rgba(241, 245, 249, 0.55) 60%,
+        rgba(241, 245, 249, 0.85) 100%
+      ),
+      var(--library-hero-url);
+  }
+}
+
+.main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem 1rem 1rem;
+}
+

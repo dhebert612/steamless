@@ -1,0 +1,935 @@
+/* Game detail theme - distinct palette */
+.gameDescription {
+  --accent: #0066cc;
+  --accent-hover: #3385dd;
+  --page-bg: #0f172a;
+  --panel-bg: #1e293b;
+  --panel-border: rgba(255, 255, 255, 0.08);
+  --muted: rgba(255, 255, 255, 0.55);
+  --text: #e2e8f0;
+  --hero-overlay-start: rgba(15, 23, 42, 0.92);
+  --hero-overlay-mid: rgba(15, 23, 42, 0.75);
+  --hero-overlay-end: rgba(15, 23, 42, 0.5);
+}
+
+@media (prefers-color-scheme: light) {
+  .gameDescription {
+    --page-bg: #f1f5f9;
+    --panel-bg: #ffffff;
+    --panel-border: rgba(0, 0, 0, 0.06);
+    --muted: rgba(0, 0, 0, 0.5);
+    --text: #1e293b;
+    --hero-overlay-start: rgba(241, 245, 249, 0.9);
+    --hero-overlay-mid: rgba(241, 245, 249, 0.75);
+    --hero-overlay-end: rgba(241, 245, 249, 0.5);
+  }
+}
+
+.gameDescription {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0;
+  background: var(--page-bg);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 700px) {
+  .gameDescription {
+    margin: 1rem;
+  }
+}
+
+/* Hero: Library Hero bg + framed image + info */
+.heroWithBackground {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: var(--page-bg);
+}
+
+.heroWithBackground[data-has-hero] {
+  background-image: linear-gradient(
+      to right,
+      var(--hero-overlay-start) 0%,
+      var(--hero-overlay-mid) 40%,
+      var(--hero-overlay-end) 100%
+    ),
+    var(--library-hero-url);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0;
+  min-height: 0;
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 700px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.heroImage {
+  position: relative;
+  min-height: 0;
+  align-self: stretch;
+  background: var(--panel-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gameImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.placeholderText {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.heroInfo {
+  padding: 0.875rem 1.25rem;
+  background: rgba(30, 41, 59, 0.85);
+  backdrop-filter: blur(8px);
+  border-left: 1px solid var(--panel-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+@media (prefers-color-scheme: light) {
+  .heroInfo {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+@media (max-width: 700px) {
+  .heroInfo {
+    border-left: none;
+    border-top: 1px solid var(--panel-border);
+  }
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.release {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.badge {
+  font-size: 0.65rem;
+  padding: 0.2rem 0.5rem;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.priceBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.discountBadge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  background: #1b9e3e;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.originalPrice {
+  font-size: 1rem;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.price {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--accent);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0 0;
+  font-size: 0.8rem;
+}
+
+.details dt {
+  font-weight: 500;
+  margin: 0;
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+  color: var(--text);
+}
+
+/* Metrics: review enjoyment + active players */
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.metricCard {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+}
+
+@media (prefers-color-scheme: light) {
+  .metricCard {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.metricIcon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.metricValue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.metricNumber {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(0, 102, 204, 0.3);
+}
+
+.metricLabel {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.playNowBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1rem;
+  padding: 0.6rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: #1b9e3e;
+  border: none;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.playNowBtn:hover {
+  background: #22b84a;
+}
+
+.playNowBtn:active {
+  transform: scale(0.98);
+}
+
+/* Content area */
+.content {
+  padding: 1.5rem;
+}
+
+.section {
+  margin-bottom: 1.5rem;
+}
+
+.sectionTitle {
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem 0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.aboutSection {
+  margin-bottom: 1.5rem;
+}
+
+.descWrapper {
+  padding: 1.25rem 0;
+}
+
+.descContent {
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.75;
+}
+
+.descPara {
+  margin: 0 0 1rem 0;
+  color: var(--text);
+}
+
+.descPara:last-child {
+  margin-bottom: 0;
+}
+
+.readMoreBtn {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.15s;
+}
+
+.readMoreBtn:hover {
+  opacity: 0.85;
+}
+
+/* Your Progress (logged-in Steam users only) */
+.progressSection {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.progressSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.progressCount {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.progressBar {
+  height: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progressBarFill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.achievementsPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.achievementCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.achievementCard[data-achieved="true"] {
+  border-color: rgba(0, 102, 204, 0.4);
+  background: rgba(0, 102, 204, 0.08);
+}
+
+@media (prefers-color-scheme: light) {
+  .achievementCard {
+    background: rgba(0, 0, 0, 0.04);
+  }
+  .achievementCard[data-achieved="true"] {
+    background: rgba(0, 102, 204, 0.06);
+  }
+}
+
+.achievementIcon {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.achievementIcon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.achievementIconGray {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.achievementIconPlaceholder {
+  font-size: 1.5rem;
+  color: var(--muted);
+}
+
+.achievementCard[data-achieved="true"] .achievementIconPlaceholder {
+  color: var(--accent);
+}
+
+.achievementInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.achievementName {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.achievementDesc {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 0.2rem;
+}
+
+.achievementUnlock {
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+.viewAllAchievementsBtn {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.viewAllAchievementsBtn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Achievements modal */
+.achievementsModalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.achievementsModal {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.achievementsModalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.achievementsModalTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.achievementsModalGameImg {
+  width: 92px;
+  height: 43px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.achievementsModalTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text);
+}
+
+.achievementsModalClose {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s, background 0.15s;
+}
+
+.achievementsModalClose:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.achievementsModalProgress {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.achievementsModalProgressText,
+.achievementsModalProgressPct {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.achievementsModalProgressPct {
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: 0.25rem;
+}
+
+.achievementsModalProgress .progressBar {
+  margin-top: 0.5rem;
+}
+
+.achievementsModalList {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 1.25rem;
+}
+
+.achievementModalRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.achievementModalRow:last-child {
+  border-bottom: none;
+}
+
+.achievementModalRow[data-achieved="true"] {
+  border-left: 3px solid var(--accent);
+  margin-left: -3px;
+  padding-left: calc(0.75rem + 3px);
+}
+
+.achievementModalInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.achievementModalUnlock {
+  font-size: 0.75rem;
+  color: var(--muted);
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* Tags */
+.tagsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tagGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tagGroupLabel {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tags li {
+  padding: 0.3rem 0.75rem;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.tags li:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Charts section */
+.chartsSection {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.chartPlaceholder {
+  aspect-ratio: 2 / 1;
+  min-height: 120px;
+  border: 1px dashed var(--panel-border);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-color-scheme: light) {
+  .chartPlaceholder {
+    background: rgba(0, 0, 0, 0.02);
+  }
+}
+
+/* Reviews / Comments skeleton */
+.reviewsSection {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.reviewsSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.reviewCard {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.reviewCard:last-child {
+  border-bottom: none;
+}
+
+.reviewAvatar {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-color-scheme: light) {
+  .reviewAvatar {
+    background: rgba(0, 0, 0, 0.06);
+  }
+}
+
+.reviewBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reviewHeader {
+  width: 40%;
+  height: 0.875rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.reviewLine {
+  width: 100%;
+  height: 0.75rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.reviewLineShort {
+  width: 60%;
+  height: 0.75rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+@media (prefers-color-scheme: light) {
+  .reviewHeader,
+  .reviewLine,
+  .reviewLineShort {
+    background: rgba(0, 0, 0, 0.06);
+  }
+}
+
+/* Bundles */
+.bundlesSection {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.bundlesList {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.bundleCard {
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+@media (prefers-color-scheme: light) {
+  .bundleCard {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.bundleTitle {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem 0;
+  color: var(--text);
+}
+
+.bundleSaveText {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 0.75rem 0;
+}
+
+.bundleGames {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.bundleGameThumb {
+  display: block;
+  width: 184px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.bundleGameThumb img {
+  width: 100%;
+  aspect-ratio: 460 / 215;
+  object-fit: cover;
+  display: block;
+}
+
+.bundleFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bundlePricing {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.bundleDiscount {
+  padding: 0.2rem 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #1b9e3e;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.bundleOriginalPrice {
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.bundlePrice {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.bundleSteamBtn {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  background: #1b9e3e;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.bundleSteamBtn:hover {
+  background: #22b84a;
+}
+
+/* Similar games */
+.similarSection {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.similarGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1.25rem;
+}
+
+.similarCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.similarCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.similarImage {
+  aspect-ratio: 460 / 215;
+  background: rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.similarImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.similarName {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

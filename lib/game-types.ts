@@ -1,0 +1,74 @@
+/**
+ * Shared game types. GameCardData matches teammate's GameCard props.
+ * Teammate's GameCard should link to: href={`/games/${game.id}`}
+ */
+export interface GameCardData {
+  id: number;
+  image: string;
+}
+
+export interface GameDetails {
+  id: number;
+  name: string;
+  releaseDate: string;
+  price: number;
+  /** Formatted price with currency symbol (e.g. "CDN$ 51.99", "Free") */
+  priceFormatted?: string;
+  /** Discount percentage when on sale (0–100) */
+  discountPercent?: number;
+  /** Original price formatted when discounted (e.g. "$39.99") */
+  initialFormatted?: string;
+  desc: string;
+  developers: string[];
+  publisher: string;
+  categories: string[];
+  genres: string[];
+  linux: boolean;
+  image?: string;
+  /** Library Hero (3840×1240) for background. Falls back to header if unavailable. */
+  libraryHeroImage?: string;
+  /** Site review enjoyment percentage (0–100) */
+  reviewEnjoyment?: number;
+  /** Number of reviews for reviewEnjoyment */
+  reviewCount?: number;
+  /** Current active players in-game */
+  activePlayerCount?: number;
+}
+
+export interface SimilarGame {
+  id: number;
+  name: string;
+  image: string;
+}
+
+export interface GameBundle {
+  packageId: number;
+  name: string;
+  headerImage: string;
+  /** Games in this bundle */
+  apps: { id: number; name: string }[];
+  price: number;
+  priceFormatted: string;
+  initialFormatted?: string;
+  discountPercent?: number;
+  /** e.g. "Save on all 2 items!" */
+  saveText?: string;
+  /** When set, use this URL instead of /sub/{packageId}/ (for /bundle/ IDs) */
+  storeUrl?: string;
+}
+
+export interface PlayerAchievement {
+  apiname: string;
+  name: string;
+  description: string;
+  achieved: boolean;
+  unlocktime?: number;
+  icon?: string;
+  icongray?: string;
+}
+
+export interface PlayerProgress {
+  totalAchievements: number;
+  unlockedCount: number;
+  achievements: PlayerAchievement[];
+}
