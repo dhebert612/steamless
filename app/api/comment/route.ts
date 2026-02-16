@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { createComment, getComments } from '../../../lib/crud';
+import { createComment, getComments } from '@crud';
 
 export async function GET() {
     const comments = await getComments();
