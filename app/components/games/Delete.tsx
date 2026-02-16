@@ -2,7 +2,30 @@
 
 export function Delete({ onDelete }: { onDelete: () => void }){
     return (
-        <button onClick={onDelete}>
+        <button 
+            onClick={onDelete}
+            style={{
+                color: '#dc2626',
+                background: 'transparent',
+                border: '1px solid #dc2626',
+                borderRadius: '6px',
+                padding: '0.5rem 0.75rem',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                fontSize: '0.875rem',
+                fontWeight: '500',
+                transition: 'all 0.15s'
+            }}
+            onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#dc2626';
+                e.currentTarget.style.color = '#fff';
+            }}
+            onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+                e.currentTarget.style.color = '#dc2626';
+            }}
+        >
             <svg 
                 xmlns="http://www.w3.org/2000/svg" 
                 width="16" 
