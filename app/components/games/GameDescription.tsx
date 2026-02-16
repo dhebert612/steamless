@@ -1,0 +1,485 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import type { GameDetails, GameBundle, PlayerProgress, SimilarGame } from "@/lib/game-types";
+import styles from "./GameDescription.module.css";
+
+const DESC_PREVIEW_WORDS = 75;
+
+interface GameDescriptionProps {
+  game: GameDetails;
+  similarGames?: SimilarGame[];
+  bundles?: GameBundle[];
+  /** Only present when user is logged in via Steam */
+  playerProgress?: PlayerProgress;
+}
+
+function truncateByWords(text: string, maxWords: number): { preview: string; full: string; hasMore: boolean } {
+  const words = text.trim().split(/\s+/);
+  const full = words.join(" ");
+  if (words.length <= maxWords) return { preview: full, full, hasMore: false };
+  const preview = words.slice(0, maxWords).join(" ") + "…";
+  return { preview, full, hasMore: true };
+}
+
+function DescriptionParagraphs({ text }: { text: string }) {
+  const blocks = text.split(/\n\n+/).filter(Boolean);
+  return (
+    <>
+      {blocks.map((block, i) => (
+        <p key={i} className={styles.descPara}>
+          {block}
+        </p>
+      ))}
+    </>
+  );
+}
+
+const ACHIEVEMENTS_PREVIEW_COUNT = 5;
+
+function getAchievementIconUrl(icon: string | undefined, appId: number): string | null {
+  if (!icon) return null;
+  if (icon.startsWith("http")) return icon;
+  const ext = /\.(jpg|png|gif)$/i.test(icon) ? "" : ".jpg";
+  return `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${appId}/${icon}${ext}`;
+}
+
+export default function GameDescription({ game, similarGames = [], bundles = [], playerProgress }: GameDescriptionProps) {
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
+  const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
+
+  useEffect(() => {
+    if (!achievementsModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAchievementsModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [achievementsModalOpen]);
+  return (
+    <article className={styles.gameDescription}>
+      {/* Hero with Library Hero background + framed image + info */}
+      <div
+        className={styles.heroWithBackground}
+        {...(game.libraryHeroImage && {
+          style: { ["--library-hero-url" as string]: `url(${game.libraryHeroImage})` },
+          "data-has-hero": true,
+        })}
+      >
+        <div className={styles.hero}>
+        <div className={styles.heroImage} aria-label="Game image placeholder">
+          {game.image ? (
+            <img src={game.image} alt={game.name} className={styles.gameImage} />
+          ) : (
+            <span className={styles.placeholderText}>Game artwork</span>
+          )}
+        </div>
+        <div className={styles.heroInfo}>
+          <h1 className={styles.title}>{game.name}</h1>
+          <div className={styles.meta}>
+            <span className={styles.release}>Release: {game.releaseDate}</span>
+            {game.linux && (
+              <span className={styles.badge} aria-label="Linux supported">
+                Linux
+              </span>
+            )}
+          </div>
+          <div className={styles.priceBlock}>
+            {game.discountPercent != null && game.discountPercent > 0 ? (
+              <>
+                <span className={styles.discountBadge}>-{game.discountPercent}%</span>
+                <span className={styles.originalPrice}>{game.initialFormatted}</span>
+                <span className={styles.price}>
+                  {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
+                </span>
+              </>
+            ) : (
+              <span className={styles.price}>
+                {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
+              </span>
+            )}
+          </div>
+          <dl className={styles.details}>
+            {game.developers.length > 0 && (
+              <>
+                <dt>Developer</dt>
+                <dd>{game.developers.join(", ")}</dd>
+              </>
+            )}
+            {game.publisher && (
+              <>
+                <dt>Publisher</dt>
+                <dd>{game.publisher}</dd>
+              </>
+            )}
+          </dl>
+
+          <div className={styles.metrics}>
+            <div className={styles.metricCard}>
+              <span className={styles.metricIcon} aria-hidden>😎</span>
+              <div className={styles.metricValue}>
+                {game.reviewEnjoyment != null ? (
+                  <>
+                    <span className={styles.metricNumber}>{game.reviewEnjoyment.toFixed(1)}%</span>
+                    <span className={styles.metricLabel}>
+                      {game.reviewCount != null
+                        ? game.reviewCount >= 1_000_000
+                          ? `${(game.reviewCount / 1_000_000).toFixed(2)} M reviews`
+                          : game.reviewCount >= 1_000
+                            ? `${(game.reviewCount / 1_000).toFixed(1)}K reviews`
+                            : `${game.reviewCount} reviews`
+                        : "reviews"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className={styles.metricNumber}>—</span>
+                    <span className={styles.metricLabel}>Review enjoyment</span>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className={styles.metricCard}>
+              <div className={styles.metricValue}>
+                {game.activePlayerCount != null ? (
+                  <>
+                    <span className={styles.metricNumber}>
+                      {game.activePlayerCount.toLocaleString()}
+                    </span>
+                    <span className={styles.metricLabel}>In-Game</span>
+                  </>
+                ) : (
+                  <>
+                    <span className={styles.metricNumber}>—</span>
+                    <span className={styles.metricLabel}>Active players</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <a
+            href={`steam://store/${game.id}`}
+            className={styles.playNowBtn}
+          >
+            Play Now!
+          </a>
+        </div>
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div className={styles.content}>
+        <section className={styles.aboutSection}>
+          <h2 className={styles.sectionTitle}>About</h2>
+          <div className={styles.descWrapper}>
+            <div className={styles.descContent}>
+              <DescriptionParagraphs text={descExpanded ? full : preview} />
+            </div>
+            {hasMore && (
+              <button
+                type="button"
+                className={styles.readMoreBtn}
+                onClick={() => setDescExpanded((e) => !e)}
+                aria-expanded={descExpanded}
+              >
+                {descExpanded ? "Show less" : "Read more"}
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Your Progress - only shown when logged in via Steam */}
+        {playerProgress && (
+          <section className={styles.progressSection}>
+            <h2 className={styles.sectionTitle}>Your progress</h2>
+            <div className={styles.progressSummary}>
+              <span className={styles.progressCount}>
+                {playerProgress.unlockedCount} / {playerProgress.totalAchievements} achievements
+              </span>
+              <div className={styles.progressBar}>
+                <div
+                  className={styles.progressBarFill}
+                  style={{
+                    width: `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`,
+                  }}
+                />
+              </div>
+            </div>
+            <div className={styles.achievementsPreview}>
+              {playerProgress.achievements.slice(0, ACHIEVEMENTS_PREVIEW_COUNT).map((ach) => {
+                const iconUrl = getAchievementIconUrl(
+                  ach.achieved ? ach.icon : ach.icongray ?? ach.icon,
+                  game.id
+                );
+                return (
+                  <div
+                    key={ach.apiname}
+                    className={styles.achievementCard}
+                    data-achieved={ach.achieved}
+                  >
+                    <div className={styles.achievementIcon}>
+                      {iconUrl ? (
+                        <img
+                          src={iconUrl}
+                          alt=""
+                          className={ach.achieved ? undefined : styles.achievementIconGray}
+                        />
+                      ) : (
+                        <span className={styles.achievementIconPlaceholder} aria-hidden>
+                          {ach.achieved ? "✓" : "○"}
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.achievementInfo}>
+                      <span className={styles.achievementName}>{ach.name}</span>
+                      {ach.description && (
+                        <span className={styles.achievementDesc}>{ach.description}</span>
+                      )}
+                      {ach.achieved && ach.unlocktime && (
+                        <span className={styles.achievementUnlock}>
+                          Unlocked {new Date(ach.unlocktime * 1000).toLocaleDateString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className={styles.viewAllAchievementsBtn}
+              onClick={() => setAchievementsModalOpen(true)}
+            >
+              View all
+            </button>
+          </section>
+        )}
+
+        {/* Achievements modal */}
+        {playerProgress && achievementsModalOpen && (
+          <div
+            className={styles.achievementsModalOverlay}
+            onClick={() => setAchievementsModalOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="achievements-modal-title"
+          >
+            <div
+              className={styles.achievementsModal}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.achievementsModalHeader}>
+                <div className={styles.achievementsModalTitleRow}>
+                  {game.image && (
+                    <img src={game.image} alt="" className={styles.achievementsModalGameImg} />
+                  )}
+                  <h2 id="achievements-modal-title" className={styles.achievementsModalTitle}>
+                    {game.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  className={styles.achievementsModalClose}
+                  onClick={() => setAchievementsModalOpen(false)}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+              </div>
+              <div className={styles.achievementsModalProgress}>
+                <span className={styles.achievementsModalProgressText}>
+                  {playerProgress.unlockedCount} of {playerProgress.totalAchievements} achievements earned
+                </span>
+                <span className={styles.achievementsModalProgressPct}>
+                  ({Math.round((playerProgress.unlockedCount / playerProgress.totalAchievements) * 100)}%)
+                </span>
+                <div className={styles.progressBar}>
+                  <div
+                    className={styles.progressBarFill}
+                    style={{
+                      width: `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`,
+                    }}
+                  />
+                </div>
+              </div>
+              <div className={styles.achievementsModalList}>
+                {playerProgress.achievements.map((ach) => {
+                  const iconUrl = getAchievementIconUrl(
+                    ach.achieved ? ach.icon : ach.icongray ?? ach.icon,
+                    game.id
+                  );
+                  return (
+                    <div
+                      key={ach.apiname}
+                      className={styles.achievementModalRow}
+                      data-achieved={ach.achieved}
+                    >
+                      <div className={styles.achievementIcon}>
+                        {iconUrl ? (
+                          <img
+                            src={iconUrl}
+                            alt=""
+                            className={ach.achieved ? undefined : styles.achievementIconGray}
+                          />
+                        ) : (
+                          <span className={styles.achievementIconPlaceholder} aria-hidden>
+                            {ach.achieved ? "✓" : "○"}
+                          </span>
+                        )}
+                      </div>
+                      <div className={styles.achievementModalInfo}>
+                        <span className={styles.achievementName}>{ach.name}</span>
+                        {ach.description && (
+                          <span className={styles.achievementDesc}>{ach.description}</span>
+                        )}
+                      </div>
+                      {ach.achieved && ach.unlocktime && (
+                        <span className={styles.achievementModalUnlock}>
+                          Unlocked {new Date(ach.unlocktime * 1000).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={styles.tagsSection}>
+          {game.genres.length > 0 && (
+            <div className={styles.tagGroup}>
+              <span className={styles.tagGroupLabel}>Genres</span>
+              <ul className={styles.tags}>
+                {game.genres.map((genre) => (
+                  <li key={genre}>{genre}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {game.categories.length > 0 && (
+            <div className={styles.tagGroup}>
+              <span className={styles.tagGroupLabel}>Features</span>
+              <ul className={styles.tags}>
+                {game.categories.map((cat) => (
+                  <li key={cat}>{cat}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Charts placeholder */}
+        <section className={styles.chartsSection}>
+          <h2 className={styles.sectionTitle}>Charts</h2>
+          <div className={styles.chartPlaceholder} aria-label="Chart placeholder">
+            Charts coming soon
+          </div>
+        </section>
+
+        {/* Reviews / Comments skeleton */}
+        <section className={styles.reviewsSection}>
+          <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
+          <div className={styles.reviewsSkeleton}>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className={styles.reviewCard}>
+                <div className={styles.reviewAvatar} />
+                <div className={styles.reviewBody}>
+                  <div className={styles.reviewHeader} />
+                  <div className={styles.reviewLine} />
+                  <div className={styles.reviewLine} />
+                  <div className={styles.reviewLineShort} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Bundles */}
+        {bundles.length > 0 && (
+          <section className={styles.bundlesSection}>
+            <h2 className={styles.sectionTitle}>Bundles</h2>
+            <div className={styles.bundlesList}>
+              {bundles.map((bundle) => (
+                <div key={bundle.packageId} className={styles.bundleCard}>
+                  <h3 className={styles.bundleTitle}>Buy {bundle.name}</h3>
+                  {bundle.saveText && (
+                    <p className={styles.bundleSaveText}>{bundle.saveText}</p>
+                  )}
+                  {bundle.apps.length > 0 && (
+                    <div className={styles.bundleGames}>
+                      {[...bundle.apps]
+                        .sort((a, b) => (a.id === game.id ? -1 : b.id === game.id ? 1 : 0))
+                        .slice(0, 4)
+                        .map((app) => (
+                          <Link
+                            key={app.id}
+                            href={`/games/${app.id}`}
+                            className={styles.bundleGameThumb}
+                          >
+                            <img
+                              src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${app.id}/header.jpg`}
+                              alt={app.name || `Game ${app.id}`}
+                            />
+                          </Link>
+                        ))}
+                    </div>
+                  )}
+                  <div className={styles.bundleFooter}>
+                    <div className={styles.bundlePricing}>
+                      {bundle.discountPercent != null && bundle.discountPercent > 0 && (
+                        <span className={styles.bundleDiscount}>-{bundle.discountPercent}%</span>
+                      )}
+                      {bundle.initialFormatted && (
+                        <span className={styles.bundleOriginalPrice}>{bundle.initialFormatted}</span>
+                      )}
+                      <span className={styles.bundlePrice}>{bundle.priceFormatted}</span>
+                    </div>
+                    <a
+                      href={bundle.storeUrl ?? `https://store.steampowered.com/sub/${bundle.packageId}/`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.bundleSteamBtn}
+                    >
+                      View on Steam
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Similar games */}
+        {similarGames.length > 0 && (
+          <section className={styles.similarSection}>
+            <h2 className={styles.sectionTitle}>Similar games</h2>
+            <div className={styles.similarGrid}>
+              {similarGames.map((sg) => (
+                <Link
+                  key={sg.id}
+                  href={`/games/${sg.id}`}
+                  className={styles.similarCard}
+                >
+                  <div className={styles.similarImage}>
+                    <img src={sg.image} alt="" />
+                  </div>
+                  <span className={styles.similarName}>{sg.name}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </article>
+  );
+}

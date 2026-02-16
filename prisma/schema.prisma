@@ -7,9 +7,9 @@ datasource db {
 }
 
 model User {
-  id             Int           @id @default(autoincrement())
-  username       String        @unique
-  steamId        String?
+  id             Int       @id @default(autoincrement())
+  username       String    @unique
+  steamId        String?   // Uniqueness enforced by filtered index (allows multiple NULLs)
   profilePicture String?
   CommentGame    CommentGame[]
   reviewGame     ReviewGame[]

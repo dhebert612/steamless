@@ -21,7 +21,7 @@ function getPrisma(): PrismaClient {
     options: {
       encrypt: process.env.ENCRYPT !== 'false',
       trustServerCertificate: process.env.TRUST_SERVER_CERTIFICATE === 'true',
-    }
+    },
   };
   const adapter = new PrismaMssql(config);
   _prisma = new PrismaClient({ adapter });
