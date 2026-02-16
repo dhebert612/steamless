@@ -1,7 +1,8 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { getCommentByUserId } from '../../../../lib/crud';
-export async function GET(request: NextRequest, { params }: { params: { userId: string } }) {
-    const userId = Number(params.userId);
+import { getCommentByUserId } from '@crud';
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
+    const userId = Number((await params).userId);
     if (!Number.isInteger(userId)) {
         return NextResponse.json({ error: 'Invalid userId' }, { status: 400 });
     }
