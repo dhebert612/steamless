@@ -7,8 +7,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         return NextResponse.json({ error: 'Invalid userId' }, { status: 400 });
     }
 
-export async function GET(request: NextRequest, { params }: { params: { userId: number } }) {
-    const { userId } = params;
     let comments;
     try {
         comments = await getCommentByUserId(userId);
