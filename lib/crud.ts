@@ -91,10 +91,18 @@ export async function getComments(): Promise<CommentGame[]> {
     return comments;
 }
 
-export async function getCommentByGameId(gameId: number): Promise<CommentGame[]> {
+export async function getCommentByGameId(gameId: number) {
     const commentsGame = await prisma.commentGame.findMany({
         where: {
             GameId: gameId
+        },
+        include: {
+            User: {
+                select: {
+                    username: true,
+                    profilePicture: true
+                }
+            }
         }
     })
 
