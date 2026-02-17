@@ -82,7 +82,8 @@ export function GameComments({ gameId }: { gameId: number }){
                   {comment.User.id === userId && <Delete onDelete={
                     async () => {
                       try {
-                        await fetch(`/api/comment/${comment.id}`, { method: 'DELETE' })
+                        await fetch(`/api/comment/${comment.id}`, { method: 'DELETE' });
+                        fetchComments();
                       } catch (e) {
                          console.error('Failed to delete comments:', e);
                       }
