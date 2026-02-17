@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { createComment, getComments } from '@crud';
+import { getSession } from '@/lib/session';
 
 export async function GET() {
     const comments = await getComments();
@@ -9,24 +10,31 @@ export async function GET() {
 export async function POST(request: NextRequest) {
     const url = new URL(request.url);
     const searchParams = url.searchParams;
-
-    const userIdRaw = searchParams.get('userId');
+    let currentUser;
+    try{
+        currentUser = await getSession();
+        if(!currentUser){
+            throw new Error("Please login to create comment.");
+        }
+    } catch (e: unknown) {
+        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred';
+        return NextResponse.json({ error: errorMessage }, { status: 401 });
+    }
     const comment = searchParams.get('comment');
     const gameIdRaw = searchParams.get('gameId');
 
-    if (!userIdRaw || !gameIdRaw || comment === null) {
+    if ( !gameIdRaw || comment === null || !currentUser.userId) {
         return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
     }
 
-    const userId = Number(userIdRaw);
     const gameId = Number(gameIdRaw);
 
-    if (!Number.isInteger(userId) || !Number.isInteger(gameId)) {
-        return NextResponse.json({ error: 'userId and gameId must be integers' }, { status: 400 });
+    if (!Number.isInteger(gameId)) {
+        return NextResponse.json({ error: 'gameId must be an integer' }, { status: 400 });
     }
 
     try {
-        await createComment(comment, userId, gameId);
+        await createComment(comment, currentUser.userId, gameId);
         return NextResponse.json({ success: true }, { status: 201 });
     } catch (e) {
         console.error('createComment error', e);

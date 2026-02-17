@@ -10,7 +10,7 @@ export function PostComment({ userId, gameId, onCommentPosted }: { userId:Number
         e.preventDefault();
         if(!userId) return;
         const baseUrl = '/api/comment';
-        const queryString = new URLSearchParams({userId: userId.toString(), gameId: gameId.toString(), comment: comment}).toString();
+        const queryString = new URLSearchParams({ gameId: gameId.toString(), comment: comment}).toString();
         try {
             await fetch(`${baseUrl}?${queryString}`, { method: 'POST' });
             setComment('');
