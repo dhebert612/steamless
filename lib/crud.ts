@@ -75,6 +75,22 @@ export async function createComment(comment: string, userId: number, gameId: num
     });
 }
 
+export async function deleteComment(commentId: number): Promise<void> {
+    const deleteComment = await prisma.commentGame.delete({
+         where: {
+            id: commentId
+        }
+    });
+}
+
+export async function deleteCommentByUserId(userId: number): Promise<void>{
+    const deleteCommentByUserId = await prisma.commentGame.deleteMany({
+        where: {
+            UserId: userId
+        }
+    });
+}
+
 export async function getCommentByUserId(userId: number): Promise<CommentGame[]> {
     const commentsUser = await prisma.commentGame.findMany({
         where: {
