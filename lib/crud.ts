@@ -58,7 +58,16 @@ export async function deleteCommentByUserId(userId: number): Promise<void>{
     });
 }
 
-export async function getCommentByUserId(userId: number): Promise<CommentGame[]>{
+export async function getCommentById(commentId: number): Promise<CommentGame | null> {
+    const comment = await prisma.commentGame.findUnique({
+        where: {
+            id: commentId
+        }
+    });
+    return comment;
+}
+
+export async function getCommentByUserId(userId: number): Promise<CommentGame[]> {
     const commentsUser = await prisma.commentGame.findMany({
         where: {
             UserId: userId
