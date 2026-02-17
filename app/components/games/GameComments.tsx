@@ -8,15 +8,15 @@ interface Comment {
     id: number;
     comment: string;
     User: {
-        id: Number,
+        id: number,
         username: string;
         profilePicture: string;
     };
 }
 
-export function GameComments({ gameId }: { gameId: Number }){
+export function GameComments({ gameId }: { gameId: number }){
     const [comments, setComments] = useState<Comment[]>([]);
-    const [userId, setUserId] = useState<Number | null>(null);
+    const [userId, setUserId] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
