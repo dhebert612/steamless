@@ -48,7 +48,7 @@ export function GameComments({ gameId }: { gameId: number }){
     const handleCommentPosted = () => {
         fetchComments();
     };
-
+    
     return (
         <section className={styles.reviewsSection}>
           <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
@@ -79,7 +79,15 @@ export function GameComments({ gameId }: { gameId: number }){
                     <h3 className={styles.commentUsername}>{comment.User.username}</h3>
                     <p className={styles.commentText}>{comment.comment}</p>
                   </div>
-                  {comment.User.id === userId && <Delete onDelete={()=>{}}></Delete>}
+                  {comment.User.id === userId && <Delete onDelete={
+                    async () => {
+                      try {
+                        await fetch(`/api/comment/${comment.id}`, { method: 'DELETE' })
+                      } catch (e) {
+                         console.error('Failed to delete comments:', e);
+                      }
+                    }
+                  }></Delete>}
                 </div>
               ))
             )}
