@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import styles from "./GameDescription.module.css";
 
-export function PostComment({ userId, gameId, onCommentPosted }: { userId:Number | null, gameId: Number; onCommentPosted?: () => void }){
+export function PostComment({ userId, gameId, onCommentPosted }: { userId: number | null, gameId: number; onCommentPosted?: () => void }){
     const [comment, setComment] = useState('');
     const [isLoading, setIsLoading] = useState(true);
 
