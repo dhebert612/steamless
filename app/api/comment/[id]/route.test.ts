@@ -88,4 +88,23 @@ describe("DELETE /api/comment/[id]", () => {
     expect(json.status).toBe(200);
     expect(deleteComment).toHaveBeenCalledWith(1);
   });
+
+  it("returns 500 when deleteComment throws", async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+    (getCommentById as jest.Mock).mockResolvedValue({
+      id: 1,
+      comment: "Hello",
+      UserId: 1,
+      GameId: 100,
+    });
+    (deleteComment as jest.Mock).mockRejectedValue(new Error("DB error"));
+
+    const response = await DELETE(makeRequest(), {
+      params: Promise.resolve({ id: "1" }),
+    });
+    expect(response.status).toBe(500);
+    const json = await response.json();
+    expect(json.error).toContain("Internal server error");
+  });
 });
