@@ -42,4 +42,14 @@ describe("GET /api/comment/user/[userId]", () => {
     expect(json.comments).toEqual(mockComments);
     expect(getCommentByUserId).toHaveBeenCalledWith(1);
   });
+
+  it("returns empty array when user has no comments", async () => {
+    (getCommentByUserId as jest.Mock).mockResolvedValue([]);
+
+    const response = await GET(makeRequest(), {
+      params: Promise.resolve({ userId: "42" }),
+    });
+    const json = await response.json();
+    expect(json.comments).toEqual([]);
+  });
 });
