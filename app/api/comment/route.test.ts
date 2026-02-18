@@ -121,6 +121,7 @@ describe("POST /api/comment", () => {
   });
 
   it("returns 500 when createComment throws", async () => {
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
     (createComment as jest.Mock).mockRejectedValue(new Error("DB error"));
 
@@ -132,5 +133,6 @@ describe("POST /api/comment", () => {
     expect(response.status).toBe(500);
     const json = await response.json();
     expect(json.error).toContain("Internal server error");
+    consoleSpy.mockRestore();
   });
 });

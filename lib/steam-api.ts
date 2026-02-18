@@ -693,6 +693,70 @@ export async function getSteamSchemaForGame(
 }
 
 /**
+ * Checks if a Steam user owns a specific game. Uses appids_filter for efficiency.
+ * Requires STEAM_API_KEY. Returns playtime in minutes or null if not owned/private.
+ */
+export async function getSteamOwnedGame(
+  steamId: string,
+  appId: number
+): Promise<{ playtimeMinutes: number } | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${apiKey}&steamid=${steamId}&appids_filter[0]=${appId}&include_played_free_games=1`,
+      { next: { revalidate: 300 } }
+    );
+    const data = (await res.json()) as {
+      response?: { games?: Array<{ appid: number; playtime_forever: number }> };
+    };
+    const games = data?.response?.games ?? [];
+    const game = games.find((g) => g.appid === appId);
+    return game ? { playtimeMinutes: game.playtime_forever } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetches player summaries (name, avatar) for a list of Steam IDs.
+ * Requires STEAM_API_KEY. Steam allows up to 100 steamids per request.
+ */
+export async function getSteamPlayerSummaries(
+  steamIds: string[]
+): Promise<Array<{ steamid: string; personaname: string; avatar?: string }>> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey || steamIds.length === 0) return [];
+
+  try {
+    const ids = steamIds.slice(0, 100).join(",");
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${apiKey}&steamids=${ids}`,
+      { next: { revalidate: 300 } }
+    );
+    const data = (await res.json()) as {
+      response?: {
+        players?: Array<{
+          steamid: string;
+          personaname?: string;
+          avatar?: string;
+          avatarfull?: string;
+        }>;
+      };
+    };
+    const players = data?.response?.players ?? [];
+    return players.map((p) => ({
+      steamid: p.steamid,
+      personaname: p.personaname ?? "Unknown",
+      avatar: p.avatarfull ?? p.avatar,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Fetches achievements for a Steam user in a specific game.
  * Enriches with GetSchemaForGame for descriptions and icon URLs when GetPlayerAchievements returns empty.
  * Requires STEAM_API_KEY. Returns null if key missing, profile private, or game has no achievements.

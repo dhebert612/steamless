@@ -56,7 +56,6 @@ release:
     - npm ci --omit=dev
     - npx prisma generate
     - du -sh node_modules
-    - du -sh node_modules/* | sort -rh | head -20
     - npx bestzip@latest app.zip .next public package.json package-lock.json next.config.ts node_modules prisma
     - ls -lh app.zip
   artifacts:

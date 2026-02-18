@@ -90,7 +90,7 @@ describe("DELETE /api/comment/[id]", () => {
   });
 
   it("returns 500 when deleteComment throws", async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
     (getCommentById as jest.Mock).mockResolvedValue({
       id: 1,
@@ -106,5 +106,6 @@ describe("DELETE /api/comment/[id]", () => {
     expect(response.status).toBe(500);
     const json = await response.json();
     expect(json.error).toContain("Internal server error");
+    consoleSpy.mockRestore();
   });
 });

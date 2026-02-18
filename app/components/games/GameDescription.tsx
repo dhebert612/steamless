@@ -14,6 +14,8 @@ interface GameDescriptionProps {
   bundles?: GameBundle[];
   /** Only present when user is logged in via Steam */
   playerProgress?: PlayerProgress;
+  /** Your playtime in minutes (when logged in via Steam) */
+  ownPlaytimeMinutes?: number;
 }
 
 function truncateByWords(text: string, maxWords: number): { preview: string; full: string; hasMore: boolean } {
@@ -46,7 +48,81 @@ function getAchievementIconUrl(icon: string | undefined, appId: number): string 
   return `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${appId}/${icon}${ext}`;
 }
 
-export default function GameDescription({ game, similarGames = [], bundles = [], playerProgress }: GameDescriptionProps) {
+/** Image with fallback when Steam CDN returns 404 (e.g. unreleased games) */
+function HeroImage({
+  src,
+  alt,
+  fallback,
+  className,
+}: {
+  src: string;
+  alt: string;
+  fallback: string;
+  className?: string;
+}) {
+  const [error, setError] = useState(false);
+  if (error) {
+    return <span className={styles.placeholderText}>{fallback}</span>;
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className ?? styles.gameImage}
+      onError={() => setError(true)}
+    />
+  );
+}
+
+/** Bundle thumbnail with fallback when Steam CDN returns 404 */
+function BundleGameThumb({ appId, appName }: { appId: number; appName: string }) {
+  const [error, setError] = useState(false);
+  const displayName = appName || `Game ${appId}`;
+  return (
+    <Link href={`/games/${appId}`} className={styles.bundleGameThumb}>
+      {error ? (
+        <span className={styles.bundleGamePlaceholder} title={displayName}>
+          {displayName}
+        </span>
+      ) : (
+        <img
+          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`}
+          alt={displayName}
+          onError={() => setError(true)}
+        />
+      )}
+    </Link>
+  );
+}
+
+/** Similar game card with image fallback when Steam CDN returns 404 */
+function SimilarGameCard({ id, name, image }: { id: number; name: string; image: string }) {
+  const [error, setError] = useState(false);
+  return (
+    <Link href={`/games/${id}`} className={styles.similarCard}>
+      <div className={styles.similarImage}>
+        {error ? (
+          <span className={styles.similarImagePlaceholder} title={name}>
+            {name}
+          </span>
+        ) : (
+          <img src={image} alt="" onError={() => setError(true)} />
+        )}
+      </div>
+      <span className={styles.similarName}>{name}</span>
+    </Link>
+  );
+}
+
+function formatPlaytime(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
+export default function GameDescription({ game, similarGames = [], bundles = [], playerProgress, ownPlaytimeMinutes }: GameDescriptionProps) {
   const [descExpanded, setDescExpanded] = useState(false);
   const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
   const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
@@ -72,7 +148,7 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
         <div className={styles.hero}>
         <div className={styles.heroImage} aria-label="Game image placeholder">
           {game.image ? (
-            <img src={game.image} alt={game.name} className={styles.gameImage} />
+            <HeroImage src={game.image} alt={game.name} fallback="Game artwork" />
           ) : (
             <span className={styles.placeholderText}>Game artwork</span>
           )}
@@ -159,6 +235,17 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
                 )}
               </div>
             </div>
+            {ownPlaytimeMinutes != null && ownPlaytimeMinutes >= 0 && (
+              <div className={styles.metricCard}>
+                <span className={styles.metricIcon} aria-hidden>⏱</span>
+                <div className={styles.metricValue}>
+                  <span className={styles.metricNumber}>
+                    {formatPlaytime(ownPlaytimeMinutes)}
+                  </span>
+                  <span className={styles.metricLabel}>Your playtime</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <a
@@ -387,8 +474,8 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
           </div>
         </section>
 
-        {/* Reviews / Comments skeleton */}
-        <GameComments gameId={game.id}></GameComments>
+        {/* Reviews & Comments */}
+        <GameComments gameId={game.id} />
 
         {/* Bundles */}
         {bundles.length > 0 && (
@@ -407,16 +494,7 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
                         .sort((a, b) => (a.id === game.id ? -1 : b.id === game.id ? 1 : 0))
                         .slice(0, 4)
                         .map((app) => (
-                          <Link
-                            key={app.id}
-                            href={`/games/${app.id}`}
-                            className={styles.bundleGameThumb}
-                          >
-                            <img
-                              src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${app.id}/header.jpg`}
-                              alt={app.name || `Game ${app.id}`}
-                            />
-                          </Link>
+                          <BundleGameThumb key={app.id} appId={app.id} appName={app.name} />
                         ))}
                     </div>
                   )}
@@ -451,16 +529,7 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
             <h2 className={styles.sectionTitle}>Similar games</h2>
             <div className={styles.similarGrid}>
               {similarGames.map((sg) => (
-                <Link
-                  key={sg.id}
-                  href={`/games/${sg.id}`}
-                  className={styles.similarCard}
-                >
-                  <div className={styles.similarImage}>
-                    <img src={sg.image} alt="" />
-                  </div>
-                  <span className={styles.similarName}>{sg.name}</span>
-                </Link>
+                <SimilarGameCard key={sg.id} id={sg.id} name={sg.name} image={sg.image} />
               ))}
             </div>
           </section>

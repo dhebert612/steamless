@@ -767,18 +767,101 @@
   }
 }
 
-.commentUsername {
-  font-size: 0.9rem;
-  font-weight: 600;
+/* Comment form */
+.commentForm {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--panel-border);
+}
+
+.commentFormInner {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.commentInput {
+  flex: 1;
+  min-width: 200px;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
   color: var(--text);
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.commentInput::placeholder {
+  color: var(--muted);
+}
+
+.commentInput:focus {
+  border-color: var(--accent);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.commentSubmitBtn {
+  padding: 0.75rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.commentSubmitBtn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.commentSubmitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.loginPrompt {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--panel-border);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.loginPrompt a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.loginPrompt a:hover {
+  text-decoration: underline;
+}
+
+.commentUsername {
+  font-size: 1rem;
+  font-weight: 600;
   margin: 0;
+  color: var(--text);
 }
 
 .commentText {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  margin: 0;
   color: var(--text);
   line-height: 1.5;
-  margin: 0;
+}
+
+@media (prefers-color-scheme: light) {
+  .commentInput {
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .commentInput:focus {
+    background: rgba(0, 0, 0, 0.06);
+  }
 }
 
 /* Bundles */
@@ -843,6 +926,24 @@
   aspect-ratio: 460 / 215;
   object-fit: cover;
   display: block;
+}
+
+.bundleGamePlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 184px;
+  aspect-ratio: 460 / 215;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+  padding: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bundleFooter {
@@ -937,6 +1038,23 @@
   object-fit: cover;
 }
 
+.similarImagePlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 80px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+  padding: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .similarName {
   font-size: 1rem;
   font-weight: 500;
@@ -946,106 +1064,4 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-/* Comment form */
-.commentForm {
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  background: rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-}
-
-@media (prefers-color-scheme: light) {
-  .commentForm {
-    background: rgba(0, 0, 0, 0.04);
-  }
-}
-
-.commentFormInner {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
-.commentInput {
-  flex: 1;
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  font-family: inherit;
-  color: var(--text);
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 6px;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.commentInput::placeholder {
-  color: var(--muted);
-}
-
-.commentInput:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
-}
-
-.commentSubmitBtn {
-  padding: 0.75rem 1.5rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #fff;
-  background: var(--accent);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
-  white-space: nowrap;
-}
-
-.commentSubmitBtn:hover {
-  background: var(--accent-hover);
-}
-
-.commentSubmitBtn:active {
-  transform: scale(0.98);
-}
-
-.commentSubmitBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.loginPrompt {
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  background: rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  text-align: center;
-}
-
-@media (prefers-color-scheme: light) {
-  .loginPrompt {
-    background: rgba(0, 0, 0, 0.04);
-  }
-}
-
-.loginPrompt p {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.loginPrompt a {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-  transition: opacity 0.15s;
-}
-
-.loginPrompt a:hover {
-  opacity: 0.8;
-  text-decoration: underline;
 }

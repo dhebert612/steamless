@@ -54,6 +54,7 @@ describe("GET /api/comment/user/[userId]", () => {
   });
 
   it("returns 500 when getCommentByUserId throws", async () => {
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     (getCommentByUserId as jest.Mock).mockRejectedValue(
       new Error("DB error")
     );
@@ -64,5 +65,6 @@ describe("GET /api/comment/user/[userId]", () => {
     expect(response.status).toBe(500);
     const json = await response.json();
     expect(json.error).toContain("Internal server error");
+    consoleSpy.mockRestore();
   });
 });

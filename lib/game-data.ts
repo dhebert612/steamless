@@ -1,5 +1,5 @@
-import type { GameDetails, GameBundle, PlayerProgress, SimilarGame } from "./game-types";
-import { getSteamPlayerCount, getSteamPrice, getSteamPackageIds, getSteamPackageDetails, getSteamBundlesFromPage, getSteamPlayerAchievements } from "./steam-api";
+import type { GameDetails, GameBundle, PlayerProgress, SimilarGame, FriendPlayingGame } from "./game-types";
+import { getSteamPlayerCount, getSteamPrice, getSteamPackageIds, getSteamPackageDetails, getSteamBundlesFromPage, getSteamPlayerAchievements, getSteamFriendList, getSteamOwnedGame, getSteamPlayerSummaries } from "./steam-api";
 import { isValidCurrency, DEFAULT_CURRENCY, formatPriceByCc } from "./currency";
 import { getGameFromDb, getSimilarGamesFromDb } from "./crud";
 
@@ -97,24 +97,32 @@ const BROAD_GENRES = new Set([
 ]);
 
 /**
- * Fetches similar games by genre and publisher from DB and maps to SimilarGame with image URLs.
- * Excludes broad genres (Strategy, Action, etc.) to avoid irrelevant matches like Dota 2 for a tower defense game.
- * Deduplicates by name so variants (e.g. main game + DLC with same title) don't appear twice.
+ * Fetches similar games by genre, category (features), developer, and publisher from DB.
+ * Uses specific genres when available; falls back to all genres if none are specific.
+ * Deduplicates by name so variants (e.g. main game + DLC) don't appear twice.
  */
 export async function getSimilarGames(
   excludeId: number,
   genres: string[],
+  categories: string[],
   publisher?: string,
+  developers?: string[],
   limit = 8
 ): Promise<SimilarGame[]> {
   const specificGenres = genres.filter(
     (g) => g?.trim() && !BROAD_GENRES.has(g.trim().toLowerCase())
   );
+  const genresToUse = specificGenres.length > 0 ? specificGenres : genres.filter((g) => g?.trim());
+  const devs = developers ?? [];
+  const cats = categories.filter((c) => c?.trim());
+
   const dbGames = await getSimilarGamesFromDb(
     excludeId,
-    specificGenres,
+    genresToUse,
+    cats,
     publisher,
-    limit * 3
+    devs.length > 0 ? devs : undefined,
+    limit * 4
   );
   const seen = new Set<string>();
   const result: SimilarGame[] = [];
@@ -225,4 +233,60 @@ export async function getPlayerProgress(
       icongray: a.icongray,
     })),
   };
+}
+
+const FRIENDS_PLAYING_LIMIT = 25;
+
+/**
+ * Fetches the logged-in user's playtime for a game.
+ * Returns null if not logged in, doesn't own the game, or API fails.
+ */
+export async function getOwnPlaytime(
+  steamId: string | undefined,
+  appId: number
+): Promise<number | null> {
+  if (!steamId) return null;
+  const result = await getSteamOwnedGame(steamId, appId);
+  return result?.playtimeMinutes ?? null;
+}
+
+/**
+ * Fetches friends who own/play this game. Requires Steam login.
+ * Uses GetFriendList + GetOwnedGames (with appids_filter) + GetPlayerSummaries.
+ */
+export async function getFriendsPlayingGame(
+  steamId: string | undefined,
+  appId: number
+): Promise<FriendPlayingGame[]> {
+  if (!steamId) return [];
+
+  const friends = await getSteamFriendList(steamId);
+  const friendIds = friends?.map((f) => f.steamid) ?? [];
+  if (friendIds.length === 0) return [];
+
+  const toCheck = friendIds.slice(0, FRIENDS_PLAYING_LIMIT);
+  const ownershipResults = await Promise.all(
+    toCheck.map(async (fid) => {
+      const owned = await getSteamOwnedGame(fid, appId);
+      return owned ? { steamId: fid, playtimeMinutes: owned.playtimeMinutes } : null;
+    })
+  );
+
+  const playing = ownershipResults.filter(
+    (r): r is { steamId: string; playtimeMinutes: number } => r !== null
+  );
+  if (playing.length === 0) return [];
+
+  const summaries = await getSteamPlayerSummaries(playing.map((p) => p.steamId));
+  const summaryMap = new Map(summaries.map((s) => [s.steamid, s]));
+
+  return playing.map((p) => {
+    const s = summaryMap.get(p.steamId);
+    return {
+      steamId: p.steamId,
+      personaName: s?.personaname ?? "Unknown",
+      avatarUrl: s?.avatar,
+      playtimeMinutes: p.playtimeMinutes,
+    };
+  });
 }

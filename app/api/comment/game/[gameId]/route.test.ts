@@ -66,6 +66,7 @@ describe("GET /api/comment/game/[gameId]", () => {
   });
 
   it("returns 500 when getCommentByGameId throws", async () => {
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     (getCommentByGameId as jest.Mock).mockRejectedValue(new Error("DB error"));
 
     const response = await GET(makeRequest(), {
@@ -74,5 +75,6 @@ describe("GET /api/comment/game/[gameId]", () => {
     expect(response.status).toBe(500);
     const json = await response.json();
     expect(json.error).toContain("Internal server error");
+    consoleSpy.mockRestore();
   });
 });

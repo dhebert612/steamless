@@ -56,16 +56,20 @@ const gameId = searchParams.get('gameId'); (David)
 
 28. Your progress (achievements): For logged-in Steam users, GameDescription shows a "Your progress" section with achievement count, progress bar, 5 achievement previews, and "View all" button. Achievements include name, description, icon, and unlock date. `getPlayerProgress` in `lib/game-data.ts` calls `getSteamPlayerAchievements` and merges with `getSteamSchemaForGame` for descriptions and icons. Achievements modal shows full list with expand/collapse. (Andrew)
 
-Please add API helpers for Steam to get owned games and friends list, moreover add a bio column to our prisma schema so users can add a bio. Once that's done add  CRUD functions for profile, and API routes for a user profile section. Finally design a profile page UI with tabs. (Byron) 
+Please add API helpers for Steam to get owned games and friends list, moreover add a bio column to our prisma schema so users can add a bio. Once that's done add  CRUD functions for profile, and API routes for a user profile section. Finally design a profile page UI with tabs. (Byron)
 
-Couple thing to notice right now when you edit the user profile and add a new image it gets updated on that given     
-page but when you log out and log back it disappears and goes back to the ? image logo. Also when the image is      
-updated when little ? logo next to your user (email) on the top right should be updated as well why is this           
-happening. Lastly when clicking on friends it should redirect to the actual friend on Steam. I think one of the avatars is getting overwritten in some place in code that's why (it's getting overriden by the default steam logo). (Byron) 
+Couple thing to notice right now when you edit the user profile and add a new image it gets updated on that given page but when you log out and log back it disappears and goes back to the ? image logo. Also when the image is updated when little ? logo next to your user (email) on the top right should be updated as well why is this happening. Lastly when clicking on friends it should redirect to the actual friend on Steam. I think one of the avatars is getting overwritten in some place in code that's why (it's getting overriden by the default steam logo). (Byron)
 
-Please add test cases to my API routes added for user profile, refer to jest.setup.ts if needed for mocking the CRUD and lib/session.  
+Please add test cases to my API routes added for user profile, refer to jest.setup.ts if needed for mocking the CRUD and lib/session.
 
+Your playtime: Added `ownPlaytimeMinutes` prop to GameDescription; shows "Your playtime" metric card (e.g. 45m, 1h 30m) when logged in via Steam. `getOwnPlaytime` in `lib/game-data.ts` fetches from Steam GetOwnedGames. (Andrew)
 
+Similar games: Expanded matching to genres, categories, developer, and publisher. `getSimilarGamesFromDb` in `lib/crud.ts` now accepts categories and developers; falls back to all genres when only broad genres exist. Added `SimilarGameCard` with image fallback (placeholder when Steam CDN returns 404). (Andrew)
 
+GameComments integration: GameDescription was rendering a static skeleton; replaced with `GameComments` component so comments display and users can post. GameComments fetches `/api/auth/me` and `/api/comment/game/[gameId]`, shows sign-in prompt when logged out or comment form when logged in. (Andrew)
 
+Comment form CSS: Added missing styles in `GameDescription.module.css` for `.commentForm`, `.commentInput`, `.commentSubmitBtn`, `.loginPrompt`, `.commentUsername`, `.commentText` so the form matches the dark theme. (Andrew)
 
+GameDescription tests: Added tests for Bundles (section, View on Steam link, empty state); Player progress (section visibility); Achievements modal (open, close via button, close via Escape); GameComments integration (sign-in prompt, comment input when logged in); Playtime edge cases (0m, 150h). (Andrew)
+
+Test fixes: Page tests mock `fetch` for GameComments API calls. `renderAndWait` helper and `waitFor` in GameDescription tests wait for GameComments async fetch to complete, avoiding React act() warnings. API route tests that intentionally trigger error paths (500 responses) mock `console.error` to suppress expected error logging. (Andrew)

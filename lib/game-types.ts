@@ -72,3 +72,10 @@ export interface PlayerProgress {
   unlockedCount: number;
   achievements: PlayerAchievement[];
 }
+
+export interface FriendPlayingGame {
+  steamId: string;
+  personaName: string;
+  avatarUrl?: string;
+  playtimeMinutes?: number;
+}

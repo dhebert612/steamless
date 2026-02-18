@@ -2,37 +2,55 @@ import { prisma } from "./prisma";
 import type { User, Game, CommentGame, ReviewGame } from "@prisma/client";
 
 export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: { review: boolean }[] }) | null> {
-  return prisma.game.findUnique({
-    where: { id },
-    include: { reviewGame: { select: { review: true } } },
-  });
+  try {
+    return await prisma.game.findUnique({
+      where: { id },
+      include: { reviewGame: { select: { review: true } } },
+    });
+  } catch (e) {
+    console.error("getGameFromDb failed:", e);
+    return null;
+  }
 }
 
-/** Find up to `limit` games that share at least one genre or the same publisher. Excludes the current game. */
+/** Find up to `limit` games that share genre, category, developer, or publisher. Excludes the current game. */
 export async function getSimilarGamesFromDb(
   excludeId: number,
   genres: string[],
+  categories: string[],
   publisher?: string,
+  developers?: string[],
   limit = 6
 ): Promise<Pick<Game, "id" | "name">[]> {
   const orConditions: object[] = [];
   if (genres.length > 0) {
     orConditions.push(...genres.map((g) => ({ genres: { contains: g } })));
   }
+  if (categories.length > 0) {
+    orConditions.push(...categories.map((c) => ({ categories: { contains: c } })));
+  }
   if (publisher?.trim()) {
     orConditions.push({ publisher: publisher.trim() });
   }
+  if (developers && developers.length > 0) {
+    orConditions.push(...developers.map((d) => ({ developers: { contains: d } })));
+  }
   if (orConditions.length === 0) return [];
 
-  const games = await prisma.game.findMany({
-    where: {
-      id: { not: excludeId },
-      OR: orConditions,
-    },
-    select: { id: true, name: true },
-    take: limit,
-  });
-  return games;
+  try {
+    const games = await prisma.game.findMany({
+      where: {
+        id: { not: excludeId },
+        OR: orConditions,
+      },
+      select: { id: true, name: true },
+      take: limit,
+    });
+    return games;
+  } catch (e) {
+    console.error("getSimilarGamesFromDb failed:", e);
+    return [];
+  }
 }
 
 function isPrismaKnownError(e: unknown): e is { code: string } {
@@ -97,7 +115,7 @@ export async function createComment(comment: string, userId: number, gameId: num
 }
 
 export async function deleteComment(commentId: number): Promise<void> {
-    const deleteComment = await prisma.commentGame.delete({
+    await prisma.commentGame.delete({
          where: {
             id: commentId
         }
@@ -105,7 +123,7 @@ export async function deleteComment(commentId: number): Promise<void> {
 }
 
 export async function deleteCommentByUserId(userId: number): Promise<void>{
-    const deleteCommentByUserId = await prisma.commentGame.deleteMany({
+    await prisma.commentGame.deleteMany({
         where: {
             UserId: userId
         }
