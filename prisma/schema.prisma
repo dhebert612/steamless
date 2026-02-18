@@ -11,6 +11,7 @@ model User {
   username       String    @unique
   steamId        String?   // Uniqueness enforced by filtered index (allows multiple NULLs)
   profilePicture String?
+  bio            String?
   CommentGame    CommentGame[]
   reviewGame     ReviewGame[]
 }

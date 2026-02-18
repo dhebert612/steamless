@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import styles from "./LoginButton.module.css";
 
 interface User {
@@ -37,17 +38,19 @@ export function LoginButton() {
   if (user) {
     return (
       <div className={styles.user}>
-        {user.avatar && (
-          <Image
-            src={user.avatar}
-            alt=""
-            width={32}
-            height={32}
-            className={styles.avatar}
-            unoptimized
-          />
-        )}
-        <span className={styles.username}>{user.username ?? "User"}</span>
+        <Link href="/profile" className={styles.profileLink}>
+          {user.avatar && (
+            <Image
+              src={user.avatar}
+              alt=""
+              width={32}
+              height={32}
+              className={styles.avatar}
+              unoptimized
+            />
+          )}
+          <span className={styles.username}>{user.username ?? "User"}</span>
+        </Link>
         <button
           type="button"
           className={styles.logout}

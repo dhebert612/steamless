@@ -514,6 +514,116 @@ export async function getSteamBundlesFromPage(
   }
 }
 
+/** Owned game from GetOwnedGames */
+export interface SteamOwnedGame {
+  appid: number;
+  name: string;
+  playtime_forever: number; // minutes
+  img_icon_url: string;
+  rtime_last_played?: number; // unix timestamp
+}
+
+/**
+ * Fetches the list of games owned by a Steam user.
+ * Requires STEAM_API_KEY. Returns null if profile is private or key missing.
+ */
+export async function getSteamOwnedGames(
+  steamId: string
+): Promise<SteamOwnedGame[] | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${apiKey}&steamid=${steamId}&include_appinfo=1&include_played_free_games=1`,
+      { next: { revalidate: 300 } }
+    );
+    const data = await res.json();
+    const games = data?.response?.games;
+    if (!Array.isArray(games)) return null;
+
+    return games.map((g: Record<string, unknown>) => ({
+      appid: g.appid as number,
+      name: (g.name as string) ?? "",
+      playtime_forever: (g.playtime_forever as number) ?? 0,
+      img_icon_url: (g.img_icon_url as string) ?? "",
+      rtime_last_played: g.rtime_last_played as number | undefined,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/** Steam friend entry */
+export interface SteamFriend {
+  steamid: string;
+  relationship: string;
+  friend_since: number; // unix timestamp
+  personaname?: string;
+  avatarfull?: string;
+}
+
+/**
+ * Fetches the friend list for a Steam user, enriched with persona names and avatars.
+ * Requires STEAM_API_KEY. Returns null if profile is private or key missing.
+ */
+export async function getSteamFriendList(
+  steamId: string
+): Promise<SteamFriend[] | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUser/GetFriendList/v1/?key=${apiKey}&steamid=${steamId}&relationship=friend`,
+      { next: { revalidate: 300 } }
+    );
+    const data = await res.json();
+    const friends = data?.friendslist?.friends;
+    if (!Array.isArray(friends)) return null;
+
+    // Enrich with player summaries (batch up to 100 at a time)
+    const steamIds = friends.map((f: Record<string, unknown>) => f.steamid as string);
+    const summaryMap = new Map<string, { personaname: string; avatarfull: string }>();
+
+    for (let i = 0; i < steamIds.length; i += 100) {
+      const batch = steamIds.slice(i, i + 100).join(",");
+      try {
+        const summaryRes = await fetch(
+          `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${apiKey}&steamids=${batch}`,
+          { next: { revalidate: 300 } }
+        );
+        const summaryData = await summaryRes.json();
+        const players = summaryData?.response?.players;
+        if (Array.isArray(players)) {
+          for (const p of players) {
+            summaryMap.set(p.steamid, {
+              personaname: p.personaname ?? "",
+              avatarfull: p.avatarfull ?? "",
+            });
+          }
+        }
+      } catch {
+        // Continue without enrichment for this batch
+      }
+    }
+
+    return friends.map((f: Record<string, unknown>) => {
+      const sid = f.steamid as string;
+      const summary = summaryMap.get(sid);
+      return {
+        steamid: sid,
+        relationship: (f.relationship as string) ?? "friend",
+        friend_since: (f.friend_since as number) ?? 0,
+        personaname: summary?.personaname,
+        avatarfull: summary?.avatarfull,
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Achievement from GetPlayerAchievements (requires STEAM_API_KEY) */
 export interface SteamPlayerAchievement {
   apiname: string;

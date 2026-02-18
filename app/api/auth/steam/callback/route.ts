@@ -38,18 +38,24 @@ export async function GET(request: NextRequest) {
         profilePicture: steamUser.avatar,
       },
     });
-  } else if (steamUser.avatar && steamUser.avatar !== user.profilePicture) {
-    user = await prisma.user.update({
-      where: { id: user.id },
-      data: { profilePicture: steamUser.avatar },
-    });
+  } else {
+    // Only update profilePicture with Steam avatar if the user hasn't uploaded a custom one.
+    // Custom uploads are stored in blob storage (contain "/avatars/" in the URL).
+    const hasCustomAvatar = user.profilePicture && user.profilePicture.includes("/avatars/");
+    if (!hasCustomAvatar && steamUser.avatar && steamUser.avatar !== user.profilePicture) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { profilePicture: steamUser.avatar },
+      });
+    }
   }
 
   const session = await getSession();
   session.userId = user.id;
   session.steamId = steamUser.steamid;
   session.username = steamUser.username;
-  session.avatar = steamUser.avatar;
+  // Use the DB profilePicture (preserves custom blob uploads), fall back to Steam avatar
+  session.avatar = user.profilePicture || steamUser.avatar;
   await session.save();
 
   return NextResponse.redirect(new URL("/", request.url));

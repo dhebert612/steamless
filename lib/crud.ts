@@ -65,6 +65,27 @@ export async function getUser(username: string): Promise<User | null> {
   return user;
 }
 
+export async function getUserById(id: number): Promise<User | null> {
+  return prisma.user.findUnique({ where: { id } });
+}
+
+export async function updateUserProfile(
+  id: number,
+  data: { bio?: string; username?: string }
+): Promise<User | null> {
+  return prisma.user.update({ where: { id }, data });
+}
+
+export async function updateUserAvatar(
+  id: number,
+  profilePicture: string
+): Promise<User | null> {
+  return prisma.user.update({
+    where: { id },
+    data: { profilePicture },
+  });
+}
+
 export async function createComment(comment: string, userId: number, gameId: number): Promise<void>{
     await prisma.commentGame.create({
         data: {

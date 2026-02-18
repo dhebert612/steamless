@@ -1,0 +1,598 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import styles from "./ProfilePage.module.css";
+
+interface ProfileUser {
+  id: number;
+  username: string;
+  steamId?: string;
+  profilePicture?: string;
+  bio?: string;
+}
+
+interface OwnedGame {
+  appid: number;
+  name: string;
+  playtime_forever: number;
+  img_icon_url: string;
+  rtime_last_played?: number;
+}
+
+interface Friend {
+  steamid: string;
+  personaname?: string;
+  avatarfull?: string;
+  friend_since: number;
+}
+
+interface Achievement {
+  apiname: string;
+  name: string;
+  description: string;
+  achieved: boolean;
+  unlocktime?: number;
+  icon?: string;
+  icongray?: string;
+}
+
+interface GameAchievements {
+  gameName: string;
+  achievements: Achievement[];
+}
+
+interface Comment {
+  id: number;
+  comment: string;
+  GameId: number;
+}
+
+interface Review {
+  id: number;
+  review: boolean;
+  GameId: number;
+}
+
+type Tab = "overview" | "games" | "achievements" | "friends" | "activity";
+
+interface ProfilePageClientProps {
+  user: ProfileUser;
+  isOwnProfile: boolean;
+}
+
+function formatPlaytime(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 1000) return `${hours.toLocaleString()}h`;
+  return `${(hours / 1000).toFixed(1)}k hrs`;
+}
+
+export default function ProfilePageClient({
+  user: initialUser,
+  isOwnProfile,
+}: ProfilePageClientProps) {
+  const [user, setUser] = useState(initialUser);
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [games, setGames] = useState<OwnedGame[] | null>(null);
+  const [friends, setFriends] = useState<Friend[] | null>(null);
+  const [achievements, setAchievements] = useState<GameAchievements[] | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [editingBio, setEditingBio] = useState(false);
+  const [bioText, setBioText] = useState(user.bio ?? "");
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch profile data (comments/reviews)
+  useEffect(() => {
+    fetch(`/api/profile/${user.id}`)
+      .then((r) => r.json())
+      .then((data) => {
+        setComments(data.comments ?? []);
+        setReviews(data.reviews ?? []);
+      })
+      .catch(() => {});
+  }, [user.id]);
+
+  // Fetch tab-specific data
+  useEffect(() => {
+    if (activeTab === "games" && games === null && user.steamId) {
+      setLoading(true);
+      fetch(`/api/profile/steam/games?steamId=${user.steamId}`)
+        .then((r) => r.json())
+        .then((data) => setGames(data.games ?? []))
+        .catch(() => setGames([]))
+        .finally(() => setLoading(false));
+    }
+    if (activeTab === "friends" && friends === null && user.steamId) {
+      setLoading(true);
+      fetch(`/api/profile/steam/friends?steamId=${user.steamId}`)
+        .then((r) => r.json())
+        .then((data) => setFriends(data.friends ?? []))
+        .catch(() => setFriends([]))
+        .finally(() => setLoading(false));
+    }
+    if (activeTab === "achievements" && achievements === null && user.steamId && games) {
+      setLoading(true);
+      // Fetch achievements for top 5 most-played games
+      const topGames = [...games]
+        .sort((a, b) => b.playtime_forever - a.playtime_forever)
+        .slice(0, 5);
+      Promise.all(
+        topGames.map((g) =>
+          fetch(`/api/profile/steam/achievements?steamId=${user.steamId}&appId=${g.appid}`)
+            .then((r) => r.json())
+            .then((data) => data.result as GameAchievements | null)
+            .catch(() => null)
+        )
+      )
+        .then((results) => setAchievements(results.filter(Boolean) as GameAchievements[]))
+        .finally(() => setLoading(false));
+    }
+    // Load games first if switching to achievements tab and games haven't loaded
+    if (activeTab === "achievements" && games === null && user.steamId) {
+      fetch(`/api/profile/steam/games?steamId=${user.steamId}`)
+        .then((r) => r.json())
+        .then((data) => setGames(data.games ?? []))
+        .catch(() => setGames([]));
+    }
+  }, [activeTab, games, friends, achievements, user.steamId]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append("avatar", file);
+
+    try {
+      const res = await fetch("/api/profile/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.avatarUrl) {
+        setUser((prev) => ({ ...prev, profilePicture: data.avatarUrl }));
+      }
+    } catch {
+      // Upload failed silently
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleBioSave = async () => {
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bio: bioText }),
+      });
+      if (res.ok) {
+        setUser((prev) => ({ ...prev, bio: bioText }));
+        setEditingBio(false);
+      }
+    } catch {
+      // Save failed silently
+    }
+  };
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "overview", label: "Overview" },
+    { key: "games", label: "Games" },
+    { key: "achievements", label: "Achievements" },
+    { key: "friends", label: "Friends" },
+    { key: "activity", label: "Activity" },
+  ];
+
+  return (
+    <main className={styles.profilePage}>
+      {/* Profile Header */}
+      <div className={styles.header}>
+        <div className={styles.headerContent}>
+          <div className={styles.avatarSection}>
+            <div className={styles.avatarWrapper}>
+              {user.profilePicture ? (
+                <Image
+                  src={user.profilePicture}
+                  alt={`${user.username}'s avatar`}
+                  width={120}
+                  height={120}
+                  className={styles.avatar}
+                  unoptimized
+                />
+              ) : (
+                <div className={styles.avatarPlaceholder}>
+                  {user.username.charAt(0).toUpperCase()}
+                </div>
+              )}
+              {isOwnProfile && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.avatarUploadBtn}
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    aria-label="Upload avatar"
+                  >
+                    {uploading ? "..." : "Edit"}
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleAvatarUpload}
+                    className={styles.fileInput}
+                    aria-hidden
+                  />
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.userInfo}>
+            <h1 className={styles.username}>{user.username}</h1>
+            {user.steamId && (
+              <span className={styles.steamId}>Steam ID: {user.steamId}</span>
+            )}
+
+            <div className={styles.bioSection}>
+              {editingBio ? (
+                <div className={styles.bioEdit}>
+                  <textarea
+                    value={bioText}
+                    onChange={(e) => setBioText(e.target.value)}
+                    className={styles.bioTextarea}
+                    maxLength={500}
+                    placeholder="Tell others about yourself..."
+                    rows={3}
+                  />
+                  <div className={styles.bioActions}>
+                    <button
+                      type="button"
+                      className={styles.bioSaveBtn}
+                      onClick={handleBioSave}
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.bioCancelBtn}
+                      onClick={() => {
+                        setEditingBio(false);
+                        setBioText(user.bio ?? "");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.bioDisplay}>
+                  <p className={styles.bioText}>
+                    {user.bio || (isOwnProfile ? "No bio yet." : "")}
+                  </p>
+                  {isOwnProfile && (
+                    <button
+                      type="button"
+                      className={styles.bioEditBtn}
+                      onClick={() => setEditingBio(true)}
+                    >
+                      {user.bio ? "Edit bio" : "Add bio"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.statsBar}>
+            <div className={styles.stat}>
+              <span className={styles.statValue}>{comments.length}</span>
+              <span className={styles.statLabel}>Comments</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statValue}>{reviews.length}</span>
+              <span className={styles.statLabel}>Reviews</span>
+            </div>
+            {games && (
+              <div className={styles.stat}>
+                <span className={styles.statValue}>{games.length}</span>
+                <span className={styles.statLabel}>Games</span>
+              </div>
+            )}
+            {friends && (
+              <div className={styles.stat}>
+                <span className={styles.statValue}>{friends.length}</span>
+                <span className={styles.statLabel}>Friends</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tab Navigation */}
+      <nav className={styles.tabs} aria-label="Profile sections">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            className={`${styles.tab} ${activeTab === tab.key ? styles.tabActive : ""}`}
+            onClick={() => setActiveTab(tab.key)}
+            aria-current={activeTab === tab.key ? "page" : undefined}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Tab Content */}
+      <div className={styles.tabContent}>
+        {loading && <div className={styles.loader}>Loading...</div>}
+
+        {/* Overview Tab */}
+        {activeTab === "overview" && !loading && (
+          <div className={styles.overviewTab}>
+            <section className={styles.panel}>
+              <h2 className={styles.panelTitle}>Recent Activity</h2>
+              {comments.length === 0 && reviews.length === 0 ? (
+                <p className={styles.emptyState}>No activity yet.</p>
+              ) : (
+                <div className={styles.activityList}>
+                  {comments.slice(0, 5).map((c) => (
+                    <div key={`c-${c.id}`} className={styles.activityItem}>
+                      <span className={styles.activityBadge}>Comment</span>
+                      <Link href={`/games/${c.GameId}`} className={styles.activityLink}>
+                        Game #{c.GameId}
+                      </Link>
+                      <p className={styles.activityText}>{c.comment}</p>
+                    </div>
+                  ))}
+                  {reviews.slice(0, 5).map((r) => (
+                    <div key={`r-${r.id}`} className={styles.activityItem}>
+                      <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
+                        {r.review ? "Recommended" : "Not Recommended"}
+                      </span>
+                      <Link href={`/games/${r.GameId}`} className={styles.activityLink}>
+                        Game #{r.GameId}
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {games && games.length > 0 && (
+              <section className={styles.panel}>
+                <h2 className={styles.panelTitle}>Top Games</h2>
+                <div className={styles.gameGrid}>
+                  {[...games]
+                    .sort((a, b) => b.playtime_forever - a.playtime_forever)
+                    .slice(0, 6)
+                    .map((g) => (
+                      <Link
+                        key={g.appid}
+                        href={`/games/${g.appid}`}
+                        className={styles.gameCard}
+                      >
+                        <img
+                          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
+                          alt={g.name}
+                          className={styles.gameImage}
+                        />
+                        <div className={styles.gameInfo}>
+                          <span className={styles.gameName}>{g.name}</span>
+                          <span className={styles.gamePlaytime}>
+                            {formatPlaytime(g.playtime_forever)}
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* Games Tab */}
+        {activeTab === "games" && !loading && (
+          <div className={styles.gamesTab}>
+            {!user.steamId ? (
+              <p className={styles.emptyState}>No Steam account linked.</p>
+            ) : games && games.length === 0 ? (
+              <p className={styles.emptyState}>No games found. Profile may be private.</p>
+            ) : games ? (
+              <div className={styles.gameGrid}>
+                {[...games]
+                  .sort((a, b) => b.playtime_forever - a.playtime_forever)
+                  .map((g) => (
+                    <Link
+                      key={g.appid}
+                      href={`/games/${g.appid}`}
+                      className={styles.gameCard}
+                    >
+                      <img
+                        src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
+                        alt={g.name}
+                        className={styles.gameImage}
+                      />
+                      <div className={styles.gameInfo}>
+                        <span className={styles.gameName}>{g.name}</span>
+                        <span className={styles.gamePlaytime}>
+                          {formatPlaytime(g.playtime_forever)}
+                        </span>
+                        {g.rtime_last_played ? (
+                          <span className={styles.gameLastPlayed}>
+                            Last played: {new Date(g.rtime_last_played * 1000).toLocaleDateString()}
+                          </span>
+                        ) : null}
+                      </div>
+                    </Link>
+                  ))}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {/* Achievements Tab */}
+        {activeTab === "achievements" && !loading && (
+          <div className={styles.achievementsTab}>
+            {!user.steamId ? (
+              <p className={styles.emptyState}>No Steam account linked.</p>
+            ) : achievements && achievements.length === 0 ? (
+              <p className={styles.emptyState}>No achievements found.</p>
+            ) : achievements ? (
+              achievements.map((game) => (
+                <section key={game.gameName} className={styles.panel}>
+                  <h2 className={styles.panelTitle}>{game.gameName}</h2>
+                  <div className={styles.achievementProgress}>
+                    <span>
+                      {game.achievements.filter((a) => a.achieved).length} /{" "}
+                      {game.achievements.length}
+                    </span>
+                    <div className={styles.progressBar}>
+                      <div
+                        className={styles.progressBarFill}
+                        style={{
+                          width: `${
+                            (game.achievements.filter((a) => a.achieved).length /
+                              game.achievements.length) *
+                            100
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className={styles.achievementList}>
+                    {game.achievements.slice(0, 10).map((ach) => (
+                      <div
+                        key={ach.apiname}
+                        className={`${styles.achievementItem} ${ach.achieved ? styles.achieved : styles.locked}`}
+                      >
+                        {ach.icon && (
+                          <img
+                            src={ach.achieved ? ach.icon : (ach.icongray ?? ach.icon)}
+                            alt=""
+                            className={styles.achievementIcon}
+                          />
+                        )}
+                        <div className={styles.achievementInfo}>
+                          <span className={styles.achievementName}>{ach.name}</span>
+                          {ach.description && (
+                            <span className={styles.achievementDesc}>
+                              {ach.description}
+                            </span>
+                          )}
+                        </div>
+                        {ach.achieved && ach.unlocktime && (
+                          <span className={styles.achievementDate}>
+                            {new Date(ach.unlocktime * 1000).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))
+            ) : (
+              <p className={styles.emptyState}>Loading games first...</p>
+            )}
+          </div>
+        )}
+
+        {/* Friends Tab */}
+        {activeTab === "friends" && !loading && (
+          <div className={styles.friendsTab}>
+            {!user.steamId ? (
+              <p className={styles.emptyState}>No Steam account linked.</p>
+            ) : friends && friends.length === 0 ? (
+              <p className={styles.emptyState}>No friends found. Profile may be private.</p>
+            ) : friends ? (
+              <div className={styles.friendsGrid}>
+                {friends.map((f) => (
+                  <a
+                    key={f.steamid}
+                    href={`https://steamcommunity.com/profiles/${f.steamid}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.friendCard}
+                  >
+                    {f.avatarfull ? (
+                      <Image
+                        src={f.avatarfull}
+                        alt=""
+                        width={48}
+                        height={48}
+                        className={styles.friendAvatar}
+                        unoptimized
+                      />
+                    ) : (
+                      <div className={styles.friendAvatarPlaceholder}>?</div>
+                    )}
+                    <div className={styles.friendInfo}>
+                      <span className={styles.friendName}>
+                        {f.personaname ?? f.steamid}
+                      </span>
+                      <span className={styles.friendSince}>
+                        Friends since{" "}
+                        {new Date(f.friend_since * 1000).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {/* Activity Tab */}
+        {activeTab === "activity" && !loading && (
+          <div className={styles.activityTab}>
+            {comments.length === 0 && reviews.length === 0 ? (
+              <p className={styles.emptyState}>No activity yet.</p>
+            ) : (
+              <>
+                {comments.length > 0 && (
+                  <section className={styles.panel}>
+                    <h2 className={styles.panelTitle}>Comments ({comments.length})</h2>
+                    <div className={styles.activityList}>
+                      {comments.map((c) => (
+                        <div key={c.id} className={styles.activityItem}>
+                          <Link href={`/games/${c.GameId}`} className={styles.activityLink}>
+                            Game #{c.GameId}
+                          </Link>
+                          <p className={styles.activityText}>{c.comment}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {reviews.length > 0 && (
+                  <section className={styles.panel}>
+                    <h2 className={styles.panelTitle}>Reviews ({reviews.length})</h2>
+                    <div className={styles.activityList}>
+                      {reviews.map((r) => (
+                        <div key={r.id} className={styles.activityItem}>
+                          <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
+                            {r.review ? "Recommended" : "Not Recommended"}
+                          </span>
+                          <Link href={`/games/${r.GameId}`} className={styles.activityLink}>
+                            Game #{r.GameId}
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
