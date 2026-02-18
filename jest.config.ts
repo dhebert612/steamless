@@ -10,6 +10,7 @@ const config: Config = {
   testEnvironment: "node",
   testMatch: ["**/*.test.ts", "**/*.test.tsx"],
   moduleNameMapper: {
+    "^@crud$": "<rootDir>/lib/crud",
     "^@/(.*)$": "<rootDir>/$1",
   },
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
