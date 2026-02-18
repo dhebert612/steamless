@@ -119,4 +119,18 @@ describe("POST /api/comment", () => {
     expect(json.success).toBe(true);
     expect(createComment).toHaveBeenCalledWith("Great game", 1, 100);
   });
+
+  it("returns 500 when createComment throws", async () => {
+    (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+    (createComment as jest.Mock).mockRejectedValue(new Error("DB error"));
+
+    const request = new Request(
+      "http://localhost:3000/api/comment?gameId=100&comment=Hello"
+    ) as NextRequest;
+
+    const response = await POST(request);
+    expect(response.status).toBe(500);
+    const json = await response.json();
+    expect(json.error).toContain("Internal server error");
+  });
 });
