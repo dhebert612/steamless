@@ -1,10 +1,16 @@
 import { GET, POST } from "./route";
 import type { NextRequest } from "next/server";
 
+jest.mock("@crud", () => ({
+  createComment: jest.fn(),
+  getComments: jest.fn(),
+}));
+
 jest.mock("@/lib/session", () => ({
   getSession: jest.fn(),
 }));
 
+import { createComment, getComments } from "@crud";
 import { getSession } from "@/lib/session";
 
 describe("GET /api/comment", () => {
@@ -97,5 +103,20 @@ describe("POST /api/comment", () => {
     expect(response.status).toBe(400);
     const json = await response.json();
     expect(json.error).toContain("gameId must be an integer");
+  });
+
+  it("creates comment and returns 201 on success", async () => {
+    (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+    (createComment as jest.Mock).mockResolvedValue(undefined);
+
+    const request = new Request(
+      "http://localhost:3000/api/comment?gameId=100&comment=Great%20game"
+    ) as NextRequest;
+
+    const response = await POST(request);
+    expect(response.status).toBe(201);
+    const json = await response.json();
+    expect(json.success).toBe(true);
+    expect(createComment).toHaveBeenCalledWith("Great game", 1, 100);
   });
 });
