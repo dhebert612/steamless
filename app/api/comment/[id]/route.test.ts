@@ -53,4 +53,21 @@ describe("DELETE /api/comment/[id]", () => {
     const json = await response.json();
     expect(json.error).toContain("Not authorized");
   });
+
+  it("returns 401 when user is not the comment owner", async () => {
+    (getSession as jest.Mock).mockResolvedValue({ userId: 99 });
+    (getCommentById as jest.Mock).mockResolvedValue({
+      id: 1,
+      comment: "Hello",
+      UserId: 1,
+      GameId: 100,
+    });
+
+    const response = await DELETE(makeRequest(), {
+      params: Promise.resolve({ id: "1" }),
+    });
+    expect(response.status).toBe(401);
+    const json = await response.json();
+    expect(json.error).toContain("Not authorized");
+  });
 });
