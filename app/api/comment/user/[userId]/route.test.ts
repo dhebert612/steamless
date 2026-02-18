@@ -52,4 +52,17 @@ describe("GET /api/comment/user/[userId]", () => {
     const json = await response.json();
     expect(json.comments).toEqual([]);
   });
+
+  it("returns 500 when getCommentByUserId throws", async () => {
+    (getCommentByUserId as jest.Mock).mockRejectedValue(
+      new Error("DB error")
+    );
+
+    const response = await GET(makeRequest(), {
+      params: Promise.resolve({ userId: "1" }),
+    });
+    expect(response.status).toBe(500);
+    const json = await response.json();
+    expect(json.error).toContain("Internal server error");
+  });
 });
