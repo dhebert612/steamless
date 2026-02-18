@@ -77,12 +77,11 @@ release:
     paths:
       - app.zip
 
-deploy:
+deploy_staging:
   stage: deploy
   image: mcr.microsoft.com/azure-cli
   needs: ["release"]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "staging"'
   before_script:
     - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
@@ -107,3 +106,33 @@ deploy:
     SESSION_SECRET=$SESSION_SECRET
   - sleep 30
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
+
+deploy_production:
+  stage: deploy
+  image: mcr.microsoft.com/azure-cli
+  needs: ["release"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  before_script:
+    - "az login --service-principal -u $AZ_SP_ID_PRODUCTION -p $AZ_SP_SECRET_PRODUCTION --tenant $AZ_TENANT_PRODUCTION"
+  script:
+  - >
+    az webapp config appsettings set
+    --resource-group $RESOURCE_GROUP_NAME_PRODUCTION
+    --name $APP_NAME_PRODUCTION
+    --settings
+    WEBSITE_RUN_FROM_PACKAGE=1
+    SCM_MAX_ZIP_PACKAGE_COUNT=1
+    NODE_ENV=production
+    DATABASE_URL="$DATABASE_URL_PRODUCTION"
+    DATABASE=$DATABASE_PRODUCTION
+    SERVER=$SERVER_PRODUCTION
+    USER=$USER_PRODUCTION
+    PASSWORD="$PASSWORD_PRODUCTION"
+    ENCRYPT=$ENCRYPT_PRODUCTION
+    WEBSITES_CONTAINER_START_TIME_LIMIT=600
+    TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE_PRODUCTION
+    STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
+    SESSION_SECRET=$SESSION_SECRET_PRODUCTION
+  - sleep 30
+  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
