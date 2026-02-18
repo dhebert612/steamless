@@ -59,4 +59,17 @@ describe("POST /api/comment", () => {
     const response = await POST(request);
     expect(response.status).toBe(400);
   });
+
+  it("returns 400 when gameId is missing", async () => {
+    (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+
+    const request = new Request(
+      "http://localhost:3000/api/comment?comment=Hello"
+    ) as NextRequest;
+
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+    const json = await response.json();
+    expect(json.error).toContain("Missing required parameters");
+  });
 });
