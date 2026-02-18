@@ -1,5 +1,6 @@
 stages:
   - build
+  - test
   - release
   - deploy
 
@@ -46,6 +47,20 @@ build:
       - package-lock.json
       - next.config.*
       - prisma/
+
+test:
+  stage: test
+  image: node:22
+  variables:
+    NODE_ENV: development
+    SERVER: "test-placeholder"
+    DATABASE: "test-placeholder"
+    USER: "test-placeholder"
+    PASSWORD: "test-placeholder"
+  script:
+    - npm ci
+    - npx prisma generate
+    - npm run test:unit
 
 release:
   stage: release
