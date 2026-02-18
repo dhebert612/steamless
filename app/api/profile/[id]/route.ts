@@ -26,8 +26,7 @@ export async function GET(
       id: user.id,
       username: user.username,
       steamId: user.steamId,
-      profilePicture: user.profilePicture,
-      bio: user.bio,
+      profilePicture: user.profilePicture
     },
     stats: {
       commentCount: comments.length,

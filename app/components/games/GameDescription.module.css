@@ -1065,3 +1065,105 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Comment form */
+.commentForm {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+@media (prefers-color-scheme: light) {
+  .commentForm {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.commentFormInner {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.commentInput {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.commentInput::placeholder {
+  color: var(--muted);
+}
+
+.commentInput:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+}
+
+.commentSubmitBtn {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.commentSubmitBtn:hover {
+  background: var(--accent-hover);
+}
+
+.commentSubmitBtn:active {
+  transform: scale(0.98);
+}
+
+.commentSubmitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.loginPrompt {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+@media (prefers-color-scheme: light) {
+  .loginPrompt {
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
+
+.loginPrompt p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.loginPrompt a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  transition: opacity 0.15s;
+}
+
+.loginPrompt a:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}

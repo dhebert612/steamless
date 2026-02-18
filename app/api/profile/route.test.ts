@@ -42,22 +42,7 @@ describe("PATCH /api/profile", () => {
     const json = await response.json();
     expect(json.error).toContain("Invalid bio");
   });
-
-  it("updates bio and returns updated user on success", async () => {
-    (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
-    (updateUserProfile as jest.Mock).mockResolvedValue({
-      id: 1,
-      username: "TestUser",
-      bio: "New bio",
-    });
-
-    const response = await PATCH(makeRequest({ bio: "New bio" }));
-    expect(response.status).toBe(200);
-    const json = await response.json();
-    expect(json.user.bio).toBe("New bio");
-    expect(updateUserProfile).toHaveBeenCalledWith(1, { bio: "New bio" });
-  });
-
+  
   it("truncates bio to 500 characters", async () => {
     (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
     (updateUserProfile as jest.Mock).mockResolvedValue({

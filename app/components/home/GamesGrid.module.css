@@ -1,0 +1,42 @@
+/* Games Grid Styles */
+.gamesGridContainer {
+  margin-bottom: 4rem;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.gamesGridContainer h2 {
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.gamesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Game Card Styles */
+.gameCard {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.gameCard:hover {
+  transform: scale(1.05);
+}
+
+.gameCard img {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  display: block;
+  background-color: var(--tertiary-color);
+}

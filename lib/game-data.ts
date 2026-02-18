@@ -97,10 +97,10 @@ const BROAD_GENRES = new Set([
 ]);
 
 /**
- * Fetches similar games by genre, category (features), developer, and publisher from DB.
- * Uses specific genres when available; falls back to all genres if none are specific.
- * Deduplicates by name so variants (e.g. main game + DLC) don't appear twice.
- */
+  * Fetches similar games by genre, category (features), developer, and publisher from DB.
+  * Uses specific genres when available; falls back to all genres if none are specific.
+  * Deduplicates by name so variants (e.g. main game + DLC) don't appear twice.
+*/
 export async function getSimilarGames(
   excludeId: number,
   genres: string[],
@@ -111,12 +111,11 @@ export async function getSimilarGames(
 ): Promise<SimilarGame[]> {
   const specificGenres = genres.filter(
     (g) => g?.trim() && !BROAD_GENRES.has(g.trim().toLowerCase())
-  );
+  );  
   const genresToUse = specificGenres.length > 0 ? specificGenres : genres.filter((g) => g?.trim());
   const devs = developers ?? [];
   const cats = categories.filter((c) => c?.trim());
-
-  const dbGames = await getSimilarGamesFromDb(
+   const dbGames = await getSimilarGamesFromDb(
     excludeId,
     genresToUse,
     cats,
@@ -234,6 +233,7 @@ export async function getPlayerProgress(
     })),
   };
 }
+
 
 const FRIENDS_PLAYING_LIMIT = 25;
 

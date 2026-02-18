@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { LoginButton } from "./LoginButton";
+import { LoginButton } from "./Login/LoginButton";
 import { CurrencySelector } from "./CurrencySelector";
 import styles from "./Navbar.module.css";
 
@@ -40,6 +40,7 @@ export default function Navbar({
       />
 
       <div className={styles.links}>
+        <Link href="/">Home</Link>
         <Link href="/browse">Browse</Link>
         <Link href="/reports">Reports</Link>
         <Link href="/upcoming">Upcoming</Link>

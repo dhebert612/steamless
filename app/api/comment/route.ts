@@ -1,7 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { createComment, getComments } from '@crud';
 import { getSession } from '@/lib/session';
-
 export async function GET() {
     const comments = await getComments();
     return NextResponse.json({ comments: comments });

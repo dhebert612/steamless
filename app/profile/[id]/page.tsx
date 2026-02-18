@@ -24,8 +24,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
         id: user.id,
         username: user.username,
         steamId: user.steamId ?? undefined,
-        profilePicture: user.profilePicture ?? undefined,
-        bio: user.bio ?? undefined,
+        profilePicture: user.profilePicture ?? undefined
       }}
       isOwnProfile={isOwnProfile}
     />

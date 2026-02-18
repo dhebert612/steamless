@@ -1,65 +1,88 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import GamesGrid from './components/home/GamesGrid';
+import { Game } from '@prisma/client/edge';
+import Link from 'next/link';
+import styles from './page.module.css';
 
 export default function Home() {
+    const [searchedGame, setSearchedGame] = useState("");
+    const [games, setGames] = useState<Game[]>([]);
+    function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+        setSearchedGame(e.target.value);
+    }
+
+    useEffect(() => {
+        const abortController = new AbortController();
+
+        const fetchGames = async () => {
+            if (!searchedGame.trim()) {
+                setGames([]);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/game/byName?name=${searchedGame}`, {
+                    signal: abortController.signal
+                });
+                const data = await response.json();
+                setGames(data.game);
+            } catch (err) {
+              console.error("Error fetching games:", err);
+            }
+        };
+
+        fetchGames();
+
+        return () => abortController.abort();
+    }, [searchedGame]);
+
+    const highlightMatch = (text: string, query: string) => {
+      if (!query.trim()) return text;
+      
+      const regex = new RegExp(`(${query})`, 'gi');
+      const parts = text.split(regex);
+      
+      return parts.map((part, index) => 
+        regex.test(part) ? (
+          <span key={index} className={styles.highlight}>
+            {part}
+          </span>
+        ) : (
+          <span key={index}>{part}</span>
+        )
+      );
+    };
+
   return (
-    <div className={styles.page}>
+    <div>
       <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <h1>Steamless</h1>
+
+        <div className={styles.searchWrapper}>
+          <input
+            type="text"
+            placeholder="Search..."
+            value={searchedGame}
+            className={styles.search}
+            onChange={handleChange}
+          />
+          
+          {games.length > 0 && (
+            <ul className={styles.searchResults}>
+              {games.map((value, index) => (
+                <Link key={index} href={`/games/${value.id}`}>
+                  <li className={styles.searchResultItem}>
+                    {highlightMatch(value.name, searchedGame)}
+                  </li>
+                </Link>
+              ))}
+            </ul>
+          )}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        
+        <GamesGrid />
       </main>
     </div>
   );

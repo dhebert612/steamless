@@ -29,6 +29,16 @@ export function GameComments({ gameId }: { gameId: number }){
             .finally(() => setIsLoading(false));
     }, []);
 
+    useEffect(() => {
+        // Fetch current user session
+        fetch('/api/auth/me')
+            .then(res => res.json())
+            .then(data => {
+                setUserId(data.user?.userId ?? null);
+            })
+            .finally(() => setIsLoading(false));
+    }, []);
+
     const fetchComments = async () => {
         try {
             const data = await fetch(`/api/comment/game/${gameId}`, { method: "GET"});

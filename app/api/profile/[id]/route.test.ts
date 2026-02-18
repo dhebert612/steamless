@@ -43,8 +43,7 @@ describe("GET /api/profile/[id]", () => {
       id: 1,
       username: "TestUser",
       steamId: "76561197960435530",
-      profilePicture: "https://example.com/avatar.jpg",
-      bio: "Hello world",
+      profilePicture: "https://example.com/avatar.jpg"
     });
     (getCommentByUserId as jest.Mock).mockResolvedValue([
       { id: 1, comment: "Great game!", UserId: 1, GameId: 100 },
@@ -64,8 +63,7 @@ describe("GET /api/profile/[id]", () => {
       id: 1,
       username: "TestUser",
       steamId: "76561197960435530",
-      profilePicture: "https://example.com/avatar.jpg",
-      bio: "Hello world",
+      profilePicture: "https://example.com/avatar.jpg"
     });
     expect(json.stats.commentCount).toBe(2);
     expect(json.stats.reviewCount).toBe(1);
@@ -90,7 +88,6 @@ describe("GET /api/profile/[id]", () => {
     expect(response.status).toBe(200);
     const json = await response.json();
 
-    expect(json.user.bio).toBeNull();
     expect(json.stats.commentCount).toBe(0);
     expect(json.stats.reviewCount).toBe(0);
     expect(json.comments).toEqual([]);

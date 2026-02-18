@@ -28,7 +28,7 @@ export async function getSimilarGamesFromDb(
   }
   if (categories.length > 0) {
     orConditions.push(...categories.map((c) => ({ categories: { contains: c } })));
-  }
+  }  
   if (publisher?.trim()) {
     orConditions.push({ publisher: publisher.trim() });
   }
@@ -37,7 +37,7 @@ export async function getSimilarGamesFromDb(
   }
   if (orConditions.length === 0) return [];
 
-  try {
+   try {
     const games = await prisma.game.findMany({
       where: {
         id: { not: excludeId },
@@ -51,6 +51,15 @@ export async function getSimilarGamesFromDb(
     console.error("getSimilarGamesFromDb failed:", e);
     return [];
   }
+}
+
+export async function getGamesByName(name: string): Promise<Game[]> {
+  return prisma.game.findMany({
+    where: {
+      name: { contains: name }
+    },
+    take: 10
+  });
 }
 
 function isPrismaKnownError(e: unknown): e is { code: string } {
@@ -216,6 +225,15 @@ export async function getReviewByUserId(userId: number): Promise<ReviewGame[]> {
     return reviewByUser;
 }
 
+export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
+    const reviewByUser = await prisma.reviewGame.findMany({
+        where: {
+            GameId: gameId
+        }
+    });
+    return reviewByUser;
+}
+
 export async function updateReview(review: boolean, userId: number, reviewId: number): Promise<void> {
     const exists = await prisma.reviewGame.findUnique({
         where: {
@@ -233,11 +251,21 @@ export async function updateReview(review: boolean, userId: number, reviewId: nu
     });
 }
 
-export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
-    const reviewByUser = await prisma.reviewGame.findMany({
-        where: {
-            GameId: gameId
-        }
-    });
-    return reviewByUser;
+export async function getTopReviewedGame(): Promise<Game | null> {
+  const result = await prisma.$queryRaw<Array<{ GameId: number }>>`
+    SELECT TOP 1 GameId
+    FROM ReviewGame
+    GROUP BY GameId
+    ORDER BY SUM(CAST(review AS INT)) DESC, (SELECT name FROM Game WHERE id = GameId) ASC
+  `;
+
+  if (result.length === 0) {
+    return null;
+  }
+
+  const topGame = await prisma.game.findUnique({
+    where: { id: result[0].GameId }
+  });
+
+  return topGame;
 }
