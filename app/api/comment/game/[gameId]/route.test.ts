@@ -64,4 +64,15 @@ describe("GET /api/comment/game/[gameId]", () => {
     const json = await response.json();
     expect(json.comments).toEqual([]);
   });
+
+  it("returns 500 when getCommentByGameId throws", async () => {
+    (getCommentByGameId as jest.Mock).mockRejectedValue(new Error("DB error"));
+
+    const response = await GET(makeRequest(), {
+      params: Promise.resolve({ gameId: "100" }),
+    });
+    expect(response.status).toBe(500);
+    const json = await response.json();
+    expect(json.error).toContain("Internal server error");
+  });
 });
