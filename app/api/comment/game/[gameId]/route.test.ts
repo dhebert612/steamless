@@ -54,4 +54,14 @@ describe("GET /api/comment/game/[gameId]", () => {
     expect(json.comments).toEqual(mockComments);
     expect(getCommentByGameId).toHaveBeenCalledWith(100);
   });
+
+  it("returns empty array when no comments for game", async () => {
+    (getCommentByGameId as jest.Mock).mockResolvedValue([]);
+
+    const response = await GET(makeRequest(), {
+      params: Promise.resolve({ gameId: "999" }),
+    });
+    const json = await response.json();
+    expect(json.comments).toEqual([]);
+  });
 });
