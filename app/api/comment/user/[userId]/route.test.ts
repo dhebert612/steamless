@@ -1,6 +1,12 @@
 import type { NextRequest } from "next/server";
 import { GET } from "./route";
 
+jest.mock("@crud", () => ({
+  getCommentByUserId: jest.fn(),
+}));
+
+import { getCommentByUserId } from "@crud";
+
 function makeRequest() {
   return new Request(
     "http://localhost:3000/api/comment/user/1"
@@ -19,5 +25,21 @@ describe("GET /api/comment/user/[userId]", () => {
     expect(response.status).toBe(400);
     const json = await response.json();
     expect(json.error).toContain("Invalid userId");
+  });
+
+  it("returns comments for a valid userId", async () => {
+    const mockComments = [
+      { id: 1, comment: "Love it", UserId: 1, GameId: 100 },
+      { id: 3, comment: "Cool", UserId: 1, GameId: 200 },
+    ];
+    (getCommentByUserId as jest.Mock).mockResolvedValue(mockComments);
+
+    const response = await GET(makeRequest(), {
+      params: Promise.resolve({ userId: "1" }),
+    });
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.comments).toEqual(mockComments);
+    expect(getCommentByUserId).toHaveBeenCalledWith(1);
   });
 });
