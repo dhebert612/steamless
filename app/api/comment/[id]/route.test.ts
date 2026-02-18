@@ -1,10 +1,16 @@
 import type { NextRequest } from "next/server";
 import { DELETE } from "./route";
 
+jest.mock("@crud", () => ({
+  deleteComment: jest.fn(),
+  getCommentById: jest.fn(),
+}));
+
 jest.mock("@/lib/session", () => ({
   getSession: jest.fn(),
 }));
 
+import { deleteComment, getCommentById } from "@crud";
 import { getSession } from "@/lib/session";
 
 function makeRequest() {
@@ -30,6 +36,18 @@ describe("DELETE /api/comment/[id]", () => {
 
     const response = await DELETE(makeRequest(), {
       params: Promise.resolve({ id: "1" }),
+    });
+    expect(response.status).toBe(401);
+    const json = await response.json();
+    expect(json.error).toContain("Not authorized");
+  });
+
+  it("returns 401 when comment does not exist", async () => {
+    (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+    (getCommentById as jest.Mock).mockResolvedValue(null);
+
+    const response = await DELETE(makeRequest(), {
+      params: Promise.resolve({ id: "999" }),
     });
     expect(response.status).toBe(401);
     const json = await response.json();
