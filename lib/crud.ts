@@ -13,37 +13,37 @@ export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: {
   }
 }
 
-/** Find up to `limit` games that share genre, category, developer, or publisher. Excludes the current game. */
+/** Find games that share genre, category, developer, or publisher. Excludes the current game. Returns full metadata for relevance scoring. */
 export async function getSimilarGamesFromDb(
   excludeId: number,
   genres: string[],
   categories: string[],
   publisher?: string,
   developers?: string[],
-  limit = 6
-): Promise<Pick<Game, "id" | "name">[]> {
+  limit = 50
+): Promise<Pick<Game, "id" | "name" | "genres" | "categories" | "publisher" | "developers">[]> {
   const orConditions: object[] = [];
   if (genres.length > 0) {
     orConditions.push(...genres.map((g) => ({ genres: { contains: g } })));
   }
   if (categories.length > 0) {
     orConditions.push(...categories.map((c) => ({ categories: { contains: c } })));
-  }  
+  }
   if (publisher?.trim()) {
-    orConditions.push({ publisher: publisher.trim() });
+    orConditions.push({ publisher: { contains: publisher.trim() } });
   }
   if (developers && developers.length > 0) {
     orConditions.push(...developers.map((d) => ({ developers: { contains: d } })));
   }
   if (orConditions.length === 0) return [];
 
-   try {
+  try {
     const games = await prisma.game.findMany({
       where: {
         id: { not: excludeId },
         OR: orConditions,
       },
-      select: { id: true, name: true },
+      select: { id: true, name: true, genres: true, categories: true, publisher: true, developers: true },
       take: limit,
     });
     return games;

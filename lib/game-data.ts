@@ -82,6 +82,8 @@ export async function getGame(
     reviewEnjoyment,
     reviewCount: totalReviews > 0 ? totalReviews : undefined,
     activePlayerCount: activePlayerCount ?? undefined,
+    ...(steamPrice?.discountPercent != null && { discountPercent: steamPrice.discountPercent }),
+    ...(steamPrice?.initialFormatted && { initialFormatted: steamPrice.initialFormatted }),
   };
 }
 
@@ -96,43 +98,129 @@ const BROAD_GENRES = new Set([
   "free to play",
 ]);
 
+/** Parse stored string (JSON array or comma-separated) into normalized lowercase set for matching. */
+function parseToSet(value: string): Set<string> {
+  const arr = parseStringArray(value);
+  return new Set(arr.map((s) => s.trim().toLowerCase()).filter(Boolean));
+}
+
 /**
-  * Fetches similar games by genre, category (features), developer, and publisher from DB.
-  * Uses specific genres when available; falls back to all genres if none are specific.
-  * Deduplicates by name so variants (e.g. main game + DLC) don't appear twice.
-*/
+ * Scores a candidate game's relevance (higher = more similar).
+ * Weights: genre +3, category +1, publisher +4, developer +3.
+ */
+function scoreSimilarity(
+  candidate: { genres: string; categories: string; publisher: string; developers: string },
+  targetGenres: Set<string>,
+  targetCategories: Set<string>,
+  targetPublisher: string | undefined,
+  targetDevelopers: Set<string>
+): number {
+  const cGenres = parseToSet(candidate.genres);
+  const cCats = parseToSet(candidate.categories);
+  const cDevs = parseToSet(candidate.developers);
+  const cPublisher = candidate.publisher?.trim().toLowerCase();
+
+  let score = 0;
+  for (const g of targetGenres) {
+    if (cGenres.has(g)) score += 3;
+  }
+  for (const c of targetCategories) {
+    if (cCats.has(c)) score += 1;
+  }
+  if (targetPublisher && cPublisher && (cPublisher.includes(targetPublisher) || targetPublisher.includes(cPublisher))) score += 4;
+  for (const d of targetDevelopers) {
+    if (cDevs.has(d)) score += 3;
+  }
+  return score;
+}
+
+/**
+ * Fetches similar games by genre, category (features), developer, and publisher from DB.
+ * Prioritizes same developer/publisher (e.g. Ninja Kiwi for Bloons TD 6) so those appear first.
+ * Never uses broad genres (Strategy, Action) - they match unrelated games.
+ */
 export async function getSimilarGames(
   excludeId: number,
   genres: string[],
   categories: string[],
   publisher?: string,
   developers?: string[],
-  limit = 8
+  limit = 8,
+  excludeName?: string
 ): Promise<SimilarGame[]> {
-  const specificGenres = genres.filter(
+  // Never use broad genres (Strategy, Action, etc.) - they match unrelated games.
+  const genresToUse = genres.filter(
     (g) => g?.trim() && !BROAD_GENRES.has(g.trim().toLowerCase())
-  );  
-  const genresToUse = specificGenres.length > 0 ? specificGenres : genres.filter((g) => g?.trim());
+  );
   const devs = developers ?? [];
   const cats = categories.filter((c) => c?.trim());
-   const dbGames = await getSimilarGamesFromDb(
-    excludeId,
-    genresToUse,
-    cats,
-    publisher,
-    devs.length > 0 ? devs : undefined,
-    limit * 4
-  );
+
+  const targetGenres = new Set(genresToUse.map((g) => g.trim().toLowerCase()));
+  const targetCategories = new Set(cats.map((c) => c.trim().toLowerCase()));
+  const targetDevelopers = new Set(devs.map((d) => d.trim().toLowerCase()));
+  const targetPublisher = publisher?.trim().toLowerCase();
+
+  // Phase 1: When we have publisher/developer, fetch same-studio games first (they're most relevant).
+  // Phase 2: Only pad with genre/category matches when we have specific genres (not broad).
+  // Category-only matches (e.g. Single-player, Co-op) return unrelated games like Valve titles.
+  let dbGames: Awaited<ReturnType<typeof getSimilarGamesFromDb>> = [];
+  if (publisher?.trim() || devs.length > 0) {
+    const sameStudio = await getSimilarGamesFromDb(
+      excludeId,
+      [],
+      [],
+      publisher,
+      devs.length > 0 ? devs : undefined,
+      30
+    );
+    const sameStudioIds = new Set(sameStudio.map((g) => g.id));
+    dbGames = sameStudio;
+    // Only pad with genre/category matches when we have specific genres; category-only is too broad
+    if (dbGames.length < limit * 2 && genresToUse.length > 0) {
+      const others = await getSimilarGamesFromDb(
+        excludeId,
+        genresToUse,
+        cats,
+        undefined,
+        undefined,
+        50
+      );
+      for (const g of others) {
+        if (!sameStudioIds.has(g.id)) dbGames.push(g);
+      }
+    }
+  } else {
+    dbGames = await getSimilarGamesFromDb(
+      excludeId,
+      genresToUse,
+      cats,
+      undefined,
+      undefined,
+      60
+    );
+  }
+
+  const scored = dbGames
+    .map((g) => ({
+      game: g,
+      score: scoreSimilarity(g, targetGenres, targetCategories, targetPublisher, targetDevelopers),
+    }))
+    .filter((s) => s.score >= 3)
+    .sort((a, b) => b.score - a.score);
+
+  const excludeNameLower = excludeName?.trim().toLowerCase();
   const seen = new Set<string>();
   const result: SimilarGame[] = [];
-  for (const g of dbGames) {
-    const key = g.name.trim().toLowerCase();
+  for (const { game } of scored) {
+    if (game.id === excludeId) continue;
+    if (excludeNameLower && game.name.trim().toLowerCase() === excludeNameLower) continue;
+    const key = game.name.trim().toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     result.push({
-      id: g.id,
-      name: g.name,
-      image: getSteamHeaderImageUrl(g.id),
+      id: game.id,
+      name: game.name,
+      image: getSteamHeaderImageUrl(game.id),
     });
     if (result.length >= limit) break;
   }

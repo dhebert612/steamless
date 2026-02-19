@@ -2,19 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySteamCallback } from "@/lib/steam-auth";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { getBaseUrl } from "@/lib/url-utils";
 
 export async function GET(request: NextRequest) {
+  const baseUrl = getBaseUrl(request);
   const steamApiKey = process.env.STEAM_API_KEY;
   if (!steamApiKey) {
-    return NextResponse.redirect(new URL("/?error=config", request.url));
+    return NextResponse.redirect(new URL("/?error=config", baseUrl));
   }
 
   const url = new URL(request.url);
-  const callbackUrl = url.origin + url.pathname + url.search;
+  const callbackUrl = `${baseUrl}${url.pathname}${url.search}`;
 
   const steamUser = await verifySteamCallback(callbackUrl, steamApiKey);
   if (!steamUser) {
-    return NextResponse.redirect(new URL("/?error=auth_failed", request.url));
+    return NextResponse.redirect(new URL("/?error=auth_failed", baseUrl));
   }
 
   // Find or create user (findFirst since steamId uses a filtered unique index, not @unique in schema)
@@ -58,5 +60,5 @@ export async function GET(request: NextRequest) {
   session.avatar = user.profilePicture || steamUser.avatar;
   await session.save();
 
-  return NextResponse.redirect(new URL("/", request.url));
+  return NextResponse.redirect(new URL("/", baseUrl));
 }

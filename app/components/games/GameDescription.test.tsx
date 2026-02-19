@@ -229,7 +229,6 @@ describe("GameDescription", () => {
     await renderAndWait(<GameDescription game={defaultGame} similarGames={[]} />);
     expect(screen.queryByRole("heading", { name: "Similar games" })).toBeNull();
   });
-
   it("expands and collapses description when Read more is clicked", async () => {
     const user = userEvent.setup();
     const longDesc = Array(100).fill("word").join(" ");
@@ -317,8 +316,8 @@ describe("GameDescription", () => {
       totalAchievements: 5,
       unlockedCount: 2,
       achievements: [
-        { apiname: "ach1", name: "Achievement One", achieved: true },
-        { apiname: "ach2", name: "Achievement Two", achieved: false },
+        { apiname: "ach1", name: "Achievement One", description: "", achieved: true },
+        { apiname: "ach2", name: "Achievement Two", description: "", achieved: false },
       ],
     };
 

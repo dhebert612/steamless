@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useEffect } from "react";
-import type { GameDetails, GameBundle, PlayerProgress, SimilarGame } from "@/lib/game-types";
+import Link from "next/link";
+import type { GameDetails, SimilarGame, GameBundle, PlayerProgress } from "@/lib/game-types";
 import { GameComments } from "./GameComments";
 import styles from "./GameDescription.module.css";
 
-const DESC_PREVIEW_WORDS = 75;
+const DESC_PREVIEW_WORDS = 50;
 
 interface GameDescriptionProps {
   game: GameDetails;
@@ -135,6 +135,7 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [achievementsModalOpen]);
+
   return (
     <article className={styles.gameDescription}>
       {/* Hero with Library Hero background + framed image + info */}
@@ -163,20 +164,16 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
               </span>
             )}
           </div>
-          <div className={styles.priceBlock}>
-            {game.discountPercent != null && game.discountPercent > 0 ? (
-              <>
-                <span className={styles.discountBadge}>-{game.discountPercent}%</span>
-                <span className={styles.originalPrice}>{game.initialFormatted}</span>
-                <span className={styles.price}>
-                  {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
-                </span>
-              </>
-            ) : (
-              <span className={styles.price}>
-                {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
-              </span>
+          <div className={styles.priceRow}>
+            {game.discountPercent != null && game.discountPercent > 0 && (
+              <span className={styles.discountBadge}>-{game.discountPercent}%</span>
             )}
+            {game.initialFormatted && (
+              <span className={styles.originalPrice}>{game.initialFormatted}</span>
+            )}
+            <span className={styles.price}>
+              {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
+            </span>
           </div>
           <dl className={styles.details}>
             {game.developers.length > 0 && (

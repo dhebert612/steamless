@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import GameDescription from "@/app/components/games/GameDescription";
+import FriendsPlayingSidebar from "@/app/components/games/FriendsPlayingSidebar";
 import { getGame, getSimilarGames, getBundlesForGame, getPlayerProgress, getFriendsPlayingGame, getOwnPlaytime } from "@/lib/game-data";
 import { getSession } from "@/lib/session";
 import styles from "./page.module.css";
@@ -23,8 +24,8 @@ export default async function GamePage({ params }: PageProps) {
   if (!game) notFound();
 
   const session = await getSession();
-   const [similarGames, bundles, playerProgress, friendsPlaying, ownPlaytime] = await Promise.all([
-    getSimilarGames(gameId, game.genres, game.categories, game.publisher, game.developers),
+  const [similarGames, bundles, playerProgress, friendsPlaying, ownPlaytime] = await Promise.all([
+    getSimilarGames(gameId, game.genres, game.categories, game.publisher, game.developers, 8, game.name),
     getBundlesForGame(gameId, currency),
     session.steamId ? getPlayerProgress(session.steamId, gameId) : Promise.resolve(null),
     session.steamId ? getFriendsPlayingGame(session.steamId, gameId) : Promise.resolve([]),
@@ -40,7 +41,22 @@ export default async function GamePage({ params }: PageProps) {
       })}
     >
       <main className={styles.main}>
-        <GameDescription game={game} similarGames={similarGames} bundles={bundles} playerProgress={playerProgress ?? undefined} />
+        <div className={styles.contentGrid}>
+          <div className={styles.mainContent}>
+            <GameDescription
+              game={game}
+              similarGames={similarGames}
+              bundles={bundles}
+              playerProgress={playerProgress ?? undefined}
+              ownPlaytimeMinutes={ownPlaytime ?? undefined}
+            />
+          </div>
+          {session.steamId && (
+            <aside className={styles.sidebar}>
+              <FriendsPlayingSidebar friendsPlaying={friendsPlaying} gameName={game.name} />
+            </aside>
+          )}
+        </div>
       </main>
     </div>
   );

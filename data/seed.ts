@@ -66,6 +66,7 @@ ELSE
       description?: string;
       developers?: string;
       publisher?: string;
+      publishers?: string;
       categories?: string;
       genres?: string;
       linux?: unknown;
@@ -86,7 +87,7 @@ ELSE
         .input('price', sql.Decimal(18, 2), price)
         .input('description', sql.NVarChar(sql.MAX), g.desc ?? g.description ?? '')
         .input('developers', sql.NVarChar(sql.MAX), g.developers ?? '')
-        .input('publisher', sql.NVarChar(sql.MAX), g.publisher ?? '')
+        .input('publisher', sql.NVarChar(sql.MAX), g.publisher ?? g.publishers ?? '')
         .input('categories', sql.NVarChar(sql.MAX), g.categories ?? '')
         .input('genres', sql.NVarChar(sql.MAX), g.genres ?? '')
         .input('linux', sql.Bit, !!g.linux)

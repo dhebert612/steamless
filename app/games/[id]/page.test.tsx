@@ -28,6 +28,7 @@ jest.mock("@/lib/game-data", () => ({
   getBundlesForGame: jest.fn().mockResolvedValue([]),
   getPlayerProgress: jest.fn().mockResolvedValue(null),
   getFriendsPlayingGame: jest.fn().mockResolvedValue([]),
+  getOwnPlaytime: jest.fn().mockResolvedValue(null),
 }));
 
 jest.mock("@/lib/session", () => ({

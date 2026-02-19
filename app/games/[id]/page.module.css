@@ -58,3 +58,7 @@
   min-width: 0;
 }
 
+.sidebar {
+  position: sticky;
+  top: 1rem;
+}

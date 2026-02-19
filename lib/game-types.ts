@@ -25,7 +25,7 @@ export interface GameDetails {
   genres: string[];
   linux: boolean;
   image?: string;
-  /** Library Hero (3840×1240) for background. Falls back to header if unavailable. */
+  /** Library Hero image URL (3840×1240) for full-page background */
   libraryHeroImage?: string;
   /** Site review enjoyment percentage (0–100) */
   reviewEnjoyment?: number;

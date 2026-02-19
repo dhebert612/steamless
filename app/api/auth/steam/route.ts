@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSteamLoginUrl } from "@/lib/steam-auth";
+import { getBaseUrl } from "@/lib/url-utils";
 
 export async function GET(request: NextRequest) {
   const steamApiKey = process.env.STEAM_API_KEY;
@@ -10,8 +11,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const url = new URL(request.url);
-  const baseUrl = url.origin;
+  const baseUrl = getBaseUrl(request);
   const returnUrl = `${baseUrl}/api/auth/steam/callback`;
   const realm = baseUrl;
 
