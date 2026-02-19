@@ -539,6 +539,45 @@
   width: 100%;
 }
 
+.activityGameLink {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+}
+
+.activityGameLink:hover .activityGameName {
+  color: var(--accent-color);
+}
+
+.activityGameImage {
+  width: 80px;
+  height: 37px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.activityGameInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.activityGameName {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.2s;
+}
+
 /* ── Overview Tab ── */
 .overviewTab {
   display: flex;
