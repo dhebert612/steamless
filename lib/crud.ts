@@ -148,10 +148,18 @@ export async function getCommentById(commentId: number): Promise<CommentGame | n
     return comment;
 }
 
-export async function getCommentByUserId(userId: number): Promise<CommentGame[]> {
+export async function getCommentByUserId(userId: number) {
     const commentsUser = await prisma.commentGame.findMany({
         where: {
             UserId: userId
+        },
+        include: {
+            Game: {
+                select: {
+                    id: true,
+                    name: true
+                }
+            }
         }
     });
 
@@ -216,10 +224,18 @@ export async function getReviews(): Promise<ReviewGame[]> {
     return reviews;
 }
 
-export async function getReviewByUserId(userId: number): Promise<ReviewGame[]> {
+export async function getReviewByUserId(userId: number) {
     const reviewByUser = await prisma.reviewGame.findMany({
         where: {
             UserId: userId
+        },
+        include: {
+            Game: {
+                select: {
+                    id: true,
+                    name: true
+                }
+            }
         }
     });
     return reviewByUser;

@@ -47,12 +47,20 @@ interface Comment {
   id: number;
   comment: string;
   GameId: number;
+  Game: {
+    id: number;
+    name: string;
+  };
 }
 
 interface Review {
   id: number;
   review: boolean;
   GameId: number;
+  Game: {
+    id: number;
+    name: string;
+  };
 }
 
 type Tab = "overview" | "games" | "achievements" | "friends" | "activity";
@@ -96,6 +104,54 @@ export default function ProfilePageClient({
       })
       .catch(() => {});
   }, [user.id]);
+
+  // Fetch games and friends on mount (for stats display) with retry logic
+  useEffect(() => {
+    if (!user.steamId) return;
+
+    const fetchWithRetry = async (
+      url: string,
+      setter: (data: unknown[]) => void,
+      retries = 3,
+      delay = 1000
+    ) => {
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          const items = data.games ?? data.friends ?? [];
+          if (items.length > 0 || attempt === retries) {
+            setter(items);
+            return;
+          }
+          // Empty result, wait and retry
+          await new Promise((r) => setTimeout(r, delay * attempt));
+        } catch {
+          if (attempt === retries) {
+            setter([]);
+          } else {
+            await new Promise((r) => setTimeout(r, delay * attempt));
+          }
+        }
+      }
+    };
+
+    // Stagger the requests to avoid rate limiting
+    fetchWithRetry(
+      `/api/profile/steam/games?steamId=${user.steamId}`,
+      (items) => setGames(items as OwnedGame[])
+    );
+
+    // Delay friends fetch by 500ms to reduce simultaneous requests
+    const friendsTimeout = setTimeout(() => {
+      fetchWithRetry(
+        `/api/profile/steam/friends?steamId=${user.steamId}`,
+        (items) => setFriends(items as Friend[])
+      );
+    }, 500);
+
+    return () => clearTimeout(friendsTimeout);
+  }, [user.steamId]);
 
   // Fetch tab-specific data
   useEffect(() => {
@@ -345,20 +401,34 @@ export default function ProfilePageClient({
                 <div className={styles.activityList}>
                   {comments.slice(0, 5).map((c) => (
                     <div key={`c-${c.id}`} className={styles.activityItem}>
-                      <span className={styles.activityBadge}>Comment</span>
-                      <Link href={`/games/${c.GameId}`} className={styles.activityLink}>
-                        Game #{c.GameId}
+                      <Link href={`/games/${c.GameId}`} className={styles.activityGameLink}>
+                        <img
+                          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${c.GameId}/header.jpg`}
+                          alt={c.Game.name}
+                          className={styles.activityGameImage}
+                        />
+                        <div className={styles.activityGameInfo}>
+                          <span className={styles.activityGameName}>{c.Game.name}</span>
+                          <span className={styles.activityBadge}>Comment</span>
+                        </div>
                       </Link>
                       <p className={styles.activityText}>{c.comment}</p>
                     </div>
                   ))}
                   {reviews.slice(0, 5).map((r) => (
                     <div key={`r-${r.id}`} className={styles.activityItem}>
-                      <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
-                        {r.review ? "Recommended" : "Not Recommended"}
-                      </span>
-                      <Link href={`/games/${r.GameId}`} className={styles.activityLink}>
-                        Game #{r.GameId}
+                      <Link href={`/games/${r.GameId}`} className={styles.activityGameLink}>
+                        <img
+                          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${r.GameId}/header.jpg`}
+                          alt={r.Game.name}
+                          className={styles.activityGameImage}
+                        />
+                        <div className={styles.activityGameInfo}>
+                          <span className={styles.activityGameName}>{r.Game.name}</span>
+                          <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
+                            {r.review ? "Recommended" : "Not Recommended"}
+                          </span>
+                        </div>
                       </Link>
                     </div>
                   ))}
@@ -562,8 +632,13 @@ export default function ProfilePageClient({
                     <div className={styles.activityList}>
                       {comments.map((c) => (
                         <div key={c.id} className={styles.activityItem}>
-                          <Link href={`/games/${c.GameId}`} className={styles.activityLink}>
-                            Game #{c.GameId}
+                          <Link href={`/games/${c.GameId}`} className={styles.activityGameLink}>
+                            <img
+                              src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${c.GameId}/header.jpg`}
+                              alt={c.Game.name}
+                              className={styles.activityGameImage}
+                            />
+                            <span className={styles.activityGameName}>{c.Game.name}</span>
                           </Link>
                           <p className={styles.activityText}>{c.comment}</p>
                         </div>
@@ -577,11 +652,18 @@ export default function ProfilePageClient({
                     <div className={styles.activityList}>
                       {reviews.map((r) => (
                         <div key={r.id} className={styles.activityItem}>
-                          <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
-                            {r.review ? "Recommended" : "Not Recommended"}
-                          </span>
-                          <Link href={`/games/${r.GameId}`} className={styles.activityLink}>
-                            Game #{r.GameId}
+                          <Link href={`/games/${r.GameId}`} className={styles.activityGameLink}>
+                            <img
+                              src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${r.GameId}/header.jpg`}
+                              alt={r.Game.name}
+                              className={styles.activityGameImage}
+                            />
+                            <div className={styles.activityGameInfo}>
+                              <span className={styles.activityGameName}>{r.Game.name}</span>
+                              <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
+                                {r.review ? "Recommended" : "Not Recommended"}
+                              </span>
+                            </div>
                           </Link>
                         </div>
                       ))}
