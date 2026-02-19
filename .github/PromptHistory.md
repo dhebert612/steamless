@@ -72,12 +72,18 @@ Comment form CSS: Added missing styles in `GameDescription.module.css` for `.com
 
 GameDescription tests: Added tests for Bundles (section, View on Steam link, empty state); Player progress (section visibility); Achievements modal (open, close via button, close via Escape); GameComments integration (sign-in prompt, comment input when logged in); Playtime edge cases (0m, 150h). (Andrew)
 
-Test fixes: Page tests mock `fetch` for GameComments API calls. `renderAndWait` helper and `waitFor` in GameDescription tests wait for GameComments async fetch to complete, avoiding React act() warnings. API route tests that intentionally trigger error paths (500 responses) mock `console.error` to suppress expected error logging. (Andrew)
- 
+- Test fixes: Page tests mock `fetch` for GameComments API calls. `renderAndWait` helper and `waitFor` in GameDescription tests wait for GameComments async fetch to complete, avoiding React act() warnings. API route tests that intentionally trigger error paths (500 responses) use try-catch to suppress expected error logging. (Andrew)
 
-Analyze the code base refer to best practices when you code I'm on staging my teammate rebased on merged his own
-staging I think the bio functionality got nuked find out what happened, I can edit a bio and save but it doesn't      
-actually save when I reload or when I sign out and sign back in. Also for games and friends sub-sections in profile   
-section the games and friends X amount only appears on the right when I actually navigate to games or friends why is    that fix it, I want it to appear instantly when you go on profile page is it because it isn't getting automatically   
-fetched? Lastly, for overview for comments and recommended games I want it to show the actual game name and a
-picture associated to the game not just Game #10 for instance. Confirm changes with me before you do anything. (Byron)
+- Generate NEXT.js react structure that matches home page wireframe. The 3 boxes at the bottom hold the pictures of the game with a header above. No need to include the "Take a recommendation quiz" button. The nav bar appears as designed. (Marco)
+
+- Implement `getTopReviewedGame` function using Prisma to get the game with the best ratio of positive reviews to negative reviews. (Marco)
+
+- Add type validation for query parameters: `userId`, `comment`, and `gameId`. (David)
+
+- Add jest tests for the byName route.ts and topReviewed route.ts based on the other api route tests. (Marco)
+
+can you help me create the fetch for good and bad reviews(David)
+
+How would I make it so that for reviews you can only create a review once and you can change it only but you can't create infinite reviews(David)
+
+can you help me create the fetch for good and bad reviews(David)

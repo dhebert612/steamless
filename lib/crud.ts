@@ -245,6 +245,16 @@ export async function getReviewByUserId(
     return reviewByUser;
 }
 
+export async function getReviewByUserAndGame(userId: number, gameId: number): Promise<ReviewGame | null> {
+    const existingReview = await prisma.reviewGame.findFirst({
+        where: {
+            UserId: userId,
+            GameId: gameId
+        }
+    });
+    return existingReview;
+}
+
 export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
     const reviewByUser = await prisma.reviewGame.findMany({
         where: {
@@ -257,7 +267,7 @@ export async function getReviewByGameId(gameId: number): Promise<ReviewGame[]> {
 export async function updateReview(review: boolean, userId: number, reviewId: number): Promise<void> {
     const exists = await prisma.reviewGame.findUnique({
         where: {
-           id: reviewId 
+           id: reviewId
         }
     });
 
@@ -288,4 +298,28 @@ export async function getTopReviewedGame(): Promise<Game | null> {
   });
 
   return topGame;
+}
+
+export async function upsertReview(review: boolean, userId: number, gameId: number): Promise<{ created: boolean; reviewId: number }> {
+    // Check if review already exists
+    const existingReview = await getReviewByUserAndGame(userId, gameId);
+
+    if (existingReview) {
+        // Update existing review
+        await prisma.reviewGame.update({
+            where: { id: existingReview.id },
+            data: { review: review }
+        });
+        return { created: false, reviewId: existingReview.id };
+    } else {
+        // Create new review
+        const newReview = await prisma.reviewGame.create({
+            data: {
+                review: review,
+                UserId: userId,
+                GameId: gameId
+            }
+        });
+        return { created: true, reviewId: newReview.id };
+    }
 }

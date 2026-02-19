@@ -13,11 +13,11 @@ Scrum master: David
 4. Deploy (Byron)
 5. Profile (Byron)
 6. Gitlab CI (Byron)
-7. Game description (basic info) (Andrew) 
+7. Game description (basic info) (Andrew)
 8. Comment for game description (David)
 
 ### Issues
-1. Linking steam how to store token 
+1. Linking steam how to store token
 2. Creating a container for dev database.
 
 ## 2026-02-11
@@ -49,12 +49,12 @@ Start profile page
 Finish in progress pages
 
 ### Issues
-CI/CD: 
--502 errors, containers stopping 
--app config forces restart before deployment 
--node_modules files absent from dependencies 
--infinite polling in deployment stage 
--validate and build to be put into 1 stage 
+CI/CD:
+-502 errors, containers stopping
+-app config forces restart before deployment
+-node_modules files absent from dependencies
+-infinite polling in deployment stage
+-validate and build to be put into 1 stage
 -allow workflow rules for validate and build for feature branches
 
 ## 2026-02-16
@@ -73,3 +73,18 @@ start react commenting feature
 
 ### Issues
 prisma undefined graph property fixed by upgrading npx prisma client from 7.0 to 7.4
+
+## 2026-02-18
+
+### What we did
+Finish profile page
+Finish Home page
+Finish comment feature including tests
+
+### What we'll do before next meeting
+Merge profile feature including test
+Merge home feature including test
+Finish browse page
+
+### Issues
+No major issues other then rebasing

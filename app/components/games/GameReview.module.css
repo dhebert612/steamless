@@ -1,0 +1,70 @@
+.reviewContainer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.reviewTitle {
+    margin: 0;
+    color: #007acc;
+}
+
+.buttonContainer {
+    display: flex;
+    gap: 10px;
+}
+
+.reviewButton {
+    padding: 8px 16px;
+    background-color: #007acc;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.reviewButton:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+.reviewButton:hover:not(:disabled) {
+    background-color: #005a99;
+}
+
+.reviewButtonSelected {
+    background-color: #005a99 !important;
+    box-shadow: 0 0 0 2px #007acc;
+    transform: scale(1.05);
+}
+
+.messageContainer {
+    padding: 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+}
+
+.messageSuccess {
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+}
+
+.messageError {
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+}
+
+.loginMessage {
+    color: #666;
+}
+
+.sectionTitle {
+    margin: 0;
+    font-size: 1.2em;
+    color: #666;
+    font-weight: 500;
+}

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import type { GameDetails, SimilarGame, GameBundle, PlayerProgress } from "@/lib/game-types";
 import { GameComments } from "./GameComments";
+import { ReviewProvider, useReviewContext } from "./ReviewContext";
 import styles from "./GameDescription.module.css";
 
 const DESC_PREVIEW_WORDS = 50;
@@ -123,9 +124,27 @@ function formatPlaytime(minutes: number): string {
 }
 
 export default function GameDescription({ game, similarGames = [], bundles = [], playerProgress, ownPlaytimeMinutes }: GameDescriptionProps) {
+  return (
+    <ReviewProvider
+      initialEnjoyment={game.reviewEnjoyment}
+      initialCount={game.reviewCount ?? 0}
+    >
+      <GameDescriptionInner
+        game={game}
+        similarGames={similarGames}
+        bundles={bundles}
+        playerProgress={playerProgress}
+        ownPlaytimeMinutes={ownPlaytimeMinutes}
+      />
+    </ReviewProvider>
+  );
+}
+
+function GameDescriptionInner({ game, similarGames = [], bundles = [], playerProgress, ownPlaytimeMinutes }: GameDescriptionProps) {
   const [descExpanded, setDescExpanded] = useState(false);
   const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
   const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
+  const { stats } = useReviewContext();
 
   useEffect(() => {
     if (!achievementsModalOpen) return;
@@ -194,16 +213,16 @@ export default function GameDescription({ game, similarGames = [], bundles = [],
             <div className={styles.metricCard}>
               <span className={styles.metricIcon} aria-hidden>😎</span>
               <div className={styles.metricValue}>
-                {game.reviewEnjoyment != null ? (
+                {stats.reviewEnjoyment != null ? (
                   <>
-                    <span className={styles.metricNumber}>{game.reviewEnjoyment.toFixed(1)}%</span>
+                    <span className={styles.metricNumber}>{stats.reviewEnjoyment.toFixed(1)}%</span>
                     <span className={styles.metricLabel}>
-                      {game.reviewCount != null
-                        ? game.reviewCount >= 1_000_000
-                          ? `${(game.reviewCount / 1_000_000).toFixed(2)} M reviews`
-                          : game.reviewCount >= 1_000
-                            ? `${(game.reviewCount / 1_000).toFixed(1)}K reviews`
-                            : `${game.reviewCount} reviews`
+                      {stats.reviewCount != null
+                        ? stats.reviewCount >= 1_000_000
+                          ? `${(stats.reviewCount / 1_000_000).toFixed(2)} M reviews`
+                          : stats.reviewCount >= 1_000
+                            ? `${(stats.reviewCount / 1_000).toFixed(1)}K reviews`
+                            : `${stats.reviewCount} reviews`
                         : "reviews"}
                     </span>
                   </>

@@ -1,7 +1,8 @@
 'use client';
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import styles from "./GameDescription.module.css";
 import { PostComment } from "./PostComment";
+import { GameReview } from "./GameReview";
 import { Delete } from "./Delete";
 
 interface Comment {
@@ -58,10 +59,10 @@ export function GameComments({ gameId }: { gameId: number }){
     const handleCommentPosted = () => {
         fetchComments();
     };
-    
+
     return (
         <section className={styles.reviewsSection}>
-          <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
+          <GameReview gameId={gameId} userId={userId}></GameReview>
           <div className={styles.reviewsSkeleton}>
             {isLoading ? (
               <>
@@ -80,7 +81,7 @@ export function GameComments({ gameId }: { gameId: number }){
             ) : (
               comments.map((comment) => (
                 <div key={comment.id} className={styles.reviewCard}>
-                  <img 
+                  <img
                     src={comment.User.profilePicture}
                     alt={comment.User.username}
                     className={styles.reviewAvatar}

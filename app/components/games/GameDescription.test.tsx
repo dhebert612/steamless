@@ -189,13 +189,6 @@ describe("GameDescription", () => {
     expect(screen.getByText("Charts coming soon")).toBeInTheDocument();
   });
 
-  it("renders Reviews & Comments skeleton", async () => {
-    await renderAndWait(<GameDescription game={defaultGame} />);
-    expect(
-      screen.getByRole("heading", { name: "Reviews & Comments" })
-    ).toBeInTheDocument();
-  });
-
   it("renders Play Now button with steam protocol to open game store page", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
     const link = screen.getByRole("link", { name: "Play Now!" });
