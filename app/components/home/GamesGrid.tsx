@@ -1,30 +1,130 @@
-import React from 'react';
-import TopValueGameCard from './TopValueGameCard';
-import TopReviewGameCard from './TopReviewGameCard';
-import TrendingDiscountsGameCard from './TrendingDiscountsGameCard';
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import GameCard from './GameCard';
 import styles from './GamesGrid.module.css';
 
+interface TrendingGame {
+  id: number;
+  name: string;
+  price: number;
+  releaseDate: string;
+  reviewCount?: number;
+  positiveReviews?: number;
+  commentCount?: number;
+}
+
+interface TrendingData {
+  mostActive: TrendingGame[];
+  mostDiscussed: TrendingGame[];
+  bestReviewed: TrendingGame[];
+  newReleases: TrendingGame[];
+  budgetPicks: TrendingGame[];
+}
+
 export default function GamesGrid() {
-  return (    
-    <div className={styles.gamesGridContainer}>
-      <div className={styles.gridSection}>
-        <h2>Top Value This Week</h2>
-          <div className={styles.gamesGrid}>
-              <TopValueGameCard/>
-          </div>        
-      </div>      
-      <div className={styles.gridSection}>
-        <h2>Best Reviewed</h2>
-          <div className={styles.gamesGrid}>
-              <TopReviewGameCard/>
-          </div>        
-      </div> 
-      <div className={styles.gridSection}>
-        <h2>Trending Discounts</h2>
-          <div className={styles.gamesGrid}>
-              <TrendingDiscountsGameCard/>
-          </div>        
-      </div> 
+  const [data, setData] = useState<TrendingData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    async function fetchTrending() {
+      try {
+        const response = await fetch('/api/game/trending');
+        if (!response.ok) throw new Error('Failed to fetch');
+        const result = await response.json();
+        setData(result);
+      } catch (err) {
+        console.error('Failed to fetch trending data:', err);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchTrending();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.loading}>Loading trending games...</div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.error}>Failed to load trending games</div>
+      </div>
+    );
+  }
+
+  const sections = [
+    {
+      title: 'Best Reviewed',
+      icon: '★',
+      games: data.bestReviewed,
+      getBadge: (g: TrendingGame) => g.positiveReviews ? `${g.positiveReviews} likes` : undefined,
+      badgeType: 'positive' as const,
+      getStat: (g: TrendingGame) => g.reviewCount ? `${g.reviewCount} reviews` : undefined
+    },
+    {
+      title: 'Most Active',
+      icon: '🔥',
+      games: data.mostActive,
+      badgeType: 'default' as const
+    },
+    {
+      title: 'Most Discussed',
+      icon: '💬',
+      games: data.mostDiscussed,
+      getBadge: (g: TrendingGame) => g.commentCount ? `${g.commentCount} comments` : undefined,
+      badgeType: 'default' as const
+    },
+    {
+      title: 'New Releases',
+      icon: '✨',
+      games: data.newReleases,
+      getBadge: () => 'New',
+      badgeType: 'new' as const,
+      getStat: (g: TrendingGame) => new Date(g.releaseDate).toLocaleDateString()
+    },
+    {
+      title: 'Budget Picks',
+      icon: '💰',
+      games: data.budgetPicks,
+      getBadge: () => 'Deal',
+      badgeType: 'budget' as const
+    }
+  ];
+
+  return (
+    <div className={styles.container}>
+      {sections.map((section) => (
+        section.games.length > 0 && (
+          <section key={section.title} className={styles.section}>
+            <h2 className={styles.sectionTitle}>
+              <span className={styles.sectionIcon}>{section.icon}</span>
+              {section.title}
+            </h2>
+            <div className={styles.grid}>
+              {section.games.slice(0, 4).map((game) => (
+                <GameCard
+                  key={game.id}
+                  id={game.id}
+                  name={game.name}
+                  price={game.price}
+                  badge={section.getBadge?.(game)}
+                  badgeType={section.badgeType}
+                  stat={section.getStat?.(game)}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      ))}
     </div>
   );
 }

@@ -82,8 +82,10 @@ GameDescription tests: Added tests for Bundles (section, View on Steam link, emp
 
 - Add jest tests for the byName route.ts and topReviewed route.ts based on the other api route tests. (Marco)
 
-can you help me create the fetch for good and bad reviews(David)
+- Can you help me create the fetch for good and bad reviews (David)
 
-How would I make it so that for reviews you can only create a review once and you can change it only but you can't create infinite reviews(David)
+- How would I make it so that for reviews you can only create a review once and you can change it only but you can't create infinite reviews (David)
 
-can you help me create the fetch for good and bad reviews(David)
+- Analyze the code base refer to best practices when you code I'm on staging my teammate rebased on merged his own staging I think the bio functionality got nuked find out what happened, I can edit a bio and save but it doesn't actually save when I reload or when I sign out and sign back in. Also for games and friends sub-sections in profile section the games and friends X amount only appears on the right when I actually navigate to games or friends why is that fix it, I want it to appear instantly when you go on profile page is it because it isn't getting automatically fetched? Lastly, for overview for comments and recommended games I want it to show the actual game name and a picture associated to the game not just Game #10 for instance. Confirm changes with me before you do anything. (Byron)
+
+- New Files app/api/game/trending/route.ts, Single endpoint returning all trending data, update lib/crud.ts, add functions for trending queries, rewrite GamesGrid.tsx, new layout with multiple cards per section new GameCard.tsx, reusable card component with game info for updated home page with trending metrics. Has best reviewed, most active, most discussed, new releases, budget picks (Byron)

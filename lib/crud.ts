@@ -323,3 +323,156 @@ export async function upsertReview(review: boolean, userId: number, gameId: numb
         return { created: true, reviewId: newReview.id };
     }
 }
+// ============ Trending Functions ============
+
+export interface TrendingGame {
+  id: number;
+  name: string;
+  price: number;
+  releaseDate: Date;
+  reviewCount?: number;
+  positiveReviews?: number;
+  commentCount?: number;
+}
+
+/** Get games with the most total activity (reviews + comments) */
+export async function getMostActiveGames(limit = 6): Promise<TrendingGame[]> {
+  const result = await prisma.$queryRawUnsafe<Array<{ GameId: number; activity: number }>>(
+    `SELECT TOP ${limit} g.id AS GameId,
+      (SELECT COUNT(*) FROM ReviewGame r WHERE r.GameId = g.id) +
+      (SELECT COUNT(*) FROM CommentGame c WHERE c.GameId = g.id) AS activity
+    FROM Game g
+    ORDER BY activity DESC, g.name ASC`
+  );
+
+  if (result.length === 0) return [];
+
+  const games = await prisma.game.findMany({
+    where: { id: { in: result.map(r => r.GameId) } },
+    select: { id: true, name: true, price: true, releaseDate: true }
+  });
+
+  return result.map(r => {
+    const game = games.find(g => g.id === r.GameId);
+    return game ? {
+      id: game.id,
+      name: game.name,
+      price: Number(game.price),
+      releaseDate: game.releaseDate
+    } : null;
+  }).filter((g): g is TrendingGame => g !== null);
+}
+
+/** Get games with the most comments */
+export async function getMostDiscussedGames(limit = 6): Promise<TrendingGame[]> {
+  const result = await prisma.$queryRawUnsafe<Array<{ GameId: number; commentCount: number }>>(
+    `SELECT TOP ${limit} GameId, COUNT(*) AS commentCount
+    FROM CommentGame
+    GROUP BY GameId
+    ORDER BY commentCount DESC`
+  );
+
+  if (result.length === 0) return [];
+
+  const games = await prisma.game.findMany({
+    where: { id: { in: result.map(r => r.GameId) } },
+    select: { id: true, name: true, price: true, releaseDate: true }
+  });
+
+  return result.map(r => {
+    const game = games.find(g => g.id === r.GameId);
+    if (!game) return null;
+    return {
+      id: game.id,
+      name: game.name,
+      price: Number(game.price),
+      releaseDate: game.releaseDate,
+      commentCount: Number(r.commentCount)
+    } as TrendingGame;
+  }).filter((g): g is TrendingGame => g !== null);
+}
+
+/** Get games with the best review ratio (most positive reviews) */
+export async function getBestReviewedGames(limit = 6): Promise<TrendingGame[]> {
+  const result = await prisma.$queryRawUnsafe<Array<{ GameId: number; positiveReviews: number; reviewCount: number }>>(
+    `SELECT TOP ${limit} GameId,
+      SUM(CAST(review AS INT)) AS positiveReviews,
+      COUNT(*) AS reviewCount
+    FROM ReviewGame
+    GROUP BY GameId
+    HAVING COUNT(*) >= 1
+    ORDER BY positiveReviews DESC, reviewCount DESC`
+  );
+
+  if (result.length === 0) return [];
+
+  const games = await prisma.game.findMany({
+    where: { id: { in: result.map(r => r.GameId) } },
+    select: { id: true, name: true, price: true, releaseDate: true }
+  });
+
+  return result.map(r => {
+    const game = games.find(g => g.id === r.GameId);
+    if (!game) return null;
+    return {
+      id: game.id,
+      name: game.name,
+      price: Number(game.price),
+      releaseDate: game.releaseDate,
+      positiveReviews: Number(r.positiveReviews),
+      reviewCount: Number(r.reviewCount)
+    } as TrendingGame;
+  }).filter((g): g is TrendingGame => g !== null);
+}
+
+/** Get most recently released games */
+export async function getNewReleases(limit = 6): Promise<TrendingGame[]> {
+  const games = await prisma.game.findMany({
+    orderBy: { releaseDate: 'desc' },
+    take: limit,
+    select: { id: true, name: true, price: true, releaseDate: true }
+  });
+
+  return games.map(g => ({
+    id: g.id,
+    name: g.name,
+    price: Number(g.price),
+    releaseDate: g.releaseDate
+  }));
+}
+
+/** Get lowest priced games (budget picks) */
+export async function getBudgetPicks(limit = 6): Promise<TrendingGame[]> {
+  const games = await prisma.game.findMany({
+    where: { price: { gt: 0 } },
+    orderBy: { price: 'asc' },
+    take: limit,
+    select: { id: true, name: true, price: true, releaseDate: true }
+  });
+
+  return games.map(g => ({
+    id: g.id,
+    name: g.name,
+    price: Number(g.price),
+    releaseDate: g.releaseDate
+  }));
+}
+
+/** Get all trending data in one call */
+export async function getAllTrendingData(): Promise<{
+  mostActive: TrendingGame[];
+  mostDiscussed: TrendingGame[];
+  bestReviewed: TrendingGame[];
+  newReleases: TrendingGame[];
+  budgetPicks: TrendingGame[];
+}> {
+  const [mostActive, mostDiscussed, bestReviewed, newReleases, budgetPicks] = await Promise.all([
+    getMostActiveGames(6),
+    getMostDiscussedGames(6),
+    getBestReviewedGames(6),
+    getNewReleases(6),
+    getBudgetPicks(6)
+  ]);
+
+  return { mostActive, mostDiscussed, bestReviewed, newReleases, budgetPicks };
+}
