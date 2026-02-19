@@ -148,7 +148,9 @@ export async function getCommentById(commentId: number): Promise<CommentGame | n
     return comment;
 }
 
-export async function getCommentByUserId(userId: number) {
+export async function getCommentByUserId(
+    userId: number
+): Promise<(CommentGame & { Game: { id: number; name: string } })[]> {
     const commentsUser = await prisma.commentGame.findMany({
         where: {
             UserId: userId
@@ -224,7 +226,9 @@ export async function getReviews(): Promise<ReviewGame[]> {
     return reviews;
 }
 
-export async function getReviewByUserId(userId: number) {
+export async function getReviewByUserId(
+    userId: number
+): Promise<(ReviewGame & { Game: { id: number; name: string } })[]> {
     const reviewByUser = await prisma.reviewGame.findMany({
         where: {
             UserId: userId
