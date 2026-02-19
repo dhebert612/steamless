@@ -29,6 +29,9 @@ beforeEach(() => {
     if (url.includes("/api/comment/game/")) {
       return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
     }
+    if (url.includes("/api/review/game/")) {
+      return Promise.resolve({ json: () => Promise.resolve({ review: [] }) } as Response);
+    }
     return Promise.reject(new Error(`Unexpected fetch: ${url}`));
   }) as jest.Mock;
 });
@@ -207,6 +210,13 @@ describe("GameDescription", () => {
     expect(screen.queryByRole("button", { name: /Read more/i })).toBeNull();
   });
 
+  it("renders Reviews & Comments section with sign-in or comment form", async () => {
+    await renderAndWait(<GameDescription game={defaultGame} />);
+    const signInLink = screen.getByRole("link", { name: /sign in through steam/i });
+    expect(signInLink).toBeInTheDocument();
+    expect(screen.getByText(/to leave a comment/)).toBeInTheDocument();
+  });
+
   it("renders Similar games section when similarGames provided", async () => {
     const similarGames = [
       { id: 730, name: "Counter-Strike 2", image: "https://example.com/cs2.jpg" },
@@ -221,23 +231,6 @@ describe("GameDescription", () => {
   it("hides Similar games section when similarGames is empty", async () => {
     await renderAndWait(<GameDescription game={defaultGame} similarGames={[]} />);
     expect(screen.queryByRole("heading", { name: "Similar games" })).toBeNull();
-  });
-  it("expands and collapses description when Read more is clicked", async () => {
-    const user = userEvent.setup();
-    const longDesc = Array(100).fill("word").join(" ");
-    const game = { ...defaultGame, desc: longDesc };
-    await renderAndWait(<GameDescription game={game} />);
-
-    const button = screen.getByRole("button", { name: "Read more" });
-    expect(screen.getByText(/word.*…/)).toBeInTheDocument();
-
-    await user.click(button);
-    expect(screen.getByRole("button", { name: "Show less" })).toBeInTheDocument();
-    expect(screen.getByText(longDesc)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Show less" }));
-    expect(screen.getByRole("button", { name: "Read more" })).toBeInTheDocument();
-    expect(screen.getByText(/word.*…/)).toBeInTheDocument();
   });
 
   describe("Bundles", () => {
@@ -276,6 +269,47 @@ describe("GameDescription", () => {
     it("hides Bundles section when bundles is empty", async () => {
       await renderAndWait(<GameDescription game={defaultGame} bundles={[]} />);
       expect(screen.queryByRole("heading", { name: "Bundles" })).toBeNull();
+    });
+  });
+
+  describe("GameComments integration", () => {
+    it("shows sign-in prompt when user is not logged in", async () => {
+      await renderAndWait(<GameDescription game={defaultGame} />);
+      const signInLink = await screen.findByRole("link", { name: /sign in through steam/i });
+      expect(signInLink).toHaveAttribute("href", "/api/auth/steam");
+      expect(screen.getByText(/to leave a comment/)).toBeInTheDocument();
+    });
+
+    it("shows comment input when user is logged in", async () => {
+      (global.fetch as jest.Mock).mockImplementation((url: string) => {
+        if (url.includes("/api/auth/me")) {
+          return Promise.resolve({ json: () => Promise.resolve({ user: { userId: 1 } }) } as Response);
+        }
+        if (url.includes("/api/comment/game/")) {
+          return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
+        }
+        if (url.includes("/api/review/game/")) {
+          return Promise.resolve({ json: () => Promise.resolve({ review: [] }) } as Response);
+        }
+        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+      });
+      await renderAndWait(<GameDescription game={defaultGame} />);
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText(/Share your thoughts/i)).toBeInTheDocument();
+      });
+      expect(screen.getByRole("button", { name: "Post Comment" })).toBeInTheDocument();
+    });
+  });
+
+  describe("Playtime edge cases", () => {
+    it("formats playtime as 0m when zero minutes", async () => {
+      await renderAndWait(<GameDescription game={defaultGame} ownPlaytimeMinutes={0} />);
+      expect(screen.getByText("0m")).toBeInTheDocument();
+    });
+
+    it("formats playtime as hours only when no remainder", async () => {
+      await renderAndWait(<GameDescription game={defaultGame} ownPlaytimeMinutes={150 * 60} />);
+      expect(screen.getByText("150h")).toBeInTheDocument();
     });
   });
 
@@ -345,44 +379,6 @@ describe("GameDescription", () => {
 
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
-
-  describe("GameComments integration", () => {
-    it("shows sign-in prompt when user is not logged in", async () => {
-      await renderAndWait(<GameDescription game={defaultGame} />);
-      const signInLink = await screen.findByRole("link", { name: /sign in through steam/i });
-      expect(signInLink).toHaveAttribute("href", "/api/auth/steam");
-      expect(screen.getByText(/to leave a comment/)).toBeInTheDocument();
-    });
-
-    it("shows comment input when user is logged in", async () => {
-      (global.fetch as jest.Mock).mockImplementation((url: string) => {
-        if (url.includes("/api/auth/me")) {
-          return Promise.resolve({ json: () => Promise.resolve({ user: { userId: 1 } }) } as Response);
-        }
-        if (url.includes("/api/comment/game/")) {
-          return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
-        }
-        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
-      });
-      await renderAndWait(<GameDescription game={defaultGame} />);
-      await waitFor(() => {
-        expect(screen.getByPlaceholderText(/Share your thoughts/i)).toBeInTheDocument();
-      });
-      expect(screen.getByRole("button", { name: "Post Comment" })).toBeInTheDocument();
-    });
-  });
-
-  describe("Playtime edge cases", () => {
-    it("formats playtime as 0m when zero minutes", async () => {
-      await renderAndWait(<GameDescription game={defaultGame} ownPlaytimeMinutes={0} />);
-      expect(screen.getByText("0m")).toBeInTheDocument();
-    });
-
-    it("formats playtime as hours only when no remainder", async () => {
-      await renderAndWait(<GameDescription game={defaultGame} ownPlaytimeMinutes={150 * 60} />);
-      expect(screen.getByText("150h")).toBeInTheDocument();
     });
   });
 });

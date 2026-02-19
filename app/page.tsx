@@ -56,7 +56,7 @@ export default function Home() {
     };
 
   return (
-    <div>
+    <div className={styles.homePage}>
       <main className={styles.main}>
         <h1>Steamless</h1>
 

@@ -14,9 +14,9 @@ export interface GameDetails {
   price: number;
   /** Formatted price with currency symbol (e.g. "CDN$ 51.99", "Free") */
   priceFormatted?: string;
-  /** Discount percentage when on sale (0–100) */
+  /** Discount percentage when on sale (e.g. 50 for -50%) */
   discountPercent?: number;
-  /** Original price formatted when discounted (e.g. "$39.99") */
+  /** Original price formatted when discounted */
   initialFormatted?: string;
   desc: string;
   developers: string[];

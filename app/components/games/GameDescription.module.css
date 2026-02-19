@@ -13,16 +13,27 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .gameDescription {
+  html:not([data-theme="dark"]) .gameDescription {
     --page-bg: #f1f5f9;
     --panel-bg: #ffffff;
     --panel-border: rgba(0, 0, 0, 0.06);
     --muted: rgba(0, 0, 0, 0.5);
     --text: #1e293b;
-    --hero-overlay-start: rgba(241, 245, 249, 0.9);
-    --hero-overlay-mid: rgba(241, 245, 249, 0.75);
-    --hero-overlay-end: rgba(241, 245, 249, 0.5);
+    --hero-overlay-start: rgba(241, 245, 249, 0.15);
+    --hero-overlay-mid: rgba(241, 245, 249, 0.1);
+    --hero-overlay-end: rgba(241, 245, 249, 0.05);
   }
+}
+
+html[data-theme="light"] .gameDescription {
+  --page-bg: #f1f5f9;
+  --panel-bg: #ffffff;
+  --panel-border: rgba(0, 0, 0, 0.06);
+  --muted: rgba(0, 0, 0, 0.5);
+  --text: #1e293b;
+  --hero-overlay-start: rgba(241, 245, 249, 0.15);
+  --hero-overlay-mid: rgba(241, 245, 249, 0.1);
+  --hero-overlay-end: rgba(241, 245, 249, 0.05);
 }
 
 .gameDescription {
@@ -60,6 +71,29 @@
     var(--library-hero-url);
 }
 
+/* Light mode: subtle overlay (10–12%) so hero image shows through */
+html[data-theme="light"] .heroWithBackground[data-has-hero] {
+  background-image: linear-gradient(
+      to right,
+      rgba(241, 245, 249, 0.12) 0%,
+      rgba(241, 245, 249, 0.08) 40%,
+      rgba(241, 245, 249, 0.05) 100%
+    ),
+    var(--library-hero-url);
+}
+
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) .heroWithBackground[data-has-hero] {
+    background-image: linear-gradient(
+        to right,
+        rgba(241, 245, 249, 0.12) 0%,
+        rgba(241, 245, 249, 0.08) 40%,
+        rgba(241, 245, 249, 0.05) 100%
+      ),
+      var(--library-hero-url);
+  }
+}
+
 .hero {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -77,19 +111,20 @@
 
 .heroImage {
   position: relative;
-  aspect-ratio: 920 / 430;
+  min-height: 280px;
   background: var(--panel-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  align-self: stretch;
 }
 
 .gameImage {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center;
+  object-fit: cover;
+  object-position: center top;
 }
 
 .placeholderText {
@@ -108,9 +143,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .heroInfo {
+  html:not([data-theme="dark"]) .heroInfo {
     background: rgba(255, 255, 255, 0.9);
   }
+}
+
+html[data-theme="light"] .heroInfo {
+  background: rgba(255, 255, 255, 0.9);
 }
 
 @media (max-width: 700px) {
@@ -215,9 +254,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .metricCard {
+  html:not([data-theme="dark"]) .metricCard {
     background: rgba(0, 0, 0, 0.04);
   }
+}
+
+html[data-theme="light"] .metricCard {
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .metricIcon {
@@ -270,7 +313,7 @@
 
 /* Content area */
 .content {
-  padding: 1.5rem;
+  padding: 0.75rem 1.5rem 1.5rem;
 }
 
 .section {
@@ -387,12 +430,20 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .achievementCard {
+  html:not([data-theme="dark"]) .achievementCard {
     background: rgba(0, 0, 0, 0.04);
   }
-  .achievementCard[data-achieved="true"] {
+  html:not([data-theme="dark"]) .achievementCard[data-achieved="true"] {
     background: rgba(0, 102, 204, 0.06);
   }
+}
+
+html[data-theme="light"] .achievementCard {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .achievementCard[data-achieved="true"] {
+  background: rgba(0, 102, 204, 0.06);
 }
 
 .achievementIcon {
@@ -685,9 +736,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .chartPlaceholder {
+  html:not([data-theme="dark"]) .chartPlaceholder {
     background: rgba(0, 0, 0, 0.02);
   }
+}
+
+html[data-theme="light"] .chartPlaceholder {
+  background: rgba(0, 0, 0, 0.02);
 }
 
 /* Reviews / Comments skeleton */
@@ -725,9 +780,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .reviewAvatar {
+  html:not([data-theme="dark"]) .reviewAvatar {
     background: rgba(0, 0, 0, 0.06);
   }
+}
+
+html[data-theme="light"] .reviewAvatar {
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .reviewBody {
@@ -759,11 +818,17 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .reviewHeader,
-  .reviewLine,
-  .reviewLineShort {
+  html:not([data-theme="dark"]) .reviewHeader,
+  html:not([data-theme="dark"]) .reviewLine,
+  html:not([data-theme="dark"]) .reviewLineShort {
     background: rgba(0, 0, 0, 0.06);
   }
+}
+
+html[data-theme="light"] .reviewHeader,
+html[data-theme="light"] .reviewLine,
+html[data-theme="light"] .reviewLineShort {
+  background: rgba(0, 0, 0, 0.06);
 }
 
 /* Comment form */
@@ -854,13 +919,21 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .commentInput {
+  html:not([data-theme="dark"]) .commentInput {
     background: rgba(0, 0, 0, 0.04);
   }
 
-  .commentInput:focus {
+  html:not([data-theme="dark"]) .commentInput:focus {
     background: rgba(0, 0, 0, 0.06);
   }
+}
+
+html[data-theme="light"] .commentInput {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .commentInput:focus {
+  background: rgba(0, 0, 0, 0.06);
 }
 
 /* Bundles */
@@ -886,9 +959,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .bundleCard {
+  html:not([data-theme="dark"]) .bundleCard {
     background: rgba(0, 0, 0, 0.04);
   }
+}
+
+html[data-theme="light"] .bundleCard {
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .bundleTitle {
@@ -1075,9 +1152,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .commentForm {
+  html:not([data-theme="dark"]) .commentForm {
     background: rgba(0, 0, 0, 0.04);
   }
+}
+
+html[data-theme="light"] .commentForm {
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .commentFormInner {
@@ -1144,9 +1225,13 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .loginPrompt {
+  html:not([data-theme="dark"]) .loginPrompt {
     background: rgba(0, 0, 0, 0.04);
   }
+}
+
+html[data-theme="light"] .loginPrompt {
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .loginPrompt p {

@@ -83,3 +83,60 @@
   color: var(--muted, rgba(255, 255, 255, 0.55));
   flex-shrink: 0;
 }
+
+/* Light mode */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) .sidebar {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+  html:not([data-theme="dark"]) .title {
+    color: #1e293b;
+  }
+  html:not([data-theme="dark"]) .empty {
+    color: rgba(0, 0, 0, 0.5);
+  }
+  html:not([data-theme="dark"]) .friendLink {
+    color: #1e293b;
+  }
+  html:not([data-theme="dark"]) .friendLink:hover {
+    background: rgba(0, 0, 0, 0.04);
+  }
+  html:not([data-theme="dark"]) .avatarPlaceholder {
+    background: rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.5);
+  }
+  html:not([data-theme="dark"]) .playtime {
+    color: rgba(0, 0, 0, 0.5);
+  }
+}
+
+html[data-theme="light"] .sidebar {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .title {
+  color: #1e293b;
+}
+
+html[data-theme="light"] .empty {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="light"] .friendLink {
+  color: #1e293b;
+}
+
+html[data-theme="light"] .friendLink:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-theme="light"] .avatarPlaceholder {
+  background: rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="light"] .playtime {
+  color: rgba(0, 0, 0, 0.5);
+}

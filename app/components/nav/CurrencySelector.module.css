@@ -5,21 +5,47 @@
 }
 
 .label {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .select {
-  padding: 0.4rem 0.6rem;
-  background-color: var(--tertiary-color);
+  padding: 0.5rem 0.75rem;
+  background: var(--tertiary-color);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
+  border-radius: 8px;
   color: var(--text-color);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.select:active {
+  transform: scale(0.98);
+}
+
+.select:hover {
+  border-color: rgba(0, 102, 204, 0.5);
 }
 
 .select:focus {
   outline: none;
   border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .select {
+    background: rgba(30, 41, 59, 0.6);
+  }
+}
+
+html[data-theme="light"] .select {
+  background: #ebebeb;
+  border-color: #e0e0e0;
+  color: #171717;
 }

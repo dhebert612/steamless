@@ -35,8 +35,8 @@ export function isValidCurrency(code: string): code is CurrencyCode {
   return VALID_CURRENCIES.has(code);
 }
 
-/** Steam cc code -> ISO 4217 currency code for Intl.NumberFormat */
-export const CC_TO_ISO: Record<string, string> = {
+/** Map Steam region code to ISO 4217 currency code. */
+const CC_TO_CURRENCY: Record<string, string> = {
   us: "USD",
   ca: "CAD",
   gb: "GBP",
@@ -57,13 +57,14 @@ export const CC_TO_ISO: Record<string, string> = {
   za: "ZAR",
 };
 
+/** Format a price (in dollars) for the given Steam region code. */
 export function formatPriceByCc(price: number, cc: string): string {
   if (price === 0) return "Free";
-  const iso = CC_TO_ISO[cc] ?? "USD";
+  const currency = CC_TO_CURRENCY[cc] ?? "USD";
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: iso,
+      currency,
     }).format(price);
   } catch {
     return `$${price.toFixed(2)}`;

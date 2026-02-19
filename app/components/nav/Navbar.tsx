@@ -3,9 +3,19 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { LoginButton } from "./Login/LoginButton";
 import { CurrencySelector } from "./CurrencySelector";
+import { ThemeToggle } from "./ThemeToggle";
 import styles from "./Navbar.module.css";
+
+const navLinks = [
+  { href: "/", label: "Home" },
+  { href: "/browse", label: "Browse" },
+  { href: "/reports", label: "Reports" },
+  { href: "/upcoming", label: "Upcoming" },
+  { href: "/compare", label: "Compare" },
+] as const;
 
 export default function Navbar({
   currentCurrency,
@@ -13,6 +23,7 @@ export default function Navbar({
   currentCurrency?: string;
 }) {
   const [logoError, setLogoError] = useState(false);
+  const pathname = usePathname();
 
   return (
     <nav className={styles.nav}>
@@ -32,22 +43,44 @@ export default function Navbar({
         </Link>
       </div>
 
-      <input
-        type="text"
-        placeholder="Search..."
-        className={styles.search}
-        aria-label="Search"
-      />
+      <div className={styles.searchWrapper}>
+        <svg
+          className={styles.searchIcon}
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.35-4.35" />
+        </svg>
+        <input
+          type="text"
+          placeholder="Search..."
+          className={styles.search}
+          aria-label="Search"
+        />
+      </div>
 
       <div className={styles.links}>
-        <Link href="/">Home</Link>
-        <Link href="/browse">Browse</Link>
-        <Link href="/reports">Reports</Link>
-        <Link href="/upcoming">Upcoming</Link>
-        <Link href="/compare">Compare</Link>
+        {navLinks.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            className={pathname === href || (href !== "/" && pathname.startsWith(href + "/")) ? styles.active : undefined}
+          >
+            {label}
+          </Link>
+        ))}
       </div>
 
       <div className={styles.auth}>
+        <ThemeToggle />
         <CurrencySelector currentCurrency={currentCurrency} />
         <LoginButton />
       </div>

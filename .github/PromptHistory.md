@@ -56,21 +56,19 @@ Similar games: `getSimilarGames` in `lib/game-data.ts` uses `getSimilarGamesFrom
 
 Your progress (achievements): For logged-in Steam users, GameDescription shows a "Your progress" section with achievement count, progress bar, 5 achievement previews, and "View all" button. Achievements include name, description, icon, and unlock date. `getPlayerProgress` in `lib/game-data.ts` calls `getSteamPlayerAchievements` and merges with `getSteamSchemaForGame` for descriptions and icons. Achievements modal shows full list with expand/collapse. (Andrew)
 
-Please add API helpers for Steam to get owned games and friends list, moreover add a bio column to our prisma schema so users can add a bio. Once that's done add  CRUD functions for profile, and API routes for a user profile section. Finally design a profile page UI with tabs. (Byron)
+- Couple thing to notice right now when you edit the user profile and add a new image it gets updated on that given page but when you log out and log back it disappears and goes back to the ? image logo. Also when the image is updated when little ? logo next to your user (email) on the top right should be updated as well why is this happening. Lastly when clicking on friends it should redirect to the actual friend on Steam. I think one of the avatars is getting overwritten in some place in code that's why (it's getting overriden by the default steam logo). (Byron)
 
-Couple thing to notice right now when you edit the user profile and add a new image it gets updated on that given page but when you log out and log back it disappears and goes back to the ? image logo. Also when the image is updated when little ? logo next to your user (email) on the top right should be updated as well why is this happening. Lastly when clicking on friends it should redirect to the actual friend on Steam. I think one of the avatars is getting overwritten in some place in code that's why (it's getting overriden by the default steam logo). (Byron)
-
-Please add test cases to my API routes added for user profile, refer to jest.setup.ts if needed for mocking the CRUD and lib/session. (Byron)
+- Add test cases to API routes added for user profile, refer to jest.setup.ts if needed for mocking the CRUD and lib/session. (Byron)
 
 Your playtime: Added `ownPlaytimeMinutes` prop to GameDescription; shows "Your playtime" metric card (e.g. 45m, 1h 30m) when logged in via Steam. `getOwnPlaytime` in `lib/game-data.ts` fetches from Steam GetOwnedGames. (Andrew)
 
-Similar games: Expanded matching to genres, categories, developer, and publisher. `getSimilarGamesFromDb` in `lib/crud.ts` now accepts categories and developers; falls back to all genres when only broad genres exist. Added `SimilarGameCard` with image fallback (placeholder when Steam CDN returns 404). (Andrew)
+- Similar games: Expanded matching to genres, categories, developer, and publisher. `getSimilarGamesFromDb` in `lib/crud.ts` now accepts categories and developers; falls back to all genres when only broad genres exist. Added `SimilarGameCard` with image fallback (placeholder when Steam CDN returns 404). (Andrew)
 
-GameComments integration: GameDescription was rendering a static skeleton; replaced with `GameComments` component so comments display and users can post. GameComments fetches `/api/auth/me` and `/api/comment/game/[gameId]`, shows sign-in prompt when logged out or comment form when logged in. (Andrew)
+- GameComments integration: GameDescription was rendering a static skeleton; replaced with `GameComments` component so comments display and users can post. GameComments fetches `/api/auth/me` and `/api/comment/game/[gameId]`, shows sign-in prompt when logged out or comment form when logged in. (Andrew)
 
-Comment form CSS: Added missing styles in `GameDescription.module.css` for `.commentForm`, `.commentInput`, `.commentSubmitBtn`, `.loginPrompt`, `.commentUsername`, `.commentText` so the form matches the dark theme. (Andrew)
+- Comment form CSS: Added missing styles in `GameDescription.module.css` for `.commentForm`, `.commentInput`, `.commentSubmitBtn`, `.loginPrompt`, `.commentUsername`, `.commentText` so the form matches the dark theme. (Andrew)
 
-GameDescription tests: Added tests for Bundles (section, View on Steam link, empty state); Player progress (section visibility); Achievements modal (open, close via button, close via Escape); GameComments integration (sign-in prompt, comment input when logged in); Playtime edge cases (0m, 150h). (Andrew)
+- GameDescription tests: Added tests for Bundles (section, View on Steam link, empty state); Player progress (section visibility); Achievements modal (open, close via button, close via Escape); GameComments integration (sign-in prompt, comment input when logged in); Playtime edge cases (0m, 150h). (Andrew)
 
 - Test fixes: Page tests mock `fetch` for GameComments API calls. `renderAndWait` helper and `waitFor` in GameDescription tests wait for GameComments async fetch to complete, avoiding React act() warnings. API route tests that intentionally trigger error paths (500 responses) use try-catch to suppress expected error logging. (Andrew)
 
@@ -89,3 +87,21 @@ GameDescription tests: Added tests for Bundles (section, View on Steam link, emp
 - Analyze the code base refer to best practices when you code I'm on staging my teammate rebased on merged his own staging I think the bio functionality got nuked find out what happened, I can edit a bio and save but it doesn't actually save when I reload or when I sign out and sign back in. Also for games and friends sub-sections in profile section the games and friends X amount only appears on the right when I actually navigate to games or friends why is that fix it, I want it to appear instantly when you go on profile page is it because it isn't getting automatically fetched? Lastly, for overview for comments and recommended games I want it to show the actual game name and a picture associated to the game not just Game #10 for instance. Confirm changes with me before you do anything. (Byron)
 
 - New Files app/api/game/trending/route.ts, Single endpoint returning all trending data, update lib/crud.ts, add functions for trending queries, rewrite GamesGrid.tsx, new layout with multiple cards per section new GameCard.tsx, reusable card component with game info for updated home page with trending metrics. Has best reviewed, most active, most discussed, new releases, budget picks (Byron)
+
+Navbar enhancements: Active route indicator (highlighted current page); search icon inside search bar; backdrop blur and gradient background; theme toggle (sun/moon) for manual light/dark mode with localStorage persistence. (Andrew)
+
+Global polish: Smooth scroll (`scroll-behavior: smooth`); focus-visible styles for accessibility; Outfit font as primary; page fade-in transition on load; scroll-triggered animations for home sections (fade up on viewport entry). (Andrew)
+
+Game cards: Skeleton loaders for Best Reviewed loading state; image blur-up placeholder; removed placeholder discount badges (-25%, -50%) from Top Value and Trending Discounts since games were not actually on sale. (Andrew)
+
+Micro-interactions: Button scale (0.98) on click for login, logout, currency selector, and theme toggle. (Andrew)
+
+- Light mode: Theme toggle sets `data-theme="light"` or `data-theme="dark"` on `<html>`. All components respect this via `html[data-theme="light"]` and `html:not([data-theme="light"])` selectors. Fixed home page, game description, navbar, profile page, Friends sidebar, and game page to use light backgrounds and dark text when light mode is selected. (Andrew)
+
+- Steamless title: In light mode, replaced gradient text effect (which caused invisible text) with solid dark color for readability. (Andrew)
+
+- Game description layout: Reduced content padding-top (0.75rem) to remove gap between hero image and About section. Hero image uses `object-fit: cover` and `align-self: stretch` (removed fixed aspect-ratio) so it fills the grid cell and no longer shows a cutoff strip when the info panel is taller. (Andrew)
+
+- Background hero image in light mode: Initially removed to fix "whited out" appearance. Restored with subtle overlay (~8–12% opacity) so the library hero shows through without washing out. Page wrapper and heroWithBackground both use the library hero with light gradient in light mode. (Andrew)
+
+- Friends that play this game sidebar: Added light mode styles (white background, dark text, light borders) for `html[data-theme="light"]` and `prefers-color-scheme: light`. (Andrew)
