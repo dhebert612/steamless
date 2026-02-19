@@ -1,5 +1,6 @@
+import { FilterOptions } from "@/app/components/browse/Filter";
 import { prisma } from "./prisma";
-import type { User, Game, CommentGame, ReviewGame } from "@prisma/client";
+import type { User, Game, CommentGame, ReviewGame, Prisma } from "@prisma/client";
 
 export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: { review: boolean }[] }) | null> {
   try {
@@ -12,6 +13,87 @@ export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: {
     return null;
   }
 }
+
+export async function getGames(page: number, total: number, searchQuery?: string, filters?: FilterOptions, sortBy?: string): Promise<Game[]> {
+  const pageNumber = Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1;
+  const pageSize = Number.isFinite(total) ? Math.max(1, Math.floor(total)) : 10;
+
+   // Build the where clause with filters
+  const whereConditions: object[] = [];
+
+  // Search query - search in name
+  if (searchQuery && searchQuery.trim()) {
+    whereConditions.push({
+      name: { contains: searchQuery.trim() },
+    });
+  }
+
+  // Genre filter - include games that contain ANY of the genres
+  if (filters?.genres && filters.genres.length > 0) {
+    whereConditions.push({
+      OR: filters.genres.map((genre) => ({ genres: { contains: genre } })),
+    });
+  }
+
+  // Tags/Categories filter - include games that contain ANY of the tags
+  if (filters?.tags && filters.tags.length > 0) {
+    whereConditions.push({
+      OR: filters.tags.map((tag) => ({ categories: { contains: tag } })),
+    });
+  }
+
+  // Price range filter
+  if (filters?.priceRange) {
+    whereConditions.push({
+      price: {
+        gte: filters.priceRange.min,
+        lte: filters.priceRange.max,
+      },
+    });
+  }
+
+  // Combine all conditions with AND
+  const where = whereConditions.length > 0 ? { AND: whereConditions } : {};
+
+  // Build the orderBy clause based on sortBy parameter
+  let orderBy: Prisma.GameOrderByWithRelationInput = { id: "asc" };
+  sortBy = sortBy?.trim().toLowerCase();
+  switch (sortBy) {
+    case "name_asc":
+      orderBy = { name: "asc" };
+      break;
+    case "name_desc":
+      orderBy = { name: "desc" };
+      break;
+    case "price_asc":
+      orderBy = { price: "asc" };
+      break;
+    case "price_desc":
+      orderBy = { price: "desc" };
+      break;
+    case "release_asc":
+      orderBy = { releaseDate: "asc" };
+      break;
+    case "release_desc":
+      orderBy = { releaseDate: "desc" };
+      break;
+    case "relevance":
+    default:
+      orderBy = { id: "asc" };
+      break;
+  }
+
+
+  const games = await prisma.game.findMany({
+    where,
+    skip: (pageNumber - 1) * pageSize,
+    take: pageSize,
+    orderBy,
+  });
+
+  return games;
+}
+
 
 /** Find games that share genre, category, developer, or publisher. Excludes the current game. Returns full metadata for relevance scoring. */
 export async function getSimilarGamesFromDb(

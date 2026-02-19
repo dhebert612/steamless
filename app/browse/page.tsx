@@ -1,0 +1,129 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Filter, { FilterOptions } from '@/app/components/browse/Filter';
+import Sort from '@/app/components/browse/Sort';
+import GameCard from '@/app/components/browse/GameCard';
+import styles from './page.module.css';
+
+interface Game {
+  id: number;
+  name: string;
+  price: number;
+  releaseDate: string;
+  developers: string;
+  publisher: string;
+  genres: string;
+}
+
+export default function Browse() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('relevance');
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<FilterOptions>({
+    genres: [],
+    priceRange: { min: 0, max: 1000 },
+    tags: [],
+  });
+  const pageSize = 12;
+
+  useEffect(() => {
+    async function fetchGames() {
+      setLoading(true);
+      setError(null);
+      try {
+         const uri = `/api/game?page=${page}
+          &pageSize=${pageSize}
+          &searchQuery=${searchQuery}
+          &sortBy=${sortBy}
+          &genres=${JSON.stringify(filters.genres)}
+          &tags=${JSON.stringify(filters.tags)}
+          &priceMin=${filters.priceRange?.min}
+          &priceMax=${filters.priceRange?.max}`
+        console.log('Fetching games with URI:', uri);
+        const res = await fetch(uri);
+
+        if (!res.ok) {
+          throw new Error('Failed to fetch games');
+        }
+        const data = await res.json();
+        setGames(data.games || []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchGames();
+  }, [filters.genres, filters.priceRange?.max, filters.priceRange?.min, filters.tags, page, searchQuery, sortBy]);
+
+  const onFilterChange = (newFilters: FilterOptions) => {
+    setFilters(newFilters);
+  };
+
+  return (
+    <div className={styles.browsePage}>
+      <div className={styles.searchBar}>
+        <input
+          type="text"
+          placeholder="Search..."
+          aria-label="Search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className={styles.searchInput}
+        />
+      </div>
+
+      <div className={styles.contentWrapper}>
+        <div className={styles.filterSection}>
+          <Filter onFilterChange={onFilterChange} />
+        </div>
+
+        <div className={styles.mainContent}>
+          <div className={styles.sortSection}>
+            <Sort onSortChange={setSortBy} />
+          </div>
+
+          {loading && <p className={styles.statusText}>Loading games...</p>}
+          {error && <p className={styles.errorText}>{error}</p>}
+
+          <div className={styles.gameGrid}>
+            {games.map((game) => (
+              <GameCard
+                key={game.id}
+                id={game.id}
+                name={game.name}
+                price={Number(game.price)}
+                searchQuery={searchQuery}
+              />
+            ))}
+          </div>
+
+          {!loading && games.length > 0 && (
+            <div className={styles.pagination}>
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className={styles.pageButton}
+              >
+                Previous
+              </button>
+              <span className={styles.pageInfo}>Page {page}</span>
+              <button
+                onClick={() => setPage((p) => p + 1)}
+                disabled={games.length < pageSize}
+                className={styles.pageButton}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

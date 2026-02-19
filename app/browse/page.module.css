@@ -1,0 +1,126 @@
+.browsePage {
+  min-height: 100vh;
+  padding: 2rem;
+  background-color: #0a0a0a;
+}
+
+.searchBar {
+  margin-bottom: 2rem;
+  max-width: 600px;
+}
+
+.searchInput {
+  width: 100%;
+  padding: 1rem 1.5rem;
+  background-color: #1a1a1a;
+  color: #fff;
+  border: 1px solid #333;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #555;
+}
+
+.searchInput::placeholder {
+  color: #666;
+}
+
+.contentWrapper {
+  display: flex;
+  gap: 2rem;
+}
+
+.filterSection {
+  flex-shrink: 0;
+}
+
+.mainContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.sortSection {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1.5rem;
+}
+
+.gameGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 1200px) {
+  .gameGrid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .browsePage {
+    padding: 1rem;
+  }
+
+  .contentWrapper {
+    flex-direction: column;
+  }
+
+  .gameGrid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+  }
+}
+
+.statusText {
+  color: #888;
+  text-align: center;
+  padding: 2rem;
+  font-size: 1rem;
+}
+
+.errorText {
+  color: #ef4444;
+  text-align: center;
+  padding: 2rem;
+  font-size: 1rem;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  padding: 1rem 0;
+}
+
+.pageButton {
+  padding: 0.75rem 1.5rem;
+  background-color: #1a1a1a;
+  color: #fff;
+  border: 1px solid #333;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.pageButton:hover:not(:disabled) {
+  background-color: #252525;
+  border-color: #444;
+}
+
+.pageButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pageInfo {
+  color: #bbb;
+  font-size: 0.95rem;
+}

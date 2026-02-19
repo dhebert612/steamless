@@ -105,3 +105,9 @@ Micro-interactions: Button scale (0.98) on click for login, logout, currency sel
 - Background hero image in light mode: Initially removed to fix "whited out" appearance. Restored with subtle overlay (~8–12% opacity) so the library hero shows through without washing out. Page wrapper and heroWithBackground both use the library hero with light gradient in light mode. (Andrew)
 
 - Friends that play this game sidebar: Added light mode styles (white background, dark text, light borders) for `html[data-theme="light"]` and `prefers-color-scheme: light`. (Andrew)
+
+How would I make it so that for reviews you can only create a review once and you can change it only but you can't create infinite reviews(David)
+
+can you help me create the fetch for good and bad reviews(David)
+
+- Generate a few tests like the other ones for the new route. (Marco)
