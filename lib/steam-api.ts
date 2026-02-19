@@ -536,7 +536,7 @@ export async function getSteamOwnedGames(
   try {
     const res = await fetch(
       `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${apiKey}&steamid=${steamId}&include_appinfo=1&include_played_free_games=1`,
-      { next: { revalidate: 300 } }
+      { cache: "no-store" }
     );
     const data = await res.json();
     const games = data?.response?.games;
@@ -576,7 +576,7 @@ export async function getSteamFriendList(
   try {
     const res = await fetch(
       `https://api.steampowered.com/ISteamUser/GetFriendList/v1/?key=${apiKey}&steamid=${steamId}&relationship=friend`,
-      { next: { revalidate: 300 } }
+      { cache: "no-store" }
     );
     const data = await res.json();
     const friends = data?.friendslist?.friends;
@@ -591,7 +591,7 @@ export async function getSteamFriendList(
       try {
         const summaryRes = await fetch(
           `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${apiKey}&steamids=${batch}`,
-          { next: { revalidate: 300 } }
+          { cache: "no-store" }
         );
         const summaryData = await summaryRes.json();
         const players = summaryData?.response?.players;
