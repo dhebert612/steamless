@@ -14,18 +14,34 @@ npm run lint     # Run ESLint
 
 ### Local DB
 
-Uses SQL Server with Prisma. Set these environment variables:
+Uses mssql image in docker compose container.
 
-- `DATABASE_URL` – SQL Server connection string for Prisma
-- `SHADOW_DATABASE_URL` – Required for `prisma migrate` on Azure SQL (shadow DB cannot be auto-created)
-
-For local development, use a local SQL Server instance or Azure SQL. Run migrations:
-
-```bash
-npx prisma migrate dev
+Make sure to include the following in your .env file:
+```
+SERVER = localhost
+DATABASE = Steamless
+USER = sa
+PASSWORD = <password>
+PORT = 1433
+ENCRYPT = true
+TRUST_SERVER_CERTIFICATE = true
+DATABASE_URL="sqlserver://localhost:1433;database=Steamless;user=sa;password=<password>;encrypt=true;trustServerCertificate=true;"
 ```
 
-If `migrate` has connectivity issues, `prisma db push` works without a shadow database.
+To start the container, do the following from the root:
+```
+. startLocalDB.sh
+```
+
+If it's the first time you are seeding the DB do:
+```
+. seed.sh
+```
+
+For every subsequent time, the volume needs to be replaced so use:
+```
+. reSeed.sh
+```
 
 ### Local Blob (Azurite)
 
