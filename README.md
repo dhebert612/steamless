@@ -78,7 +78,9 @@ Other commands:
 
 ## Production
 
-Production URL: https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net  
+Staging URL: (Steamless stagin)[https://steamless-staging-hge0bhdmbee9bpeu.canadacentral-01.azurewebsites.net]
+
+Production URL: (Steamless prod)[https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net]
 
 ### Cloud DB
 

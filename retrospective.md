@@ -1,0 +1,22 @@
+### What went well
+Andrew: For 2 weeks of work, a really good job, we got all the tasks done that were supposed to be done for Sprint 1. Our PoC went well, so we could just quickly implement it back to the actual app that we wanted to implement.
+
+Marc: We did well to put everything together and avoid any issues with demo. We organized the issues well, the dependencies and who would work on what. As a result, only 1 MR for Sprint 1. A way to avoid git rebase problems, just create a new branch off staging and COPY-PASTE. 
+
+David: We got on a 2-hour call, and we made sure everything was going well. The separation of task was going well 
+
+Byron: 2h-2h30 hours meeting went well, we all made sure everyone was working together. The only real dependency was setting up the Steam API, then moving on we could all start working on implementing changes. 
+
+
+### What we can change for next sprint
+
+Everyone does re-re-re, for git configs. 
+
+Always squish commits, when possible because you can always go back to it. (Can change it in the settings) (Rebase frequently) 
+
+Loggin issues + how we fixed them
+
+### What we want to focus for next sprint
+
+Work on creating the analytics for individual games and for steam overall
+Example: charts, extra user specific metrics on user profile and game specific metrics.
