@@ -1,6 +1,26 @@
 # Steamless
 
+TEAM 1:
+- Andrew Marks
+- Byron Yulun Yang
+- David Alexandre Hébert Aguilar
+- Marc-Olivier Carrier-Favreau
+
+## Description
+
 A game discovery and analytics platform that helps PC gamers find games through personalized recommendations and trend insights. Steamless aggregates data from Steam's API and presents it through interfaces designed to avoid Steam's overwhelming catalog.
+
+### Screen shots
+
+![Screenshot1](readmeImages/image.png)
+![Screenshot2](readmeImages/image-1.png)
+![Screenshot3](readmeImages/image-2.png)
+
+### Stack
+
+Frontend/Backend: NEXT.JS<br>
+Language: TypeScript<br>
+Database: Azure SQL<br>
 
 ## Development
 
@@ -93,3 +113,13 @@ Set `PRODUCTION=true` (or `1`) and:
 - `AZURE_STORAGE_ACCOUNT` – Azure Storage account name
 - `AZURE_SAS` – SAS token for blob access
 - `AZURE_BLOB_CONTAINER` – Container name (default `helloblob` in production)
+
+## Credits/References
+
+- Steam API
+- Steam game data set: https://www.kaggle.com/datasets/fronkongames/steam-games-dataset
+
+AI assistants:
+- Claud
+- Cursor
+- Copilot
