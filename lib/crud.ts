@@ -558,3 +558,12 @@ export async function getAllTrendingData(): Promise<{
 
   return { mostActive, mostDiscussed, bestReviewed, newReleases, budgetPicks };
 }
+
+export async function deleteReviewById(reviewId: number, userId: number): Promise<boolean> {
+  const exists = await prisma.reviewGame.findUnique({ where: { id: reviewId } });
+  if (!exists || exists.UserId !== userId) {
+    return false;
+  }
+  await prisma.reviewGame.delete({ where: { id: reviewId } });
+  return true;
+}

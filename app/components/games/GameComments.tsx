@@ -62,7 +62,7 @@ export function GameComments({ gameId }: { gameId: number }){
 
     return (
         <section className={styles.reviewsSection}>
-          <GameReview gameId={gameId} userId={userId}></GameReview>
+          <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
           <div className={styles.reviewsSkeleton}>
             {isLoading ? (
               <>

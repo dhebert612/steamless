@@ -117,7 +117,7 @@ describe("GameDescription", () => {
     const game = { ...defaultGame, reviewEnjoyment: undefined };
     await renderAndWait(<GameDescription game={game} />);
     expect(screen.getByText("—")).toBeInTheDocument();
-    expect(screen.getByText("Review enjoyment")).toBeInTheDocument();
+    expect(screen.getByText("Review")).toBeInTheDocument();
   });
 
   it("formats review count as millions when >= 1M", async () => {

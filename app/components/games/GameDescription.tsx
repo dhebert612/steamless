@@ -6,6 +6,7 @@ import type { GameDetails, SimilarGame, GameBundle, PlayerProgress } from "@/lib
 import { GameComments } from "./GameComments";
 import { ReviewProvider, useReviewContext } from "./ReviewContext";
 import styles from "./GameDescription.module.css";
+import { GameReview } from "./GameReview";
 
 const DESC_PREVIEW_WORDS = 50;
 
@@ -145,6 +146,18 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
   const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
   const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
   const { stats } = useReviewContext();
+  const [userId, setUserId] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+        // Fetch current user session
+        fetch('/api/auth/me')
+            .then(res => res.json())
+            .then(data => {
+                setUserId(data.user?.userId ?? null);
+            })
+            .finally(() => setIsLoading(false));
+    }, []);
 
   useEffect(() => {
     if (!achievementsModalOpen) return;
@@ -193,6 +206,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
             <span className={styles.price}>
               {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
             </span>
+            <GameReview gameId={game.id} userId={userId}></GameReview>
           </div>
           <dl className={styles.details}>
             {game.developers.length > 0 && (
@@ -229,7 +243,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                 ) : (
                   <>
                     <span className={styles.metricNumber}>—</span>
-                    <span className={styles.metricLabel}>Review enjoyment</span>
+                    <span className={styles.metricLabel}>Review</span>
                   </>
                 )}
               </div>
