@@ -12,9 +12,12 @@ variables:
   NPM_CONFIG_AUDIT: "false"
 
 cache:
-  key: ${CI_COMMIT_REF_SLUG}
+  key:
+    files:
+      - package-lock.json
   paths:
     - .npm/
+    - .next/cache/
   policy: pull-push
 
 workflow:
