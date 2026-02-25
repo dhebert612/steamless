@@ -75,12 +75,15 @@ test:
     - npm ci
     - npx prisma generate
   script:
-    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit 
+    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory=/coverage 
   artifacts:
     when: always
     reports:
       junit:
         - junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/clover.xml
 
 build:
   stage: build
