@@ -24,11 +24,7 @@ workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "staging"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-default:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH  
 
 build:
   stage: build
@@ -39,6 +35,8 @@ build:
     DATABASE: "build-placeholder"
     USER: "build-placeholder"
     PASSWORD: "build-placeholder"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - npm ci
     - npx prisma generate
@@ -63,6 +61,8 @@ test:
     DATABASE: "test-placeholder"
     USER: "test-placeholder"
     PASSWORD: "test-placeholder"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - npm ci
     - npx prisma generate
@@ -71,6 +71,8 @@ test:
 release:
   stage: release
   image: node:22
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   dependencies:
     - build
   script:
