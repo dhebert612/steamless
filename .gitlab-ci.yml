@@ -42,11 +42,9 @@ lint:
         - eslint.config.mjs
         - prisma.config.ts
         - .gitlab-ci.yml
-  cache: {}
   script:
     - npm ci
     - npx prisma generate
-    - npm ls eslint
     - npm run lint
 
 test:
