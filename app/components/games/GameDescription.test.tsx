@@ -177,7 +177,9 @@ describe("GameDescription", () => {
   it("renders game image when provided", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
     const img = screen.getByRole("img", { name: "Armored Brigade II" });
-    expect(img).toHaveAttribute("src", "https://example.com/header.jpg");
+    // Next.js Image uses optimized src; original URL is encoded in the query
+    expect(img.getAttribute("src")).toContain("example.com");
+    expect(img.getAttribute("src")).toContain("header.jpg");
   });
 
   it("shows placeholder when image is missing", async () => {

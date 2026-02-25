@@ -7,16 +7,14 @@ interface GameCardProps {
   id: number;
   name: string;
   price: number;
+  priceFormatted?: string;
   badge?: string;
   badgeType?: 'default' | 'positive' | 'new' | 'budget';
   stat?: string;
 }
 
-export default function GameCard({ id, name, price, badge, badgeType = 'default', stat }: GameCardProps) {
-  const formatPrice = (price: number) => {
-    if (price === 0) return 'Free';
-    return `$${price.toFixed(2)}`;
-  };
+export default function GameCard({ id, name, price, priceFormatted, badge, badgeType = 'default', stat }: GameCardProps) {
+  const displayPrice = priceFormatted ?? (price === 0 ? 'Free' : `$${price.toFixed(2)}`);
 
   return (
     <Link href={`/games/${id}`} className={styles.card}>
@@ -38,7 +36,7 @@ export default function GameCard({ id, name, price, badge, badgeType = 'default'
       <div className={styles.info}>
         <h3 className={styles.name}>{name}</h3>
         <div className={styles.meta}>
-          <span className={styles.price}>{formatPrice(price)}</span>
+          <span className={styles.price}>{displayPrice}</span>
           {stat && <span className={styles.stat}>{stat}</span>}
         </div>
       </div>

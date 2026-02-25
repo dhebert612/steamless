@@ -2,23 +2,45 @@
   width: 100%;
   max-width: 250px;
   padding: 1.5rem;
-  background-color: #1a1a1a;
-  border: 1px solid #333;
+  background-color: var(--background);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   height: fit-content;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .filterContainer {
+    background-color: #1a1a1a;
+    border-color: #333;
+  }
+}
+
+html[data-theme="light"] .filterContainer {
+  background-color: var(--background);
+  border-color: var(--border-color);
 }
 
 .filterTitle {
   font-size: 1.25rem;
   font-weight: 600;
   margin-bottom: 1.5rem;
-  color: #fff;
+  color: var(--text-color);
 }
 
 .filterSection {
   margin-bottom: 1.5rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid var(--border-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .filterSection {
+    border-bottom-color: #333;
+  }
+}
+
+html[data-theme="light"] .filterSection {
+  border-bottom-color: var(--border-color);
 }
 
 .filterSection:last-of-type {
@@ -29,7 +51,7 @@
   font-size: 0.95rem;
   font-weight: 500;
   margin-bottom: 0.75rem;
-  color: #ddd;
+  color: var(--text-color);
 }
 
 .filterOptions {
@@ -43,13 +65,13 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: #bbb;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: color 0.2s;
 }
 
 .filterOptions label:hover {
-  color: #fff;
+  color: var(--text-color);
 }
 
 .filterOptions input[type="checkbox"] {
@@ -61,15 +83,37 @@
 .clearButton {
   width: 100%;
   padding: 0.75rem;
-  background-color: #333;
-  color: #fff;
-  border: 1px solid #444;
+  background-color: var(--secondary-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
   border-radius: 4px;
   cursor: pointer;
   font-size: 0.9rem;
   transition: background-color 0.2s;
 }
 
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .clearButton {
+    background-color: #333;
+    border-color: #444;
+  }
+}
+
+html[data-theme="light"] .clearButton {
+  background-color: var(--secondary-color);
+  border-color: var(--border-color);
+}
+
 .clearButton:hover {
-  background-color: #444;
+  background-color: var(--tertiary-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .clearButton:hover {
+    background-color: #444;
+  }
+}
+
+html[data-theme="light"] .clearButton:hover {
+  background-color: var(--tertiary-color);
 }

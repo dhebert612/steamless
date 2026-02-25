@@ -1,7 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { deleteComment, getCommentById } from '@crud';
 import { getSession } from '@/lib/session';
-import { error } from 'console';
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const commentId = Number((await params).id);
@@ -15,7 +14,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
         if (currentUser.userId !== comment?.UserId) {
             throw new Error;
         }
-    } catch (e) {
+    } catch {
         return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
     }
 

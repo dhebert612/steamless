@@ -10,6 +10,7 @@ interface Game {
   id: number;
   name: string;
   price: number;
+  priceFormatted?: string;
   releaseDate: string;
   developers: string;
   publisher: string;
@@ -23,6 +24,7 @@ export default function Browse() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [currency, setCurrency] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterOptions>({
     genres: [],
     priceRange: { min: 0, max: 1000 },
@@ -30,7 +32,22 @@ export default function Browse() {
   });
   const pageSize = 12;
 
+  // Read currency cookie on mount
   useEffect(() => {
+    const match = document.cookie.match(/(?:^|;\s*)currency=([^;]+)/);
+    setCurrency(match ? decodeURIComponent(match[1]) : 'us');
+  }, []);
+
+  // Re-fetch when currency changes via the selector
+  useEffect(() => {
+    const handler = (e: Event) => setCurrency((e as CustomEvent<string>).detail);
+    window.addEventListener('steamless:currency', handler);
+    return () => window.removeEventListener('steamless:currency', handler);
+  }, []);
+
+  useEffect(() => {
+    if (currency === null) return;
+
     async function fetchGames() {
       setLoading(true);
       setError(null);
@@ -59,7 +76,7 @@ export default function Browse() {
     }
 
     fetchGames();
-  }, [filters.genres, filters.priceRange?.max, filters.priceRange?.min, filters.tags, page, searchQuery, sortBy]);
+  }, [currency, filters.genres, filters.priceRange?.max, filters.priceRange?.min, filters.tags, page, searchQuery, sortBy]);
 
   const onFilterChange = (newFilters: FilterOptions) => {
     setFilters(newFilters);
@@ -98,6 +115,7 @@ export default function Browse() {
                 id={game.id}
                 name={game.name}
                 price={Number(game.price)}
+                priceFormatted={game.priceFormatted}
                 searchQuery={searchQuery}
               />
             ))}

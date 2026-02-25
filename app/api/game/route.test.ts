@@ -5,7 +5,17 @@ jest.mock("@/lib/crud", () => ({
   getGames: jest.fn(),
 }));
 
+jest.mock("@/lib/steam-api", () => ({
+  getSteamPrice: jest.fn().mockResolvedValue(null),
+}));
+
 import { getGames } from "@/lib/crud";
+
+function createMockRequest(url: string): NextRequest {
+  const request = new Request(url) as NextRequest & { cookies: { get: jest.Mock } };
+  request.cookies = { get: jest.fn().mockReturnValue(undefined) };
+  return request;
+}
 
 describe("GET /api/game", () => {
   beforeEach(() => {
@@ -24,7 +34,7 @@ describe("GET /api/game", () => {
     ];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12"
     ) as NextRequest;
 
@@ -36,7 +46,7 @@ describe("GET /api/game", () => {
   });
 
   it("returns 400 when page parameter is missing", async () => {
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?pageSize=12"
     ) as NextRequest;
 
@@ -47,7 +57,7 @@ describe("GET /api/game", () => {
   });
 
   it("returns 400 when pageSize parameter is missing", async () => {
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1"
     ) as NextRequest;
 
@@ -63,7 +73,7 @@ describe("GET /api/game", () => {
     ];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&searchQuery=Witcher"
     ) as NextRequest;
 
@@ -78,7 +88,7 @@ describe("GET /api/game", () => {
     const mockGames: unknown[] = [];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&sortBy=price_asc"
     ) as NextRequest;
 
@@ -91,7 +101,7 @@ describe("GET /api/game", () => {
     const mockGames: unknown[] = [];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&genres=%5B%22action%22%2C%22rpg%22%5D"
     ) as NextRequest;
 
@@ -107,7 +117,7 @@ describe("GET /api/game", () => {
   });
 
   it("returns 400 when genres JSON is invalid", async () => {
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&genres=invalid-json"
     ) as NextRequest;
 
@@ -121,7 +131,7 @@ describe("GET /api/game", () => {
     const mockGames: unknown[] = [];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&tags=%5B%22singleplayer%22%2C%22multiplayer%22%5D"
     ) as NextRequest;
 
@@ -137,7 +147,7 @@ describe("GET /api/game", () => {
   });
 
   it("returns 400 when tags JSON is invalid", async () => {
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&tags=invalid-json"
     ) as NextRequest;
 
@@ -151,7 +161,7 @@ describe("GET /api/game", () => {
     const mockGames: unknown[] = [];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&priceMin=10&priceMax=30"
     ) as NextRequest;
 
@@ -170,7 +180,7 @@ describe("GET /api/game", () => {
     const mockGames: unknown[] = [];
     (getGames as jest.Mock).mockResolvedValue(mockGames);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=2&pageSize=20&searchQuery=action&sortBy=price_desc&genres=%5B%22action%22%5D&tags=%5B%22multiplayer%22%5D&priceMin=5&priceMax=50"
     ) as NextRequest;
 
@@ -192,7 +202,7 @@ describe("GET /api/game", () => {
   it("returns empty array when no games match filters", async () => {
     (getGames as jest.Mock).mockResolvedValue([]);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12&searchQuery=NonexistentGame"
     ) as NextRequest;
 
@@ -206,7 +216,7 @@ describe("GET /api/game", () => {
     const error = new Error("Database connection failed");
     (getGames as jest.Mock).mockRejectedValue(error);
 
-    const request = new Request(
+    const request = createMockRequest(
       "http://localhost:3000/api/game?page=1&pageSize=12"
     ) as NextRequest;
 

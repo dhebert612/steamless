@@ -111,3 +111,7 @@ How would I make it so that for reviews you can only create a review once and yo
 can you help me create the fetch for good and bad reviews(David)
 
 - Generate a few tests like the other ones for the new route. (Marco)
+
+- README update: Added project description, development commands, Local DB setup (SQL Server, Prisma, DATABASE_URL, SHADOW_DATABASE_URL), Local Blob setup (Azurite, seed:blob), required env vars (STEAM_API_KEY, SESSION_SECRET), Cloud DB and Cloud Blob configuration for production. (Andrew)
+
+- Rebase conflict resolution: Resolved merge conflict in `GameDescription.tsx` when rebasing Bug_fixing onto staging. Merged both branches: from Bug_fixing—userId, isLoading state, and useEffect fetching `/api/auth/me` for GameReview; from 28adb4c—viewAllBtnRef, modalRef, hasOpenedModal refs and modal focus/keyboard-trap useEffect (Escape to close, Tab trapping). Both useEffects retained. (Andrew)

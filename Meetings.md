@@ -88,3 +88,19 @@ Finish browse page
 
 ### Issues
 No major issues other then rebasing
+
+## 2026-02-25
+
+### What we did
+Fill out Issue board for Sprint 2
+Set up local DB, but not blob storage
+
+## Issues
+Ran into issue with localDB setup, but is now fixed
+
+## What we're working on
+Optimize pipeline
+Caching DB queries with Redis
+Finish online status/last logged in
+Start charts
+Start Average Hours played for game

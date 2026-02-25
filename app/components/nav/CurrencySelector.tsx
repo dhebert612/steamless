@@ -37,6 +37,7 @@ export function CurrencySelector({
     const next = e.target.value;
     if (isValidCurrency(next)) {
       setCurrencyCookie(next);
+      window.dispatchEvent(new CustomEvent('steamless:currency', { detail: next }));
       router.refresh();
     }
   };

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { GameDetails, SimilarGame, GameBundle, PlayerProgress } from "@/lib/game-types";
 import { GameComments } from "./GameComments";
 import { ReviewProvider, useReviewContext } from "./ReviewContext";
@@ -67,10 +68,12 @@ function HeroImage({
     return <span className={styles.placeholderText}>{fallback}</span>;
   }
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
       className={className ?? styles.gameImage}
+      width={460}
+      height={215}
       onError={() => setError(true)}
     />
   );
@@ -87,9 +90,11 @@ function BundleGameThumb({ appId, appName }: { appId: number; appName: string })
           {displayName}
         </span>
       ) : (
-        <img
+        <Image
           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`}
           alt={displayName}
+          width={460}
+          height={215}
           onError={() => setError(true)}
         />
       )}
@@ -108,7 +113,7 @@ function SimilarGameCard({ id, name, image }: { id: number; name: string; image:
             {name}
           </span>
         ) : (
-          <img src={image} alt="" onError={() => setError(true)} />
+          <Image src={image} alt="" width={460} height={215} onError={() => setError(true)} />
         )}
       </div>
       <span className={styles.similarName}>{name}</span>
@@ -147,23 +152,50 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
   const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
   const { stats } = useReviewContext();
   const [userId, setUserId] = useState<number | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const viewAllBtnRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const hasOpenedModal = useRef(false);
 
   useEffect(() => {
-        // Fetch current user session
-        fetch('/api/auth/me')
-            .then(res => res.json())
-            .then(data => {
-                setUserId(data.user?.userId ?? null);
-            })
-            .finally(() => setIsLoading(false));
-    }, []);
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        setUserId(data.user?.userId ?? null);
+      });
+  }, []);
 
   useEffect(() => {
-    if (!achievementsModalOpen) return;
+    if (!achievementsModalOpen) {
+      if (hasOpenedModal.current) viewAllBtnRef.current?.focus();
+      return;
+    }
+
+    hasOpenedModal.current = true;
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const focusableEls = Array.from(
+      modal.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+    );
+    const first = focusableEls[0];
+    const last = focusableEls[focusableEls.length - 1];
+    first?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAchievementsModalOpen(false);
+      if (e.key === "Escape") {
+        setAchievementsModalOpen(false);
+        return;
+      }
+      if (e.key === "Tab" && focusableEls.length > 0) {
+        if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [achievementsModalOpen]);
@@ -204,7 +236,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
               <span className={styles.originalPrice}>{game.initialFormatted}</span>
             )}
             <span className={styles.price}>
-              {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
+              {game.priceFormatted ?? (game.price != null ? `$${game.price.toFixed(2)}` : 'Free')}
             </span>
             <GameReview gameId={game.id} userId={userId}></GameReview>
           </div>
@@ -321,7 +353,9 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                 <div
                   className={styles.progressBarFill}
                   style={{
-                    width: `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`,
+                    width: playerProgress.totalAchievements > 0
+                      ? `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`
+                      : "0%",
                   }}
                 />
               </div>
@@ -340,9 +374,11 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                   >
                     <div className={styles.achievementIcon}>
                       {iconUrl ? (
-                        <img
+                        <Image
                           src={iconUrl}
                           alt=""
+                          width={64}
+                          height={64}
                           className={ach.achieved ? undefined : styles.achievementIconGray}
                         />
                       ) : (
@@ -367,6 +403,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
               })}
             </div>
             <button
+              ref={viewAllBtnRef}
               type="button"
               className={styles.viewAllAchievementsBtn}
               onClick={() => setAchievementsModalOpen(true)}
@@ -386,13 +423,14 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
             aria-labelledby="achievements-modal-title"
           >
             <div
+              ref={modalRef}
               className={styles.achievementsModal}
               onClick={(e) => e.stopPropagation()}
             >
               <div className={styles.achievementsModalHeader}>
                 <div className={styles.achievementsModalTitleRow}>
                   {game.image && (
-                    <img src={game.image} alt="" className={styles.achievementsModalGameImg} />
+                    <Image src={game.image} alt="" width={460} height={215} className={styles.achievementsModalGameImg} />
                   )}
                   <h2 id="achievements-modal-title" className={styles.achievementsModalTitle}>
                     {game.name}
@@ -412,13 +450,17 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                   {playerProgress.unlockedCount} of {playerProgress.totalAchievements} achievements earned
                 </span>
                 <span className={styles.achievementsModalProgressPct}>
-                  ({Math.round((playerProgress.unlockedCount / playerProgress.totalAchievements) * 100)}%)
+                  ({playerProgress.totalAchievements > 0
+                    ? Math.round((playerProgress.unlockedCount / playerProgress.totalAchievements) * 100)
+                    : 0}%)
                 </span>
                 <div className={styles.progressBar}>
                   <div
                     className={styles.progressBarFill}
                     style={{
-                      width: `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`,
+                      width: playerProgress.totalAchievements > 0
+                        ? `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`
+                        : "0%",
                     }}
                   />
                 </div>
@@ -437,9 +479,11 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                     >
                       <div className={styles.achievementIcon}>
                         {iconUrl ? (
-                          <img
+                          <Image
                             src={iconUrl}
                             alt=""
+                            width={64}
+                            height={64}
                             className={ach.achieved ? undefined : styles.achievementIconGray}
                           />
                         ) : (

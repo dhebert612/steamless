@@ -1,8 +1,13 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { getGames } from '@/lib/crud';
+import { getSteamPrice } from '@/lib/steam-api';
+import { isValidCurrency, DEFAULT_CURRENCY } from '@/lib/currency';
 import { FilterOptions } from '@/app/components/browse/Filter';
 
 export async function GET(request: NextRequest) {
+    const rawCc = request.cookies.get("currency")?.value ?? DEFAULT_CURRENCY;
+    const cc = isValidCurrency(rawCc) ? rawCc : DEFAULT_CURRENCY;
+
     try {
         const url = new URL(request.url);
         const searchParams = url.searchParams;
@@ -26,7 +31,7 @@ export async function GET(request: NextRequest) {
         if (genresParam) {
             try {
                 filters.genres = JSON.parse(genresParam);
-            } catch (e) {
+            } catch {
                 return NextResponse.json({ error: 'Invalid genres parameter' }, { status: 400 });
             }
         }
@@ -35,7 +40,7 @@ export async function GET(request: NextRequest) {
         if (tagsParam) {
             try {
                 filters.tags = JSON.parse(tagsParam);
-            } catch (e) {
+            } catch {
                 return NextResponse.json({ error: 'Invalid tags parameter' }, { status: 400 });
             }
         }
@@ -51,7 +56,19 @@ export async function GET(request: NextRequest) {
         }
         
         const games = await getGames(page, pageSize, searchQuery, filters, sortBy);
-        return NextResponse.json({ games: games });
+
+        const enrichedGames = await Promise.all(
+            games.map(async (game) => {
+                const steamPrice = await getSteamPrice(game.id, cc);
+                return {
+                    ...game,
+                    price: steamPrice?.price ?? Number(game.price),
+                    priceFormatted: steamPrice?.priceFormatted,
+                };
+            })
+        );
+
+        return NextResponse.json({ games: enrichedGames });
     } catch (error) {
         console.error('Error fetching games:', error);
         return NextResponse.json(

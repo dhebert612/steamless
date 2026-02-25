@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "steamcdn-a.akamaihd.net", pathname: "/**" },
       { protocol: "https", hostname: "steamlessblob.blob.core.windows.net", pathname: "/**" },
       { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com", pathname: "/**" },
-      { protocol: "http", hostname: "127.0.0.1", pathname: "/**" }
+      { protocol: "http", hostname: "127.0.0.1", pathname: "/**" },
+      { protocol: "https", hostname: "example.com", pathname: "/**" }
     ],
   },
 };

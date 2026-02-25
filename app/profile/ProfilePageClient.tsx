@@ -402,10 +402,12 @@ export default function ProfilePageClient({
                   {comments.slice(0, 5).map((c) => (
                     <div key={`c-${c.id}`} className={styles.activityItem}>
                       <Link href={`/games/${c.GameId}`} className={styles.activityGameLink}>
-                        <img
+                        <Image
                           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${c.GameId}/header.jpg`}
                           alt={c.Game.name}
                           className={styles.activityGameImage}
+                          width={460}
+                          height={215}
                         />
                         <div className={styles.activityGameInfo}>
                           <span className={styles.activityGameName}>{c.Game.name}</span>
@@ -418,10 +420,12 @@ export default function ProfilePageClient({
                   {reviews.slice(0, 5).map((r) => (
                     <div key={`r-${r.id}`} className={styles.activityItem}>
                       <Link href={`/games/${r.GameId}`} className={styles.activityGameLink}>
-                        <img
+                        <Image
                           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${r.GameId}/header.jpg`}
                           alt={r.Game.name}
                           className={styles.activityGameImage}
+                          width={460}
+                          height={215}
                         />
                         <div className={styles.activityGameInfo}>
                           <span className={styles.activityGameName}>{r.Game.name}</span>
@@ -449,10 +453,12 @@ export default function ProfilePageClient({
                         href={`/games/${g.appid}`}
                         className={styles.gameCard}
                       >
-                        <img
+                        <Image
                           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
                           alt={g.name}
                           className={styles.gameImage}
+                          width={460}
+                          height={215}
                         />
                         <div className={styles.gameInfo}>
                           <span className={styles.gameName}>{g.name}</span>
@@ -485,10 +491,12 @@ export default function ProfilePageClient({
                       href={`/games/${g.appid}`}
                       className={styles.gameCard}
                     >
-                      <img
+                      <Image
                         src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
                         alt={g.name}
                         className={styles.gameImage}
+                        width={460}
+                        height={215}
                       />
                       <div className={styles.gameInfo}>
                         <span className={styles.gameName}>{g.name}</span>
@@ -544,10 +552,12 @@ export default function ProfilePageClient({
                         className={`${styles.achievementItem} ${ach.achieved ? styles.achieved : styles.locked}`}
                       >
                         {ach.icon && (
-                          <img
+                          <Image
                             src={ach.achieved ? ach.icon : (ach.icongray ?? ach.icon)}
                             alt=""
                             className={styles.achievementIcon}
+                            width={64}
+                            height={64}
                           />
                         )}
                         <div className={styles.achievementInfo}>
@@ -633,10 +643,12 @@ export default function ProfilePageClient({
                       {comments.map((c) => (
                         <div key={c.id} className={styles.activityItem}>
                           <Link href={`/games/${c.GameId}`} className={styles.activityGameLink}>
-                            <img
+                            <Image
                               src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${c.GameId}/header.jpg`}
                               alt={c.Game.name}
                               className={styles.activityGameImage}
+                              width={460}
+                              height={215}
                             />
                             <span className={styles.activityGameName}>{c.Game.name}</span>
                           </Link>
@@ -653,10 +665,12 @@ export default function ProfilePageClient({
                       {reviews.map((r) => (
                         <div key={r.id} className={styles.activityItem}>
                           <Link href={`/games/${r.GameId}`} className={styles.activityGameLink}>
-                            <img
+                            <Image
                               src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${r.GameId}/header.jpg`}
                               alt={r.Game.name}
                               className={styles.activityGameImage}
+                              width={460}
+                              height={215}
                             />
                             <div className={styles.activityGameInfo}>
                               <span className={styles.activityGameName}>{r.Game.name}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import styles from './GameReview.module.css';
 import thumbUp from '../../icons/thumbsup.png';
 import thumbDown from '../../icons/thumbsdown.png';
@@ -8,7 +9,7 @@ import { useReviewContext } from './ReviewContext';
 
 export function GameReview({ gameId, userId }: { gameId: number, userId: number | null}) {
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [message, setMessage] = useState<string>('');
+    const [, setMessage] = useState<string>('');
     const [currentReview, setCurrentReview] = useState<boolean | null>(null);
     const [currentReviewId, setCurrentReviewId] = useState<number | null>(null);
     const { updateStats } = useReviewContext();
@@ -136,7 +137,7 @@ export function GameReview({ gameId, userId }: { gameId: number, userId: number 
                     className={`${styles.reviewButton} ${currentReview === true ? styles.reviewButtonSelected : ''}`}
                     aria-label="Give a positive review"
                 >
-                    <img src={thumbUp.src} alt="Thumbs up" className={styles.reviewIcon} />
+                    <Image src={thumbUp} alt="Thumbs up" className={styles.reviewIcon} />
                 </button>
                 <button
                     onClick={badReview}
@@ -144,7 +145,7 @@ export function GameReview({ gameId, userId }: { gameId: number, userId: number 
                     className={`${styles.reviewButton} ${currentReview === false ? styles.reviewButtonSelected : ''}`}
                     aria-label="Give a negative review"
                 >
-                    <img src={thumbDown.src} alt="Thumbs down" className={styles.reviewIcon} />
+                    <Image src={thumbDown} alt="Thumbs down" className={styles.reviewIcon} />
                 </button>
             </div>
         </div>
