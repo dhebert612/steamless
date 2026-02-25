@@ -75,7 +75,7 @@ test:
     - npm ci
     - npx prisma generate
   script:
-    - npm run test:unit    
+    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit 
   artifacts:
     when: always
     reports:
