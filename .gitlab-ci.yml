@@ -71,10 +71,16 @@ test:
         - eslint.config.mjs
         - prisma.config.ts
         - .gitlab-ci.yml
-  script:
+  before_script:
     - npm ci
     - npx prisma generate
-    - npm run test:unit
+  script:
+    - npm run test:unit    
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - junit.xml
 
 build:
   stage: build
