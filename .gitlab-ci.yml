@@ -75,7 +75,7 @@ test:
     - npm ci
     - npx prisma generate
   script:
-    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory=/coverage 
+    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory=./coverage 
   coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/    
   artifacts:
     when: always
