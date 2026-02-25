@@ -46,6 +46,7 @@ lint:
   script:
     - npm ci
     - npx prisma generate
+    - npm ls eslint
     - npm run lint
 
 test:
