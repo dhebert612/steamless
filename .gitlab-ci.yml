@@ -1,6 +1,6 @@
 stages:
-  - build
   - test
+  - build
   - release
   - deploy
 
@@ -26,31 +26,26 @@ workflow:
     - if: $CI_COMMIT_BRANCH == "staging"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH  
 
-build:
-  stage: build
+lint:
+  stage: test
   image: node:22
-  variables:
-    NODE_ENV: development
-    SERVER: "build-placeholder"
-    DATABASE: "build-placeholder"
-    USER: "build-placeholder"
-    PASSWORD: "build-placeholder"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   script:
     - npm ci
     - npx prisma generate
     - npm run lint
-    - export NODE_ENV=production
-    - npm run build
-  artifacts:
-    paths:
-      - .next
-      - public
-      - package.json
-      - package-lock.json
-      - next.config.*
-      - prisma/
 
 test:
   stage: test
@@ -63,10 +58,57 @@ test:
     PASSWORD: "test-placeholder"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   script:
     - npm ci
     - npx prisma generate
     - npm run test:unit
+
+build:
+  stage: build
+  image: node:22
+  variables:
+    NODE_ENV: development
+    SERVER: "build-placeholder"
+    DATABASE: "build-placeholder"
+    USER: "build-placeholder"
+    PASSWORD: "build-placeholder"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
+  script:
+    - npm ci
+    - npx prisma generate
+    - export NODE_ENV=production
+    - npm run build
+  artifacts:
+    paths:
+      - .next
+      - public
+      - package.json
+      - package-lock.json
+      - next.config.*
+      - prisma/
 
 release:
   stage: release

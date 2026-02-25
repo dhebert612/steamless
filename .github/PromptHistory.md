@@ -125,3 +125,5 @@ can you help me create the fetch for good and bad reviews(David)
 - Jest next/image mock: Mocked `next/image` in `jest.setup.ts` so unit tests don't depend on `next.config` `images.remotePatterns`; the mock renders a plain `<img>` with src/alt. Fixes CI failures when tests use external image URLs (e.g. example.com, pravatar.cc). (Andrew)
 
 - Image domains: Added `i.pravatar.cc` to `next.config.ts` `remotePatterns` for comment user avatars in GameComments. (Andrew)
+
+- can you add that the test, lint, and build jobs only run if the files in app/, lib/, the config files or this .gitlab-ci.yml file. Also seperated build and lint into two different jobs. Make lint part of the test stage. (Marco)
