@@ -75,7 +75,7 @@ test:
     - npm ci
     - npx prisma generate
   script:
-    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory=./coverage 
+    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory=./coverage --coverageReporters=cobertura --coverageReporters=text
   coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/    
   artifacts:
     when: always
@@ -84,7 +84,7 @@ test:
         - junit.xml
       coverage_report:
         coverage_format: cobertura
-        path: coverage/clover.xml
+        path: coverage/cobertura-coverage.xml
 
 build:
   stage: build
