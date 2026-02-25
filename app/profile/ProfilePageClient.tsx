@@ -26,6 +26,16 @@ interface Friend {
   personaname?: string;
   avatarfull?: string;
   friend_since: number;
+  /**
+   * Steam persona state: 0=Offline, 1+=Online (various states like Busy, Away, etc.)
+   * Used to show green online indicator when >= 1
+   */
+  personastate?: number;
+  /**
+   * Unix timestamp of when the friend last logged off.
+   * Used to display "Last seen X ago" for offline friends.
+   */
+  lastlogoff?: number;
 }
 
 interface Achievement {
@@ -75,6 +85,32 @@ function formatPlaytime(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 1000) return `${hours.toLocaleString()}h`;
   return `${(hours / 1000).toFixed(1)}k hrs`;
+}
+
+/**
+ * Formats a Unix timestamp into a human-readable "last seen" string.
+ * Shows relative time for recent activity (e.g., "5 minutes ago", "2 hours ago")
+ * and falls back to date for older timestamps (e.g., "Jan 15").
+ */
+function formatLastSeen(timestamp: number): string {
+  const now = Date.now();
+  const lastSeenMs = timestamp * 1000; // Convert Unix seconds to milliseconds
+  const diffMs = now - lastSeenMs;
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  // Show relative time for recent activity (more intuitive for users)
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+
+  // For older timestamps, show the actual date (more useful than "X weeks ago")
+  return new Date(lastSeenMs).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
 }
 
 export default function ProfilePageClient({
@@ -593,37 +629,62 @@ export default function ProfilePageClient({
               <p className={styles.emptyState}>No friends found. Profile may be private.</p>
             ) : friends ? (
               <div className={styles.friendsGrid}>
-                {friends.map((f) => (
-                  <a
-                    key={f.steamid}
-                    href={`https://steamcommunity.com/profiles/${f.steamid}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.friendCard}
-                  >
-                    {f.avatarfull ? (
-                      <Image
-                        src={f.avatarfull}
-                        alt=""
-                        width={48}
-                        height={48}
-                        className={styles.friendAvatar}
-                        unoptimized
-                      />
-                    ) : (
-                      <div className={styles.friendAvatarPlaceholder}>?</div>
-                    )}
-                    <div className={styles.friendInfo}>
-                      <span className={styles.friendName}>
-                        {f.personaname ?? f.steamid}
-                      </span>
-                      <span className={styles.friendSince}>
-                        Friends since{" "}
-                        {new Date(f.friend_since * 1000).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </a>
-                ))}
+                {friends.map((f) => {
+                  // personastate >= 1 means online (1=Online, 2=Busy, 3=Away, etc.)
+                  const isOnline = typeof f.personastate === "number" && f.personastate >= 1;
+
+                  return (
+                    <a
+                      key={f.steamid}
+                      href={`https://steamcommunity.com/profiles/${f.steamid}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.friendCard}
+                    >
+                      {/* Avatar container with online status indicator */}
+                      <div className={styles.friendAvatarContainer}>
+                        {f.avatarfull ? (
+                          <Image
+                            src={f.avatarfull}
+                            alt=""
+                            width={48}
+                            height={48}
+                            className={styles.friendAvatar}
+                            unoptimized
+                          />
+                        ) : (
+                          <div className={styles.friendAvatarPlaceholder}>?</div>
+                        )}
+                        {/* Green circle indicator when friend is online */}
+                        {isOnline && (
+                          <span
+                            className={styles.onlineIndicator}
+                            aria-label="Online"
+                            title="Online"
+                          />
+                        )}
+                      </div>
+                      <div className={styles.friendInfo}>
+                        <span className={styles.friendName}>
+                          {f.personaname ?? f.steamid}
+                        </span>
+                        {/* Show online status or last seen time for offline friends */}
+                        {isOnline ? (
+                          <span className={styles.friendOnline}>Online</span>
+                        ) : f.lastlogoff ? (
+                          <span className={styles.friendLastSeen}>
+                            Last seen {formatLastSeen(f.lastlogoff)}
+                          </span>
+                        ) : (
+                          <span className={styles.friendSince}>
+                            Friends since{" "}
+                            {new Date(f.friend_since * 1000).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    </a>
+                  );
+                })}
               </div>
             ) : null}
           </div>

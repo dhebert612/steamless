@@ -561,6 +561,18 @@ export interface SteamFriend {
   friend_since: number; // unix timestamp
   personaname?: string;
   avatarfull?: string;
+  /**
+   * Steam persona state indicating online status:
+   * 0 = Offline, 1 = Online, 2 = Busy, 3 = Away, 4 = Snooze, 5 = Looking to trade, 6 = Looking to play
+   * Any value >= 1 means the user is currently online in some capacity.
+   */
+  personastate?: number;
+  /**
+   * Unix timestamp of when the user last logged off.
+   * Only available if the user's profile visibility allows it.
+   * Used to display "Last seen X ago" for offline friends.
+   */
+  lastlogoff?: number;
 }
 
 /**
@@ -584,7 +596,13 @@ export async function getSteamFriendList(
 
     // Enrich with player summaries (batch up to 100 at a time)
     const steamIds = friends.map((f: Record<string, unknown>) => f.steamid as string);
-    const summaryMap = new Map<string, { personaname: string; avatarfull: string }>();
+    // Store enriched player data including online status and last logoff time
+    const summaryMap = new Map<string, {
+      personaname: string;
+      avatarfull: string;
+      personastate?: number;
+      lastlogoff?: number;
+    }>();
 
     for (let i = 0; i < steamIds.length; i += 100) {
       const batch = steamIds.slice(i, i + 100).join(",");
@@ -600,6 +618,10 @@ export async function getSteamFriendList(
             summaryMap.set(p.steamid, {
               personaname: p.personaname ?? "",
               avatarfull: p.avatarfull ?? "",
+              // personastate: 0=Offline, 1=Online, 2=Busy, 3=Away, 4=Snooze, 5=Looking to trade, 6=Looking to play
+              personastate: typeof p.personastate === "number" ? p.personastate : undefined,
+              // lastlogoff: Unix timestamp of when user went offline (if profile allows visibility)
+              lastlogoff: typeof p.lastlogoff === "number" ? p.lastlogoff : undefined,
             });
           }
         }
@@ -617,6 +639,8 @@ export async function getSteamFriendList(
         friend_since: (f.friend_since as number) ?? 0,
         personaname: summary?.personaname,
         avatarfull: summary?.avatarfull,
+        personastate: summary?.personastate,
+        lastlogoff: summary?.lastlogoff,
       };
     });
   } catch {
