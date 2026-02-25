@@ -961,6 +961,12 @@ export default function ProfilePageClient({
                       <h3 className={styles.statsPanelSectionTitle}>
                         Game Stats
                       </h3>
+                      {/* Note if global stats aren't available */}
+                      {!gameStats.stats.some((s) => typeof s.globalTotal === "number") && (
+                        <p className={styles.statsPanelNote}>
+                          Global stats comparison not available for this game.
+                        </p>
+                      )}
                       <div className={styles.statsComparisonList}>
                         {gameStats.stats
                           .filter((s) => s.userValue !== undefined)
