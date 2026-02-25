@@ -29,6 +29,8 @@ workflow:
 lint:
   stage: test
   image: node:22
+  variables:
+    NODE_ENV: development
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
