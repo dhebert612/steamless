@@ -115,7 +115,7 @@ deploy_staging:
     STEAM_API_KEY=$STEAM_API_KEY
     SESSION_SECRET=$SESSION_SECRET
     APP_URL="$APP_URL"
-  - sleep 30
+  - sleep 50
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 
 deploy_production:
@@ -149,5 +149,5 @@ deploy_production:
     AZURE_SAS="$AZURE_SAS_PRODUCTION"
     STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
     SESSION_SECRET=$SESSION_SECRET_PRODUCTION
-  - sleep 30
+  - sleep 50
   - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
