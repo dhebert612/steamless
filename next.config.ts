@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "steamlessblob.blob.core.windows.net", pathname: "/**" },
       { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com", pathname: "/**" },
       { protocol: "http", hostname: "127.0.0.1", pathname: "/**" },
-      { protocol: "https", hostname: "example.com", pathname: "/**" }
+      { protocol: "https", hostname: "example.com", pathname: "/**" },
+      { protocol: "https", hostname: "i.pravatar.cc", pathname: "/**" }
     ],
   },
 };

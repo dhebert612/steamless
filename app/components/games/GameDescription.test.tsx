@@ -140,6 +140,18 @@ describe("GameDescription", () => {
     expect(screen.getByText("Active players")).toBeInTheDocument();
   });
 
+  it("shows Avg. playtime when averagePlaytimeMinutes is provided", async () => {
+    const game = { ...defaultGame, averagePlaytimeMinutes: 90 };
+    await renderAndWait(<GameDescription game={game} />);
+    expect(screen.getByText("1h 30m")).toBeInTheDocument();
+    expect(screen.getByText("Avg. playtime")).toBeInTheDocument();
+  });
+
+  it("hides Avg. playtime when averagePlaytimeMinutes is not provided", async () => {
+    await renderAndWait(<GameDescription game={defaultGame} />);
+    expect(screen.queryByText("Avg. playtime")).toBeNull();
+  });
+
   it("shows Your playtime when ownPlaytimeMinutes is provided", async () => {
     await renderAndWait(<GameDescription game={defaultGame} ownPlaytimeMinutes={90} />);
     expect(screen.getByText("1h 30m")).toBeInTheDocument();
