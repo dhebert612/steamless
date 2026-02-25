@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./ProfilePage.module.css";
+import type {
+  GameStatsResponse,
+  GameStatsAchievement,
+  GameStatsStat,
+} from "@/app/api/profile/steam/game-stats/route";
 
 interface ProfileUser {
   id: number;
@@ -129,6 +134,12 @@ export default function ProfilePageClient({
   const [bioText, setBioText] = useState(user.bio ?? "");
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Game stats slide-out panel state
+  const [selectedGame, setSelectedGame] = useState<{ appid: number; name: string } | null>(null);
+  const [gameStats, setGameStats] = useState<GameStatsResponse | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // Fetch profile data (comments/reviews)
   useEffect(() => {
@@ -272,6 +283,59 @@ export default function ProfilePageClient({
       // Save failed silently
     }
   };
+
+  // Open game stats panel
+  const handleGameClick = useCallback(
+    async (game: OwnedGame) => {
+      if (!user.steamId) return;
+
+      setSelectedGame({ appid: game.appid, name: game.name });
+      setGameStats(null);
+      setLoadingStats(true);
+
+      try {
+        const res = await fetch(
+          `/api/profile/steam/game-stats?steamId=${user.steamId}&appId=${game.appid}`
+        );
+        const data = await res.json();
+        setGameStats(data);
+      } catch {
+        setGameStats(null);
+      } finally {
+        setLoadingStats(false);
+      }
+    },
+    [user.steamId]
+  );
+
+  // Close panel
+  const closePanel = useCallback(() => {
+    setSelectedGame(null);
+    setGameStats(null);
+  }, []);
+
+  // Escape key to close panel
+  useEffect(() => {
+    if (!selectedGame) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closePanel();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [selectedGame, closePanel]);
+
+  // Focus trap when panel is open
+  useEffect(() => {
+    if (!selectedGame || !panelRef.current) return;
+
+    // Focus the close button when panel opens
+    const closeBtn = panelRef.current.querySelector("button");
+    closeBtn?.focus();
+  }, [selectedGame]);
 
   const tabs: { key: Tab; label: string }[] = [
     { key: "overview", label: "Overview" },
@@ -522,10 +586,18 @@ export default function ProfilePageClient({
                 {[...games]
                   .sort((a, b) => b.playtime_forever - a.playtime_forever)
                   .map((g) => (
-                    <Link
+                    <div
                       key={g.appid}
-                      href={`/games/${g.appid}`}
                       className={styles.gameCard}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleGameClick(g)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleGameClick(g);
+                        }
+                      }}
                     >
                       <Image
                         src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
@@ -545,7 +617,7 @@ export default function ProfilePageClient({
                           </span>
                         ) : null}
                       </div>
-                    </Link>
+                    </div>
                   ))}
               </div>
             ) : null}
@@ -748,6 +820,201 @@ export default function ProfilePageClient({
           </div>
         )}
       </div>
+
+      {/* Game Stats Slide-out Panel */}
+      {selectedGame && (
+        <>
+          {/* Overlay backdrop */}
+          <div
+            className={styles.statsPanelOverlay}
+            onClick={closePanel}
+            aria-hidden="true"
+          />
+
+          {/* Panel */}
+          <div
+            ref={panelRef}
+            className={styles.statsPanel}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stats-panel-title"
+          >
+            {/* Header */}
+            <div className={styles.statsPanelHeader}>
+              <Image
+                src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${selectedGame.appid}/header.jpg`}
+                alt={selectedGame.name}
+                className={styles.statsPanelGameImage}
+                width={460}
+                height={215}
+              />
+              <div className={styles.statsPanelHeaderContent}>
+                <h2 id="stats-panel-title" className={styles.statsPanelTitle}>
+                  {selectedGame.name}
+                </h2>
+                <button
+                  type="button"
+                  className={styles.statsPanelCloseBtn}
+                  onClick={closePanel}
+                  aria-label="Close panel"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className={styles.statsPanelContent}>
+              {loadingStats ? (
+                <div className={styles.statsPanelLoader}>
+                  <div className={styles.statsPanelSpinner} />
+                  <span>Loading stats...</span>
+                </div>
+              ) : gameStats ? (
+                <>
+                  {/* Achievements Section */}
+                  {gameStats.achievements.length > 0 ? (
+                    <div className={styles.statsPanelSection}>
+                      <h3 className={styles.statsPanelSectionTitle}>
+                        Achievements
+                      </h3>
+
+                      {/* Progress summary */}
+                      <div className={styles.achievementSummary}>
+                        <span className={styles.achievementSummaryText}>
+                          <span className={styles.achievementSummaryCount}>
+                            {gameStats.achievements.filter((a) => a.achieved).length}
+                          </span>
+                          {" / "}
+                          <span className={styles.achievementSummaryCount}>
+                            {gameStats.achievements.length}
+                          </span>
+                          {" unlocked"}
+                        </span>
+                        <div className={styles.achievementSummaryBar}>
+                          <div
+                            className={styles.achievementSummaryFill}
+                            style={{
+                              width: `${
+                                (gameStats.achievements.filter((a) => a.achieved).length /
+                                  gameStats.achievements.length) *
+                                100
+                              }%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Achievement list */}
+                      <div className={styles.achievementComparisonList}>
+                        {gameStats.achievements
+                          .sort((a, b) => {
+                            // Sort by achieved first, then by global percentage (rarer first)
+                            if (a.achieved !== b.achieved) return b.achieved ? 1 : -1;
+                            return (a.globalPercent ?? 100) - (b.globalPercent ?? 100);
+                          })
+                          .slice(0, 20)
+                          .map((ach) => (
+                            <div
+                              key={ach.apiname}
+                              className={`${styles.achievementComparisonRow} ${
+                                ach.achieved ? styles.achieved : styles.locked
+                              }`}
+                            >
+                              {(ach.icon || ach.icongray) && (
+                                <Image
+                                  src={ach.achieved ? (ach.icon ?? "") : (ach.icongray ?? ach.icon ?? "")}
+                                  alt=""
+                                  width={40}
+                                  height={40}
+                                  className={styles.achievementComparisonIcon}
+                                />
+                              )}
+                              <div className={styles.achievementComparisonInfo}>
+                                <span className={styles.achievementComparisonName}>
+                                  {ach.name}
+                                </span>
+                                {ach.description && (
+                                  <span className={styles.achievementComparisonDesc}>
+                                    {ach.description}
+                                  </span>
+                                )}
+                              </div>
+                              {typeof ach.globalPercent === "number" && (
+                                <span className={styles.achievementComparisonGlobal}>
+                                  {ach.globalPercent.toFixed(1)}%
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className={styles.statsPanelEmpty}>
+                      No achievements available for this game.
+                    </p>
+                  )}
+
+                  {/* Stats Section (if available) */}
+                  {gameStats.hasStats && gameStats.stats && gameStats.stats.length > 0 && (
+                    <div className={styles.statsPanelSection}>
+                      <h3 className={styles.statsPanelSectionTitle}>
+                        Game Stats
+                      </h3>
+                      <div className={styles.statsComparisonList}>
+                        {gameStats.stats
+                          .filter((s) => s.userValue !== undefined)
+                          .slice(0, 15)
+                          .map((stat) => (
+                            <div key={stat.name} className={styles.statComparisonRow}>
+                              <span className={styles.statComparisonName}>
+                                {stat.displayName}
+                              </span>
+                              <div className={styles.statComparisonValues}>
+                                <div className={styles.statComparisonValue}>
+                                  <span className={styles.statComparisonValueNumber}>
+                                    {stat.userValue?.toLocaleString() ?? "-"}
+                                  </span>
+                                  <span className={styles.statComparisonValueLabel}>
+                                    You
+                                  </span>
+                                </div>
+                                {typeof stat.globalTotal === "number" && (
+                                  <div className={styles.statComparisonValue}>
+                                    <span className={styles.statComparisonValueNumber}>
+                                      {stat.globalTotal.toLocaleString()}
+                                    </span>
+                                    <span className={styles.statComparisonValueLabel}>
+                                      Global
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className={styles.statsPanelEmpty}>
+                  Could not load game stats. The profile may be private.
+                </p>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className={styles.statsPanelFooter}>
+              <Link
+                href={`/games/${selectedGame.appid}`}
+                className={styles.statsPanelViewBtn}
+              >
+                View Game Details
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
     </main>
   );
 }

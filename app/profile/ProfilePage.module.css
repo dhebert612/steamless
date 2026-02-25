@@ -298,6 +298,7 @@
   color: inherit;
   display: flex;
   flex-direction: column;
+  cursor: pointer;
 }
 
 .gameCard:hover {
