@@ -641,7 +641,7 @@ export default function ProfilePageClient({
                       rel="noopener noreferrer"
                       className={styles.friendCard}
                     >
-                      {/* Avatar container with online status indicator */}
+                      {/* Avatar container with status indicator */}
                       <div className={styles.friendAvatarContainer}>
                         {f.avatarfull ? (
                           <Image
@@ -655,32 +655,30 @@ export default function ProfilePageClient({
                         ) : (
                           <div className={styles.friendAvatarPlaceholder}>?</div>
                         )}
-                        {/* Green circle indicator when friend is online */}
-                        {isOnline && (
-                          <span
-                            className={styles.onlineIndicator}
-                            aria-label="Online"
-                            title="Online"
-                          />
-                        )}
+                        {/* Status indicator always visible: green for online, grey for offline */}
+                        <span
+                          className={`${styles.statusIndicator} ${isOnline ? styles.statusOnline : styles.statusOffline}`}
+                          aria-label={isOnline ? "Online" : "Offline"}
+                          title={isOnline ? "Online" : "Offline"}
+                        />
                       </div>
                       <div className={styles.friendInfo}>
                         <span className={styles.friendName}>
                           {f.personaname ?? f.steamid}
                         </span>
-                        {/* Show online status or last seen time for offline friends */}
+                        {/* Show online/last seen status when available */}
                         {isOnline ? (
                           <span className={styles.friendOnline}>Online</span>
                         ) : f.lastlogoff ? (
                           <span className={styles.friendLastSeen}>
                             Last seen {formatLastSeen(f.lastlogoff)}
                           </span>
-                        ) : (
-                          <span className={styles.friendSince}>
-                            Friends since{" "}
-                            {new Date(f.friend_since * 1000).toLocaleDateString()}
-                          </span>
-                        )}
+                        ) : null}
+                        {/* Always show "Friends since" date */}
+                        <span className={styles.friendSince}>
+                          Friends since{" "}
+                          {new Date(f.friend_since * 1000).toLocaleDateString()}
+                        </span>
                       </div>
                     </a>
                   );
