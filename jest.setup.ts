@@ -7,9 +7,3 @@ jest.mock("next/image", () => ({
   default: (props: { src: string; alt?: string }) =>
     React.createElement("img", { src: props.src, alt: props.alt ?? "" }),
 }));
-
-// Mock redis-cache to avoid connecting to Redis during tests
-jest.mock("@/lib/redis-cache", () => ({
-  getCachedJson: jest.fn(async () => null),
-  setCachedJson: jest.fn(async () => undefined),
-}));
