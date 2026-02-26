@@ -130,6 +130,38 @@ build_mr:
     policy: pull
 
 # PIPELINE 2: Post-Merge Build & Deploy (on merge to staging/main)
+test_coverage:
+  stage: test
+  image: node:22
+  variables:
+    NODE_ENV: development
+    SERVER: "test-placeholder"
+    DATABASE: "test-placeholder"
+    USER: "test-placeholder"
+    PASSWORD: "test-placeholder"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - npm ci
+    - npx prisma generate
+  script:
+    - npm run test:unit -- --ci --coverage --coverageDirectory=./coverage --coverageReporters=cobertura --coverageReporters=text
+  coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull
+
 build:
   stage: build
   image: node:22
