@@ -9,6 +9,8 @@ import type {
   GameStatsAchievement,
   GameStatsStat,
 } from "@/app/api/profile/steam/game-stats/route";
+import type { FriendWithGame } from "@/app/api/profile/steam/friends-with-game/route";
+import type { FriendGameStatsResponse } from "@/app/api/profile/steam/friend-game-stats/route";
 
 interface ProfileUser {
   id: number;
@@ -140,6 +142,16 @@ export default function ProfilePageClient({
   const [gameStats, setGameStats] = useState<GameStatsResponse | null>(null);
   const [loadingStats, setLoadingStats] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // Friends who play this game
+  const [friendsWithGame, setFriendsWithGame] = useState<FriendWithGame[]>([]);
+  const [loadingFriendsWithGame, setLoadingFriendsWithGame] = useState(false);
+
+  // Friend comparison modal state
+  const [compareFriend, setCompareFriend] = useState<FriendWithGame | null>(null);
+  const [friendStats, setFriendStats] = useState<FriendGameStatsResponse | null>(null);
+  const [loadingFriendStats, setLoadingFriendStats] = useState(false);
+  const comparisonModalRef = useRef<HTMLDivElement>(null);
 
   // Fetch profile data (comments/reviews)
   useEffect(() => {
@@ -292,18 +304,28 @@ export default function ProfilePageClient({
       setSelectedGame({ appid: game.appid, name: game.name });
       setGameStats(null);
       setLoadingStats(true);
+      setFriendsWithGame([]);
+      setLoadingFriendsWithGame(true);
 
-      try {
-        const res = await fetch(
-          `/api/profile/steam/game-stats?steamId=${user.steamId}&appId=${game.appid}`
-        );
-        const data = await res.json();
-        setGameStats(data);
-      } catch {
-        setGameStats(null);
-      } finally {
-        setLoadingStats(false);
-      }
+      // Fetch user's stats and friends with game in parallel
+      const statsPromise = fetch(
+        `/api/profile/steam/game-stats?steamId=${user.steamId}&appId=${game.appid}`
+      )
+        .then((res) => res.json())
+        .catch(() => null);
+
+      const friendsPromise = fetch(
+        `/api/profile/steam/friends-with-game?steamId=${user.steamId}&appId=${game.appid}`
+      )
+        .then((res) => res.json())
+        .catch(() => ({ friends: [] }));
+
+      const [statsData, friendsData] = await Promise.all([statsPromise, friendsPromise]);
+
+      setGameStats(statsData);
+      setLoadingStats(false);
+      setFriendsWithGame(friendsData?.friends ?? []);
+      setLoadingFriendsWithGame(false);
     },
     [user.steamId]
   );
@@ -312,21 +334,59 @@ export default function ProfilePageClient({
   const closePanel = useCallback(() => {
     setSelectedGame(null);
     setGameStats(null);
+    setFriendsWithGame([]);
+    setCompareFriend(null);
+    setFriendStats(null);
   }, []);
 
-  // Escape key to close panel
+  // Open comparison modal for a friend
+  const handleFriendCompare = useCallback(
+    async (friend: FriendWithGame) => {
+      if (!selectedGame) return;
+
+      setCompareFriend(friend);
+      setFriendStats(null);
+      setLoadingFriendStats(true);
+
+      try {
+        const res = await fetch(
+          `/api/profile/steam/friend-game-stats?friendSteamId=${friend.steamid}&appId=${selectedGame.appid}`
+        );
+        const data = await res.json();
+        setFriendStats(data);
+      } catch {
+        setFriendStats(null);
+      } finally {
+        setLoadingFriendStats(false);
+      }
+    },
+    [selectedGame]
+  );
+
+  // Close comparison modal
+  const closeComparisonModal = useCallback(() => {
+    setCompareFriend(null);
+    setFriendStats(null);
+  }, []);
+
+  // Escape key to close panel/modal
   useEffect(() => {
-    if (!selectedGame) return;
+    if (!selectedGame && !compareFriend) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        closePanel();
+        // Close comparison modal first if open, otherwise close panel
+        if (compareFriend) {
+          closeComparisonModal();
+        } else {
+          closePanel();
+        }
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [selectedGame, closePanel]);
+  }, [selectedGame, compareFriend, closePanel, closeComparisonModal]);
 
   // Focus trap when panel is open
   useEffect(() => {
@@ -1001,6 +1061,56 @@ export default function ProfilePageClient({
                       </div>
                     </div>
                   )}
+
+                  {/* Friends Who Play Section */}
+                  <div className={styles.statsPanelSection}>
+                    <h3 className={styles.statsPanelSectionTitle}>
+                      Friends Who Play {friendsWithGame.length > 0 && `(${friendsWithGame.length})`}
+                    </h3>
+                    {loadingFriendsWithGame ? (
+                      <div className={styles.friendsWithGameLoading}>
+                        <span>Checking friends...</span>
+                      </div>
+                    ) : friendsWithGame.length === 0 ? (
+                      <p className={styles.statsPanelNote}>
+                        No mutual friends play this game.
+                      </p>
+                    ) : (
+                      <div className={styles.friendsWithGameList}>
+                        {friendsWithGame.slice(0, 10).map((friend) => (
+                          <button
+                            key={friend.steamid}
+                            type="button"
+                            className={styles.friendWithGameCard}
+                            onClick={() => handleFriendCompare(friend)}
+                          >
+                            {friend.avatarfull ? (
+                              <Image
+                                src={friend.avatarfull}
+                                alt=""
+                                width={40}
+                                height={40}
+                                className={styles.friendWithGameAvatar}
+                                unoptimized
+                              />
+                            ) : (
+                              <div className={styles.friendWithGameAvatarPlaceholder}>
+                                {friend.personaname.charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <div className={styles.friendWithGameInfo}>
+                              <span className={styles.friendWithGameName}>
+                                {friend.personaname}
+                              </span>
+                              <span className={styles.friendWithGamePlaytime}>
+                                {formatPlaytime(friend.playtimeMinutes)}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </>
               ) : (
                 <p className={styles.statsPanelEmpty}>
@@ -1017,6 +1127,237 @@ export default function ProfilePageClient({
               >
                 View Game Details
               </Link>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Friend Comparison Modal */}
+      {compareFriend && selectedGame && (
+        <>
+          {/* Modal overlay */}
+          <div
+            className={styles.comparisonModalOverlay}
+            onClick={closeComparisonModal}
+            aria-hidden="true"
+          />
+
+          {/* Modal */}
+          <div
+            ref={comparisonModalRef}
+            className={styles.comparisonModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="comparison-modal-title"
+          >
+            {/* Header */}
+            <div className={styles.comparisonModalHeader}>
+              <h2 id="comparison-modal-title" className={styles.comparisonModalTitle}>
+                Compare: {selectedGame.name}
+              </h2>
+              <button
+                type="button"
+                className={styles.comparisonModalCloseBtn}
+                onClick={closeComparisonModal}
+                aria-label="Close comparison"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* User cards */}
+            <div className={styles.comparisonUserCards}>
+              <div className={styles.comparisonUserCard}>
+                {user.profilePicture ? (
+                  <Image
+                    src={user.profilePicture}
+                    alt=""
+                    width={64}
+                    height={64}
+                    className={styles.comparisonUserAvatar}
+                    unoptimized
+                  />
+                ) : (
+                  <div className={styles.comparisonUserAvatarPlaceholder}>
+                    {user.username.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <span className={styles.comparisonUserName}>{user.username}</span>
+                <span className={styles.comparisonUserLabel}>You</span>
+              </div>
+
+              <div className={styles.comparisonVs}>VS</div>
+
+              <div className={styles.comparisonUserCard}>
+                {compareFriend.avatarfull ? (
+                  <Image
+                    src={compareFriend.avatarfull}
+                    alt=""
+                    width={64}
+                    height={64}
+                    className={styles.comparisonUserAvatar}
+                    unoptimized
+                  />
+                ) : (
+                  <div className={styles.comparisonUserAvatarPlaceholder}>
+                    {compareFriend.personaname.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <span className={styles.comparisonUserName}>{compareFriend.personaname}</span>
+                <span className={styles.comparisonUserLabel}>Friend</span>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className={styles.comparisonModalContent}>
+              {loadingFriendStats ? (
+                <div className={styles.comparisonModalLoader}>
+                  <div className={styles.statsPanelSpinner} />
+                  <span>Loading comparison...</span>
+                </div>
+              ) : friendStats?.error ? (
+                <p className={styles.comparisonModalEmpty}>{friendStats.error}</p>
+              ) : friendStats && gameStats ? (
+                <>
+                  {/* Achievements Comparison */}
+                  {gameStats.achievements.length > 0 && (
+                    <div className={styles.comparisonSection}>
+                      <h3 className={styles.comparisonSectionTitle}>Achievements</h3>
+                      <div className={styles.comparisonSummaryRow}>
+                        <div className={styles.comparisonSummaryItem}>
+                          <span className={styles.comparisonSummaryValue}>
+                            {gameStats.achievements.filter((a) => a.achieved).length}
+                          </span>
+                          <span className={styles.comparisonSummaryLabel}>
+                            / {gameStats.achievements.length}
+                          </span>
+                        </div>
+                        <span className={styles.comparisonSummaryVs}>vs</span>
+                        <div className={styles.comparisonSummaryItem}>
+                          <span className={styles.comparisonSummaryValue}>
+                            {friendStats.achievements.filter((a) => a.achieved).length}
+                          </span>
+                          <span className={styles.comparisonSummaryLabel}>
+                            / {friendStats.achievements.length}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className={styles.comparisonTable}>
+                        <div className={styles.comparisonTableHeader}>
+                          <span className={styles.comparisonTableHeaderCell}>Achievement</span>
+                          <span className={styles.comparisonTableHeaderCell}>You</span>
+                          <span className={styles.comparisonTableHeaderCell}>Friend</span>
+                          <span className={styles.comparisonTableHeaderCell}>Global</span>
+                        </div>
+                        {gameStats.achievements
+                          .sort((a, b) => {
+                            // Sort by global rarity (rarest first)
+                            return (a.globalPercent ?? 100) - (b.globalPercent ?? 100);
+                          })
+                          .slice(0, 20)
+                          .map((userAch) => {
+                            const friendAch = friendStats.achievements.find(
+                              (a) => a.apiname === userAch.apiname
+                            );
+                            return (
+                              <div key={userAch.apiname} className={styles.comparisonTableRow}>
+                                <div className={styles.comparisonTableAchievement}>
+                                  {(userAch.icon || userAch.icongray) && (
+                                    <Image
+                                      src={
+                                        userAch.achieved || friendAch?.achieved
+                                          ? (userAch.icon ?? "")
+                                          : (userAch.icongray ?? userAch.icon ?? "")
+                                      }
+                                      alt=""
+                                      width={32}
+                                      height={32}
+                                      className={styles.comparisonTableIcon}
+                                    />
+                                  )}
+                                  <span className={styles.comparisonTableAchName}>
+                                    {userAch.name}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`${styles.comparisonTableCell} ${
+                                    userAch.achieved ? styles.achieved : styles.notAchieved
+                                  }`}
+                                >
+                                  {userAch.achieved ? "✓" : "✗"}
+                                </span>
+                                <span
+                                  className={`${styles.comparisonTableCell} ${
+                                    friendAch?.achieved ? styles.achieved : styles.notAchieved
+                                  }`}
+                                >
+                                  {friendAch?.achieved ? "✓" : "✗"}
+                                </span>
+                                <span className={styles.comparisonTableCell}>
+                                  {typeof userAch.globalPercent === "number"
+                                    ? `${userAch.globalPercent.toFixed(1)}%`
+                                    : "-"}
+                                </span>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Stats Comparison */}
+                  {gameStats.hasStats && gameStats.stats && gameStats.stats.length > 0 && friendStats.stats && (
+                    <div className={styles.comparisonSection}>
+                      <h3 className={styles.comparisonSectionTitle}>Stats</h3>
+                      <div className={styles.comparisonTable}>
+                        <div className={styles.comparisonTableHeader}>
+                          <span className={styles.comparisonTableHeaderCell}>Stat</span>
+                          <span className={styles.comparisonTableHeaderCell}>You</span>
+                          <span className={styles.comparisonTableHeaderCell}>Friend</span>
+                        </div>
+                        {gameStats.stats
+                          .filter((s) => s.userValue !== undefined)
+                          .slice(0, 15)
+                          .map((userStat) => {
+                            const friendStat = friendStats.stats?.find(
+                              (s) => s.name === userStat.name
+                            );
+                            const userVal = userStat.userValue ?? 0;
+                            const friendVal = friendStat?.value ?? 0;
+                            const userWins = userVal > friendVal;
+                            const friendWins = friendVal > userVal;
+                            return (
+                              <div key={userStat.name} className={styles.comparisonTableRow}>
+                                <span className={styles.comparisonTableStatName}>
+                                  {userStat.displayName}
+                                </span>
+                                <span
+                                  className={`${styles.comparisonTableCell} ${
+                                    userWins ? styles.winner : ""
+                                  }`}
+                                >
+                                  {userVal.toLocaleString()}
+                                </span>
+                                <span
+                                  className={`${styles.comparisonTableCell} ${
+                                    friendWins ? styles.winner : ""
+                                  }`}
+                                >
+                                  {friendVal.toLocaleString()}
+                                </span>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className={styles.comparisonModalEmpty}>
+                  Could not load comparison data.
+                </p>
+              )}
             </div>
           </div>
         </>
