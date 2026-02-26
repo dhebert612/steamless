@@ -1403,6 +1403,12 @@
   text-overflow: ellipsis;
 }
 
+/* Stats table uses 3 columns instead of 4 */
+.comparisonStatsTable .comparisonTableHeader,
+.comparisonStatsTable .comparisonTableRow {
+  grid-template-columns: 1fr 80px 80px;
+}
+
 .comparisonTableCell {
   font-size: 0.85rem;
   font-weight: 500;

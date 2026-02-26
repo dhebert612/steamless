@@ -1306,7 +1306,7 @@ export default function ProfilePageClient({
                   {gameStats.hasStats && gameStats.stats && gameStats.stats.length > 0 && friendStats.stats && (
                     <div className={styles.comparisonSection}>
                       <h3 className={styles.comparisonSectionTitle}>Stats</h3>
-                      <div className={styles.comparisonTable}>
+                      <div className={`${styles.comparisonTable} ${styles.comparisonStatsTable}`}>
                         <div className={styles.comparisonTableHeader}>
                           <span className={styles.comparisonTableHeaderCell}>Stat</span>
                           <span className={styles.comparisonTableHeaderCell}>You</span>
