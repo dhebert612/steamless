@@ -1028,7 +1028,7 @@ async function fetchFullSchemaForGame(
       })),
       stats: rawStats.map((s) => ({
         name: s.name,
-        displayName: s.displayName ?? s.name,
+        displayName: s.displayName || s.name,
       })),
     };
   } catch {
