@@ -3,6 +3,15 @@ import { getGames } from '@/lib/crud';
 import { getSteamPrice } from '@/lib/steam-api';
 import { isValidCurrency, DEFAULT_CURRENCY } from '@/lib/currency';
 import { FilterOptions } from '@/app/components/browse/Filter';
+import { getCachedJson, setCachedJson } from '@/lib/redis-cache';
+
+const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60; // 2592000
+
+function canonicalSearchKey(searchParams: URLSearchParams) {
+    const entries = Array.from(searchParams.entries());
+    entries.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+    return entries.map(([k, v]) => `${k}=${v}`).join('&');
+}
 
 export async function GET(request: NextRequest) {
     const rawCc = request.cookies.get("currency")?.value ?? DEFAULT_CURRENCY;
@@ -55,8 +64,27 @@ export async function GET(request: NextRequest) {
             };
         }
         
-        const games = await getGames(page, pageSize, searchQuery, filters, sortBy);
+        const cacheKey = `games:list:${encodeURIComponent(canonicalSearchKey(searchParams))}`;
 
+        if (pageRaw !== null && pageSizeRaw !== null) {
+            
+            const cached = await getCachedJson(cacheKey);
+            if (cached !== null && Array.isArray(cached)) {
+                const enrichedGames = await Promise.all(
+                    cached.map(async (game) => {
+                        const steamPrice = await getSteamPrice(game.id, cc);
+                        return {
+                            ...game,
+                            price: steamPrice?.price ?? Number(game.price),
+                            priceFormatted: steamPrice?.priceFormatted,
+                        };
+                    })
+                );
+                return NextResponse.json({ games: enrichedGames, cached: true }, { headers: { 'x-cache': 'HIT' } });
+            }
+        }
+
+        const games = await getGames(page, pageSize, searchQuery, filters, sortBy);
         const enrichedGames = await Promise.all(
             games.map(async (game) => {
                 const steamPrice = await getSteamPrice(game.id, cc);
@@ -68,7 +96,12 @@ export async function GET(request: NextRequest) {
             })
         );
 
-        return NextResponse.json({ games: enrichedGames });
+        // cache the result for 30 days when pagination params present
+        if (pageRaw !== null && pageSizeRaw !== null) {
+            await setCachedJson(cacheKey, enrichedGames, THIRTY_DAYS_SECONDS);
+        }
+
+        return NextResponse.json({ games: enrichedGames }, { headers: { 'x-cache': 'MISS' } });
     } catch (error) {
         console.error('Error fetching games:', error);
         return NextResponse.json(

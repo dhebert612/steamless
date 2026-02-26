@@ -102,6 +102,7 @@ build_mr:
     DATABASE: "build-placeholder"
     USER: "build-placeholder"
     PASSWORD: "build-placeholder"
+    REDIS_URL: "redis://placeholder"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
@@ -139,6 +140,7 @@ build:
     DATABASE: "build-placeholder"
     USER: "build-placeholder"
     PASSWORD: "build-placeholder"
+    REDIS_URL: "redis://placeholder"
   rules:
     - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   before_script:
@@ -222,6 +224,7 @@ deploy_staging:
       STEAM_API_KEY=$STEAM_API_KEY
       SESSION_SECRET=$SESSION_SECRET
       APP_URL="$APP_URL"
+      REDIS_URL="$REDIS_URL"
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 
@@ -256,5 +259,6 @@ deploy_production:
       AZURE_SAS="$AZURE_SAS_PRODUCTION"
       STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
       SESSION_SECRET=$SESSION_SECRET_PRODUCTION
+      REDIS_URL="$PRODUCTION_REDIS_URL"
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
