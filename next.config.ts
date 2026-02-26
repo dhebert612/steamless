@@ -10,7 +10,7 @@ const nextConfig = {
       { protocol: "https", hostname: "cdn.cloudflare.steamstatic.com", pathname: "/**" },
       { protocol: "http", hostname: "127.0.0.1", pathname: "/**" },
       { protocol: "https", hostname: "example.com", pathname: "/**" },
-      { protocol: "https", hostname: "i.pravatar.cc", pathname: "/**" }
+      { protocol: "https", hostname: "i.pravatar.cc", pathname: "/**" },
     ],
   },
   // Use /tmp for cache on Azure App Service (wwwroot can have permission issues)
