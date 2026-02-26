@@ -4,11 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./ProfilePage.module.css";
-import type {
-  GameStatsResponse,
-  GameStatsAchievement,
-  GameStatsStat,
-} from "@/app/api/profile/steam/game-stats/route";
+import type { GameStatsResponse } from "@/app/api/profile/steam/game-stats/route";
 import type { FriendWithGame } from "@/app/api/profile/steam/friends-with-game/route";
 import type { FriendGameStatsResponse } from "@/app/api/profile/steam/friend-game-stats/route";
 

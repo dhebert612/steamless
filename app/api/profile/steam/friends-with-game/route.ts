@@ -64,8 +64,8 @@ export async function GET(request: NextRequest) {
   );
 
   // Filter out nulls and sort by playtime (most played first)
-  const friendsWithGame = ownershipChecks
-    .filter((f): f is FriendWithGame => f !== null)
+  const friendsWithGame: FriendWithGame[] = ownershipChecks
+    .filter((f) => f !== null)
     .sort((a, b) => b.playtimeMinutes - a.playtimeMinutes);
 
   const response: FriendsWithGameResponse = {
