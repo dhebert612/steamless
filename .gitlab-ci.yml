@@ -130,7 +130,7 @@ build_mr:
     policy: pull
 
 # PIPELINE 2: Post-Merge Build & Deploy (on merge to staging/main)
-test_coverage:
+unit_test:
   stage: test
   image: node:22
   variables:
