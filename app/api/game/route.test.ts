@@ -42,7 +42,7 @@ describe("GET /api/game", () => {
     expect(response.status).toBe(200);
     const json = await response.json();
     expect(json.games).toEqual(mockGames);
-    expect(getGames).toHaveBeenCalledWith(1, 12, undefined, {}, undefined);
+    expect(getGames).toHaveBeenCalledWith(1, 12, undefined, undefined, undefined);
   });
 
   it("returns 400 when page parameter is missing", async () => {
@@ -80,7 +80,7 @@ describe("GET /api/game", () => {
     const response = await GET(request);
     expect(response.status).toBe(200);
     const json = await response.json();
-    expect(getGames).toHaveBeenCalledWith(1, 12, "Witcher", {}, undefined);
+    expect(getGames).toHaveBeenCalledWith(1, 12, "Witcher", undefined, undefined);
     expect(json.games).toEqual(mockGames);
   });
 
@@ -94,7 +94,7 @@ describe("GET /api/game", () => {
 
     const response = await GET(request);
     expect(response.status).toBe(200);
-    expect(getGames).toHaveBeenCalledWith(1, 12, undefined, {}, "price_asc");
+    expect(getGames).toHaveBeenCalledWith(1, 12, undefined, undefined, "price_asc");
   });
 
   it("parses genres filter correctly", async () => {
