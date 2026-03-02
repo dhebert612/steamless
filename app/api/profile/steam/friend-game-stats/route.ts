@@ -3,7 +3,6 @@ import {
   getSteamPlayerAchievements,
   getSteamGlobalAchievementPercentages,
   getSteamFullSchemaForGame,
-  getSteamUserStatsForGame,
   getSteamPlayerSummaries,
 } from "@/lib/steam-api";
 
@@ -18,20 +17,12 @@ export interface FriendAchievement {
   globalPercent?: number;
 }
 
-export interface FriendStat {
-  name: string;
-  displayName: string;
-  value?: number;
-}
-
 export interface FriendGameStatsResponse {
   friendSteamId: string;
   friendName: string;
   friendAvatar?: string;
   gameName: string;
   achievements: FriendAchievement[];
-  stats: FriendStat[] | null;
-  hasStats: boolean;
   error?: string;
 }
 
@@ -75,8 +66,6 @@ export async function GET(request: NextRequest) {
       friendAvatar: friendInfo?.avatar,
       gameName: schema?.gameName ?? "",
       achievements: [],
-      stats: null,
-      hasStats: false,
       error: "Could not fetch friend's stats. Their profile may be private.",
     });
   }
@@ -103,37 +92,12 @@ export async function GET(request: NextRequest) {
     globalPercent: globalPercentMap.get(a.apiname),
   }));
 
-  // Fetch user stats if game has stats
-  let stats: FriendStat[] | null = null;
-  const hasStats = (schema?.stats?.length ?? 0) > 0;
-
-  if (hasStats && schema?.stats) {
-    const userStats = await getSteamUserStatsForGame(friendSteamId, appIdNum);
-
-    // Build lookup map
-    const userStatMap = new Map<string, number>();
-    if (userStats) {
-      for (const s of userStats) {
-        userStatMap.set(s.name, s.value);
-      }
-    }
-
-    // Merge schema with user values
-    stats = schema.stats.map((s) => ({
-      name: s.name,
-      displayName: s.displayName,
-      value: userStatMap.get(s.name),
-    }));
-  }
-
   const response: FriendGameStatsResponse = {
     friendSteamId,
     friendName: friendInfo?.personaname ?? friendSteamId,
     friendAvatar: friendInfo?.avatar,
     gameName: playerAchievements?.gameName ?? schema?.gameName ?? "",
     achievements,
-    stats,
-    hasStats,
   };
 
   return NextResponse.json(response);

@@ -3,8 +3,6 @@ import {
   getSteamPlayerAchievements,
   getSteamGlobalAchievementPercentages,
   getSteamFullSchemaForGame,
-  getSteamUserStatsForGame,
-  getSteamGlobalStatsForGame,
 } from "@/lib/steam-api";
 
 export interface GameStatsAchievement {
@@ -18,18 +16,9 @@ export interface GameStatsAchievement {
   globalPercent?: number;
 }
 
-export interface GameStatsStat {
-  name: string;
-  displayName: string;
-  userValue?: number;
-  globalTotal?: number;
-}
-
 export interface GameStatsResponse {
   gameName: string;
   achievements: GameStatsAchievement[];
-  stats: GameStatsStat[] | null;
-  hasStats: boolean;
 }
 
 export async function GET(request: NextRequest) {
@@ -75,48 +64,9 @@ export async function GET(request: NextRequest) {
     globalPercent: globalPercentMap.get(a.apiname),
   }));
 
-  // Phase 2: If game has stats, fetch user stats and global stats
-  let stats: GameStatsStat[] | null = null;
-  const hasStats = (schema?.stats?.length ?? 0) > 0;
-
-  if (hasStats && schema?.stats) {
-    const statNames = schema.stats.map((s) => s.name);
-
-    // Fetch user stats and global stats in parallel
-    const [userStats, globalStats] = await Promise.all([
-      getSteamUserStatsForGame(steamId, appIdNum),
-      getSteamGlobalStatsForGame(appIdNum, statNames),
-    ]);
-
-    // Build lookup maps
-    const userStatMap = new Map<string, number>();
-    if (userStats) {
-      for (const s of userStats) {
-        userStatMap.set(s.name, s.value);
-      }
-    }
-
-    const globalStatMap = new Map<string, number>();
-    if (globalStats) {
-      for (const s of globalStats) {
-        globalStatMap.set(s.name, s.total);
-      }
-    }
-
-    // Merge schema with user and global values
-    stats = schema.stats.map((s) => ({
-      name: s.name,
-      displayName: s.displayName,
-      userValue: userStatMap.get(s.name),
-      globalTotal: globalStatMap.get(s.name),
-    }));
-  }
-
   const response: GameStatsResponse = {
     gameName: playerAchievements?.gameName ?? schema?.gameName ?? "",
     achievements,
-    stats,
-    hasStats,
   };
 
   return NextResponse.json(response);

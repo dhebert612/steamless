@@ -1011,53 +1011,6 @@ export default function ProfilePageClient({
                     </p>
                   )}
 
-                  {/* Stats Section (if available) */}
-                  {gameStats.hasStats && gameStats.stats && gameStats.stats.length > 0 && (
-                    <div className={styles.statsPanelSection}>
-                      <h3 className={styles.statsPanelSectionTitle}>
-                        Game Stats
-                      </h3>
-                      {/* Note if global stats aren't available */}
-                      {!gameStats.stats.some((s) => typeof s.globalTotal === "number") && (
-                        <p className={styles.statsPanelNote}>
-                          Global stats comparison not available for this game.
-                        </p>
-                      )}
-                      <div className={styles.statsComparisonList}>
-                        {gameStats.stats
-                          .filter((s) => s.userValue !== undefined)
-                          .slice(0, 15)
-                          .map((stat) => (
-                            <div key={stat.name} className={styles.statComparisonRow}>
-                              <span className={styles.statComparisonName}>
-                                {stat.displayName}
-                              </span>
-                              <div className={styles.statComparisonValues}>
-                                <div className={styles.statComparisonValue}>
-                                  <span className={styles.statComparisonValueNumber}>
-                                    {stat.userValue?.toLocaleString() ?? "-"}
-                                  </span>
-                                  <span className={styles.statComparisonValueLabel}>
-                                    You
-                                  </span>
-                                </div>
-                                {typeof stat.globalTotal === "number" && (
-                                  <div className={styles.statComparisonValue}>
-                                    <span className={styles.statComparisonValueNumber}>
-                                      {stat.globalTotal.toLocaleString()}
-                                    </span>
-                                    <span className={styles.statComparisonValueLabel}>
-                                      Global
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-
                   {/* Friends Who Play Section */}
                   <div className={styles.statsPanelSection}>
                     <h3 className={styles.statsPanelSectionTitle}>
@@ -1302,52 +1255,6 @@ export default function ProfilePageClient({
                     </div>
                   )}
 
-                  {/* Stats Comparison */}
-                  {gameStats.hasStats && gameStats.stats && gameStats.stats.length > 0 && friendStats.stats && (
-                    <div className={styles.comparisonSection}>
-                      <h3 className={styles.comparisonSectionTitle}>Stats</h3>
-                      <div className={`${styles.comparisonTable} ${styles.comparisonStatsTable}`}>
-                        <div className={styles.comparisonTableHeader}>
-                          <span className={styles.comparisonTableHeaderCell}>Stat</span>
-                          <span className={styles.comparisonTableHeaderCell}>You</span>
-                          <span className={styles.comparisonTableHeaderCell}>Friend</span>
-                        </div>
-                        {gameStats.stats
-                          .filter((s) => s.userValue !== undefined)
-                          .slice(0, 15)
-                          .map((userStat) => {
-                            const friendStat = friendStats.stats?.find(
-                              (s) => s.name === userStat.name
-                            );
-                            const userVal = userStat.userValue ?? 0;
-                            const friendVal = friendStat?.value ?? 0;
-                            const userWins = userVal > friendVal;
-                            const friendWins = friendVal > userVal;
-                            return (
-                              <div key={userStat.name} className={styles.comparisonTableRow}>
-                                <span className={styles.comparisonTableStatName}>
-                                  {userStat.displayName}
-                                </span>
-                                <span
-                                  className={`${styles.comparisonTableCell} ${
-                                    userWins ? styles.winner : ""
-                                  }`}
-                                >
-                                  {userVal.toLocaleString()}
-                                </span>
-                                <span
-                                  className={`${styles.comparisonTableCell} ${
-                                    friendWins ? styles.winner : ""
-                                  }`}
-                                >
-                                  {friendVal.toLocaleString()}
-                                </span>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </div>
-                  )}
                 </>
               ) : (
                 <p className={styles.comparisonModalEmpty}>

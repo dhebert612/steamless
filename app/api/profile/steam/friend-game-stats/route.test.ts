@@ -5,7 +5,6 @@ jest.mock("@/lib/steam-api", () => ({
   getSteamPlayerAchievements: jest.fn(),
   getSteamGlobalAchievementPercentages: jest.fn(),
   getSteamFullSchemaForGame: jest.fn(),
-  getSteamUserStatsForGame: jest.fn(),
   getSteamPlayerSummaries: jest.fn(),
 }));
 
@@ -13,7 +12,6 @@ import {
   getSteamPlayerAchievements,
   getSteamGlobalAchievementPercentages,
   getSteamFullSchemaForGame,
-  getSteamUserStatsForGame,
   getSteamPlayerSummaries,
 } from "@/lib/steam-api";
 
@@ -113,46 +111,6 @@ describe("GET /api/profile/steam/friend-game-stats", () => {
     expect(json.achievements).toHaveLength(2);
     expect(json.achievements[0].globalPercent).toBe(85.5);
     expect(json.achievements[1].globalPercent).toBe(72.3);
-    expect(json.hasStats).toBe(false);
-  });
-
-  it("returns friend stats when game has stats", async () => {
-    const mockSummaries = [
-      { steamid: "76561197960435530", personaname: "TestFriend", avatar: "https://example.com/avatar.jpg" },
-    ];
-    const mockPlayerAchievements = {
-      gameName: "Team Fortress 2",
-      achievements: [],
-    };
-    const mockSchema = {
-      gameName: "Team Fortress 2",
-      achievements: [],
-      stats: [
-        { name: "total_kills", displayName: "Total Kills" },
-        { name: "total_deaths", displayName: "Total Deaths" },
-      ],
-    };
-    const mockUserStats = [
-      { name: "total_kills", value: 2500 },
-      { name: "total_deaths", value: 1200 },
-    ];
-
-    (getSteamPlayerSummaries as jest.Mock).mockResolvedValue(mockSummaries);
-    (getSteamPlayerAchievements as jest.Mock).mockResolvedValue(mockPlayerAchievements);
-    (getSteamGlobalAchievementPercentages as jest.Mock).mockResolvedValue([]);
-    (getSteamFullSchemaForGame as jest.Mock).mockResolvedValue(mockSchema);
-    (getSteamUserStatsForGame as jest.Mock).mockResolvedValue(mockUserStats);
-
-    const response = await GET(makeRequest("?friendSteamId=76561197960435530&appId=440"));
-    expect(response.status).toBe(200);
-    const json = await response.json();
-
-    expect(json.hasStats).toBe(true);
-    expect(json.stats).toHaveLength(2);
-    expect(json.stats[0].name).toBe("total_kills");
-    expect(json.stats[0].value).toBe(2500);
-    expect(json.stats[1].name).toBe("total_deaths");
-    expect(json.stats[1].value).toBe(1200);
   });
 
   it("handles missing friend summary gracefully", async () => {
@@ -200,30 +158,5 @@ describe("GET /api/profile/steam/friend-game-stats", () => {
 
     expect(json.achievements).toHaveLength(1);
     expect(json.achievements[0].globalPercent).toBeUndefined();
-  });
-
-  it("handles null user stats gracefully when game has stats", async () => {
-    (getSteamPlayerSummaries as jest.Mock).mockResolvedValue([
-      { steamid: "76561197960435530", personaname: "TestFriend" },
-    ]);
-    (getSteamPlayerAchievements as jest.Mock).mockResolvedValue({
-      gameName: "Test Game",
-      achievements: [],
-    });
-    (getSteamGlobalAchievementPercentages as jest.Mock).mockResolvedValue([]);
-    (getSteamFullSchemaForGame as jest.Mock).mockResolvedValue({
-      gameName: "Test Game",
-      achievements: [],
-      stats: [{ name: "test_stat", displayName: "Test Stat" }],
-    });
-    (getSteamUserStatsForGame as jest.Mock).mockResolvedValue(null);
-
-    const response = await GET(makeRequest("?friendSteamId=76561197960435530&appId=730"));
-    expect(response.status).toBe(200);
-    const json = await response.json();
-
-    expect(json.hasStats).toBe(true);
-    expect(json.stats).toHaveLength(1);
-    expect(json.stats[0].value).toBeUndefined();
   });
 });
