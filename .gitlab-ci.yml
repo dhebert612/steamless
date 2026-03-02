@@ -1,6 +1,6 @@
 stages:
-  - build
   - test
+  - build
   - release
   - deploy
 
@@ -11,42 +11,42 @@ variables:
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_AUDIT: "false"
 
-cache:
-  key:
-    files:
-      - package-lock.json
-  paths:
-    - .npm/
-    - .next/cache/
-  policy: pull-push
-
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-build:
-  stage: build
+# PIPELINE 1: MR Validation (on MR creation/changes)
+lint:
+  stage: test
   image: node:22
   variables:
     NODE_ENV: development
-    SERVER: "build-placeholder"
-    DATABASE: "build-placeholder"
-    USER: "build-placeholder"
-    PASSWORD: "build-placeholder"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   script:
     - npm ci
     - npx prisma generate
     - npm run lint
-    - export NODE_ENV=production
-    - npm run build
-  artifacts:
+  cache:
+    key:
+      files:
+        - package-lock.json
     paths:
-      - .next
-      - public
-      - package.json
-      - package-lock.json
-      - next.config.*
-      - prisma/
+      - .npm/
+    policy: pull-push
 
 test:
   stage: test
@@ -57,25 +57,170 @@ test:
     DATABASE: "test-placeholder"
     USER: "test-placeholder"
     PASSWORD: "test-placeholder"
-  script:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
+  before_script:
     - npm ci
     - npx prisma generate
-    - npm run test:unit
+  script:
+    - npm run test:unit -- --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory=./coverage --coverageReporters=cobertura --coverageReporters=text
+  coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull
+
+build_mr:
+  stage: build
+  image: node:22
+  variables:
+    NODE_ENV: development
+    SERVER: "build-placeholder"
+    DATABASE: "build-placeholder"
+    USER: "build-placeholder"
+    PASSWORD: "build-placeholder"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
+  before_script:
+    - npm ci
+    - npx prisma generate
+  script:
+    - export NODE_ENV=production
+    - npm run build
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull
+
+# PIPELINE 2: Post-Merge Build & Deploy (on merge to staging/main)
+unit_test:
+  stage: test
+  image: node:22
+  variables:
+    NODE_ENV: development
+    SERVER: "test-placeholder"
+    DATABASE: "test-placeholder"
+    USER: "test-placeholder"
+    PASSWORD: "test-placeholder"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - npm ci
+    - npx prisma generate
+  script:
+    - npm run test:unit -- --ci --coverage --coverageDirectory=./coverage --coverageReporters=cobertura --coverageReporters=text
+  coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull
+
+build:
+  stage: build
+  image: node:22
+  variables:
+    NODE_ENV: development
+    SERVER: "build-placeholder"
+    DATABASE: "build-placeholder"
+    USER: "build-placeholder"
+    PASSWORD: "build-placeholder"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - npm ci
+    - npx prisma generate
+  script:
+    - export NODE_ENV=production
+    - npm run build
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - .next
+      - public
+      - package.json
+      - package-lock.json
+      - next.config.*
+      - prisma/
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull-push
 
 release:
   stage: release
   image: node:22
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   dependencies:
     - build
-  script:
+  before_script:
     - npm ci --omit=dev
     - npx prisma generate
+  script:
     - du -sh node_modules
     - npx bestzip@latest app.zip .next public package.json package-lock.json next.config.ts node_modules prisma
     - ls -lh app.zip
   artifacts:
+    expire_in: 1 week
     paths:
       - app.zip
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+    policy: pull
 
 deploy_staging:
   stage: deploy
@@ -86,31 +231,31 @@ deploy_staging:
   before_script:
     - "az login --service-principal -u $AZ_SP_ID -p $AZ_SP_SECRET --tenant $AZ_TENANT"
   script:
-  - >
-    az webapp config appsettings set
-    --resource-group $RESOURCE_GROUP_NAME
-    --name $APP_NAME
-    --settings
-    PRODUCTION=1
-    WEBSITE_RUN_FROM_PACKAGE=1
-    SCM_MAX_ZIP_PACKAGE_COUNT=1
-    NODE_ENV=production
-    DATABASE_URL="$DATABASE_URL"
-    DATABASE=$DATABASE
-    SERVER=$SERVER
-    USER=$USER
-    PASSWORD="$PASSWORD"
-    ENCRYPT=$ENCRYPT
-    WEBSITES_CONTAINER_START_TIME_LIMIT=600
-    TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
-    AZURE_STORAGE_ACCOUNT=$AZURE_STORAGE_ACCOUNT
-    AZURE_BLOB_CONTAINER=$AZURE_BLOB_CONTAINER
-    AZURE_SAS="$AZURE_SAS"
-    STEAM_API_KEY=$STEAM_API_KEY
-    SESSION_SECRET=$SESSION_SECRET
-    APP_URL="$APP_URL"
-  - sleep 30
-  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
+    - >
+      az webapp config appsettings set
+      --resource-group $RESOURCE_GROUP_NAME
+      --name $APP_NAME
+      --settings
+      PRODUCTION=1
+      WEBSITE_RUN_FROM_PACKAGE=1
+      SCM_MAX_ZIP_PACKAGE_COUNT=1
+      NODE_ENV=production
+      DATABASE_URL="$DATABASE_URL"
+      DATABASE=$DATABASE
+      SERVER=$SERVER
+      USER=$USER
+      PASSWORD="$PASSWORD"
+      ENCRYPT=$ENCRYPT
+      WEBSITES_CONTAINER_START_TIME_LIMIT=600
+      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE
+      AZURE_STORAGE_ACCOUNT=$AZURE_STORAGE_ACCOUNT
+      AZURE_BLOB_CONTAINER=$AZURE_BLOB_CONTAINER
+      AZURE_SAS="$AZURE_SAS"
+      STEAM_API_KEY=$STEAM_API_KEY
+      SESSION_SECRET=$SESSION_SECRET
+      APP_URL="$APP_URL"
+    - sleep 50
+    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 
 deploy_production:
   stage: deploy
@@ -121,27 +266,27 @@ deploy_production:
   before_script:
     - "az login --service-principal -u $AZ_SP_ID_PRODUCTION -p $AZ_SP_SECRET_PRODUCTION --tenant $AZ_TENANT_PRODUCTION"
   script:
-  - >
-    az webapp config appsettings set
-    --resource-group $RESOURCE_GROUP_NAME_PRODUCTION
-    --name $APP_NAME_PRODUCTION
-    --settings
-    PRODUCTION=1
-    WEBSITE_RUN_FROM_PACKAGE=1
-    SCM_MAX_ZIP_PACKAGE_COUNT=1
-    NODE_ENV=production
-    DATABASE_URL="$DATABASE_URL_PRODUCTION"
-    DATABASE=$DATABASE_PRODUCTION
-    SERVER=$SERVER_PRODUCTION
-    USER=$USER_PRODUCTION
-    PASSWORD="$PASSWORD_PRODUCTION"
-    ENCRYPT=$ENCRYPT_PRODUCTION
-    WEBSITES_CONTAINER_START_TIME_LIMIT=600
-    TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE_PRODUCTION
-    AZURE_STORAGE_ACCOUNT=$AZURE_STORAGE_ACCOUNT_PRODUCTION
-    AZURE_BLOB_CONTAINER=$AZURE_BLOB_CONTAINER_PRODUCTION
-    AZURE_SAS="$AZURE_SAS_PRODUCTION"
-    STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
-    SESSION_SECRET=$SESSION_SECRET_PRODUCTION
-  - sleep 30
-  - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
+    - >
+      az webapp config appsettings set
+      --resource-group $RESOURCE_GROUP_NAME_PRODUCTION
+      --name $APP_NAME_PRODUCTION
+      --settings
+      PRODUCTION=1
+      WEBSITE_RUN_FROM_PACKAGE=1
+      SCM_MAX_ZIP_PACKAGE_COUNT=1
+      NODE_ENV=production
+      DATABASE_URL="$DATABASE_URL_PRODUCTION"
+      DATABASE=$DATABASE_PRODUCTION
+      SERVER=$SERVER_PRODUCTION
+      USER=$USER_PRODUCTION
+      PASSWORD="$PASSWORD_PRODUCTION"
+      ENCRYPT=$ENCRYPT_PRODUCTION
+      WEBSITES_CONTAINER_START_TIME_LIMIT=600
+      TRUST_SERVER_CERTIFICATE=$TRUST_SERVER_CERTIFICATE_PRODUCTION
+      AZURE_STORAGE_ACCOUNT=$AZURE_STORAGE_ACCOUNT_PRODUCTION
+      AZURE_BLOB_CONTAINER=$AZURE_BLOB_CONTAINER_PRODUCTION
+      AZURE_SAS="$AZURE_SAS_PRODUCTION"
+      STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
+      SESSION_SECRET=$SESSION_SECRET_PRODUCTION
+    - sleep 50
+    - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"

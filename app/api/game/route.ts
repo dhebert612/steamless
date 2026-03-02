@@ -1,8 +1,37 @@
 import { NextResponse, NextRequest } from 'next/server';
+import { unstable_cache } from 'next/cache';
 import { getGames } from '@/lib/crud';
 import { getSteamPrice } from '@/lib/steam-api';
 import { isValidCurrency, DEFAULT_CURRENCY } from '@/lib/currency';
 import { FilterOptions } from '@/app/components/browse/Filter';
+
+const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60; // 2592000
+
+const getCachedGamesWithPrices = unstable_cache(
+    async (
+        page: number,
+        pageSize: number,
+        cc: string,
+        searchQuery?: string,
+        filters?: FilterOptions,
+        sortBy?: string
+    ) => {
+        const games = await getGames(page, pageSize, searchQuery, filters, sortBy);
+        const enrichedGames = await Promise.all(
+            games.map(async (game) => {
+                const steamPrice = await getSteamPrice(game.id, cc);
+                return {
+                    ...game,
+                    price: steamPrice?.price ?? Number(game.price),
+                    priceFormatted: steamPrice?.priceFormatted,
+                };
+            })
+        );
+        return enrichedGames;
+    },
+    ['games-list'],
+    { revalidate: THIRTY_DAYS_SECONDS }
+);
 
 export async function GET(request: NextRequest) {
     const rawCc = request.cookies.get("currency")?.value ?? DEFAULT_CURRENCY;
@@ -44,8 +73,7 @@ export async function GET(request: NextRequest) {
                 return NextResponse.json({ error: 'Invalid tags parameter' }, { status: 400 });
             }
         }
-        
-        // Parse price range
+          // Parse price range
         const priceMinParam = searchParams.get('priceMin');
         const priceMaxParam = searchParams.get('priceMax');
         if (priceMinParam !== null && priceMaxParam !== null) {
@@ -54,18 +82,14 @@ export async function GET(request: NextRequest) {
                 max: Number(priceMaxParam),
             };
         }
-        
-        const games = await getGames(page, pageSize, searchQuery, filters, sortBy);
 
-        const enrichedGames = await Promise.all(
-            games.map(async (game) => {
-                const steamPrice = await getSteamPrice(game.id, cc);
-                return {
-                    ...game,
-                    price: steamPrice?.price ?? Number(game.price),
-                    priceFormatted: steamPrice?.priceFormatted,
-                };
-            })
+        const enrichedGames = await getCachedGamesWithPrices(
+            page,
+            pageSize,
+            cc,
+            searchQuery,
+            Object.keys(filters).length > 0 ? filters : undefined,
+            sortBy
         );
 
         return NextResponse.json({ games: enrichedGames });

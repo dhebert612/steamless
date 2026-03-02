@@ -297,6 +297,17 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                 )}
               </div>
             </div>
+            {game.averagePlaytimeMinutes != null && game.averagePlaytimeMinutes > 0 && (
+              <div className={styles.metricCard}>
+                <span className={styles.metricIcon} aria-hidden>📊</span>
+                <div className={styles.metricValue}>
+                  <span className={styles.metricNumber}>
+                    {formatPlaytime(game.averagePlaytimeMinutes)}
+                  </span>
+                  <span className={styles.metricLabel}>Avg. playtime</span>
+                </div>
+              </div>
+            )}
             {ownPlaytimeMinutes != null && ownPlaytimeMinutes >= 0 && (
               <div className={styles.metricCard}>
                 <span className={styles.metricIcon} aria-hidden>⏱</span>
