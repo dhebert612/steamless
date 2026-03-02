@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "postbuild": "mkdir -p .next/cache/fetch-cache .next/cache/images || true",
+    "start": "mkdir -p .next/cache/fetch-cache .next/cache/images && next start",
     "seed:blob": "npx tsx scripts/seed-blob.ts",
     "lint": "eslint",
     "azurite": "azurite --silent --location .azurite --debug .azurite/debug.log --skipApiVersionCheck",
