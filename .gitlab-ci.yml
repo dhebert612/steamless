@@ -237,7 +237,7 @@ deploy_staging:
       --name $APP_NAME
       --settings
       PRODUCTION=1
-      WEBSITE_RUN_FROM_PACKAGE=1
+      WEBSITE_RUN_FROM_PACKAGE=0
       SCM_MAX_ZIP_PACKAGE_COUNT=1
       NODE_ENV=production
       DATABASE_URL="$DATABASE_URL"
@@ -272,7 +272,7 @@ deploy_production:
       --name $APP_NAME_PRODUCTION
       --settings
       PRODUCTION=1
-      WEBSITE_RUN_FROM_PACKAGE=1
+      WEBSITE_RUN_FROM_PACKAGE=0
       SCM_MAX_ZIP_PACKAGE_COUNT=1
       NODE_ENV=production
       DATABASE_URL="$DATABASE_URL_PRODUCTION"
