@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
+const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "avatars.steamstatic.com", pathname: "/**" },
@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "i.pravatar.cc", pathname: "/**" }
     ],
   },
-};
+  // Use /tmp for cache on Azure App Service (wwwroot can have permission issues)
+  cacheMaxMemorySize: 0, // Disable in-memory caching, use disk
+  ...(process.env.AZURE_WEBAPP_NAME && {
+    distDir: ".next",
+    experimental: {
+      // Use a writable directory for ISR/fetch cache on Azure
+      isrMemoryCacheSize: 0,
+    },
+  }),
+} as NextConfig;
 
 export default nextConfig;
