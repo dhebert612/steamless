@@ -1,6 +1,7 @@
 import { FilterOptions } from "@/app/components/browse/Filter";
 import { prisma } from "./prisma";
 import type { User, Game, CommentGame, ReviewGame, Prisma } from "@prisma/client";
+import type { EmojiType } from "@/lib/emojiConfig";
 
 export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: { review: boolean }[] }) | null> {
   try {
@@ -566,4 +567,133 @@ export async function deleteReviewById(reviewId: number, userId: number): Promis
   }
   await prisma.reviewGame.delete({ where: { id: reviewId } });
   return true;
+}
+
+// ============= REACTIONS =============
+
+export interface ReactionData {
+  emoji: EmojiType;
+  count: number;
+  userReacted: boolean;
+}
+
+export interface ReactionWithUser {
+  id: number;
+  emoji: string;
+  UserId: number;
+  User: { id: number; username: string };
+}
+
+/** Add a reaction */
+export async function addReaction(
+  userId: number,
+  emoji: EmojiType,
+  target: { commentId?: number; gameId?: number; profileUserId?: number }
+): Promise<{ id: number } | null> {
+  try {
+    const reaction = await prisma.reaction.create({
+      data: {
+        emoji,
+        UserId: userId,
+        CommentId: target.commentId ?? null,
+        GameId: target.gameId ?? null,
+        ProfileUserId: target.profileUserId ?? null,
+      },
+    });
+    return { id: reaction.id };
+  } catch (e) {
+    // Unique constraint violation - user already reacted with this emoji
+    if (isPrismaKnownError(e) && e.code === "P2002") {
+      return null;
+    }
+    throw e;
+  }
+}
+
+/** Remove a reaction */
+export async function removeReaction(
+  userId: number,
+  emoji: EmojiType,
+  target: { commentId?: number; gameId?: number; profileUserId?: number }
+): Promise<boolean> {
+  try {
+    if (target.commentId) {
+      await prisma.reaction.deleteMany({
+        where: { UserId: userId, emoji, CommentId: target.commentId },
+      });
+    } else if (target.gameId) {
+      await prisma.reaction.deleteMany({
+        where: { UserId: userId, emoji, GameId: target.gameId },
+      });
+    } else if (target.profileUserId) {
+      await prisma.reaction.deleteMany({
+        where: { UserId: userId, emoji, ProfileUserId: target.profileUserId },
+      });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Get reactions for a comment */
+export async function getReactionsForComment(
+  commentId: number,
+  currentUserId?: number
+): Promise<ReactionData[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { CommentId: commentId },
+    select: { emoji: true, UserId: true },
+  });
+
+  return aggregateReactions(reactions, currentUserId);
+}
+
+/** Get reactions for a game */
+export async function getReactionsForGame(
+  gameId: number,
+  currentUserId?: number
+): Promise<ReactionData[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { GameId: gameId },
+    select: { emoji: true, UserId: true },
+  });
+
+  return aggregateReactions(reactions, currentUserId);
+}
+
+/** Get reactions for a user profile */
+export async function getReactionsForProfile(
+  profileUserId: number,
+  currentUserId?: number
+): Promise<ReactionData[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { ProfileUserId: profileUserId },
+    select: { emoji: true, UserId: true },
+  });
+
+  return aggregateReactions(reactions, currentUserId);
+}
+
+/** Helper to aggregate reactions into counts */
+function aggregateReactions(
+  reactions: { emoji: string; UserId: number }[],
+  currentUserId?: number
+): ReactionData[] {
+  const emojiMap = new Map<string, { count: number; userReacted: boolean }>();
+
+  for (const r of reactions) {
+    const existing = emojiMap.get(r.emoji) ?? { count: 0, userReacted: false };
+    existing.count++;
+    if (currentUserId && r.UserId === currentUserId) {
+      existing.userReacted = true;
+    }
+    emojiMap.set(r.emoji, existing);
+  }
+
+  return Array.from(emojiMap.entries()).map(([emoji, data]) => ({
+    emoji: emoji as EmojiType,
+    count: data.count,
+    userReacted: data.userReacted,
+  }));
 }

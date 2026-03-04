@@ -7,6 +7,7 @@ import styles from "./ProfilePage.module.css";
 import type { GameStatsResponse } from "@/app/api/profile/steam/game-stats/route";
 import type { FriendWithGame } from "@/app/api/profile/steam/friends-with-game/route";
 import type { FriendGameStatsResponse } from "@/app/api/profile/steam/friend-game-stats/route";
+import { ReactionPicker } from "../components/reaction/ReactionPicker";
 
 interface ProfileUser {
   id: number;
@@ -406,102 +407,113 @@ export default function ProfilePageClient({
       {/* Profile Header */}
       <div className={styles.header}>
         <div className={styles.headerContent}>
-          <div className={styles.avatarSection}>
-            <div className={styles.avatarWrapper}>
-              {user.profilePicture ? (
-                <Image
-                  src={user.profilePicture}
-                  alt={`${user.username}'s avatar`}
-                  width={120}
-                  height={120}
-                  className={styles.avatar}
-                  unoptimized
-                />
-              ) : (
-                <div className={styles.avatarPlaceholder}>
-                  {user.username.charAt(0).toUpperCase()}
-                </div>
-              )}
-              {isOwnProfile && (
-                <>
-                  <button
-                    type="button"
-                    className={styles.avatarUploadBtn}
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    aria-label="Upload avatar"
-                  >
-                    {uploading ? "..." : "Edit"}
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={handleAvatarUpload}
-                    className={styles.fileInput}
-                    aria-hidden
-                  />
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className={styles.userInfo}>
-            <h1 className={styles.username}>{user.username}</h1>
-            {user.steamId && (
-              <span className={styles.steamId}>Steam ID: {user.steamId}</span>
-            )}
-
-            <div className={styles.bioSection}>
-              {editingBio ? (
-                <div className={styles.bioEdit}>
-                  <textarea
-                    value={bioText}
-                    onChange={(e) => setBioText(e.target.value)}
-                    className={styles.bioTextarea}
-                    maxLength={500}
-                    placeholder="Tell others about yourself..."
-                    rows={3}
-                  />
-                  <div className={styles.bioActions}>
-                    <button
-                      type="button"
-                      className={styles.bioSaveBtn}
-                      onClick={handleBioSave}
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.bioCancelBtn}
-                      onClick={() => {
-                        setEditingBio(false);
-                        setBioText(user.bio ?? "");
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className={styles.bioDisplay}>
-                  <p className={styles.bioText}>
-                    {user.bio || (isOwnProfile ? "No bio yet." : "")}
-                  </p>
+          {/* Left Section: Avatar, Bio, and Reactions */}
+          <div className={styles.leftSection}>
+            {/* Avatar and Bio Container */}
+            <div className={styles.profileInfoContainer}>
+              <div className={styles.avatarSection}>
+                <div className={styles.avatarWrapper}>
+                  {user.profilePicture ? (
+                    <Image
+                      src={user.profilePicture}
+                      alt={`${user.username}'s avatar`}
+                      width={120}
+                      height={120}
+                      className={styles.avatar}
+                      unoptimized
+                    />
+                  ) : (
+                    <div className={styles.avatarPlaceholder}>
+                      {user.username.charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   {isOwnProfile && (
-                    <button
-                      type="button"
-                      className={styles.bioEditBtn}
-                      onClick={() => setEditingBio(true)}
-                    >
-                      {user.bio ? "Edit bio" : "Add bio"}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={styles.avatarUploadBtn}
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                        aria-label="Upload avatar"
+                      >
+                        {uploading ? "..." : "Edit"}
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        onChange={handleAvatarUpload}
+                        className={styles.fileInput}
+                        aria-hidden
+                      />
+                    </>
                   )}
                 </div>
-              )}
+              </div>
+
+              <div className={styles.userInfo}>
+                <h1 className={styles.username}>{user.username}</h1>
+                {user.steamId && (
+                  <span className={styles.steamId}>Steam ID: {user.steamId}</span>
+                )}
+                <div className={styles.bioSection}>
+                  {editingBio ? (
+                    <div className={styles.bioEdit}>
+                      <textarea
+                        value={bioText}
+                        onChange={(e) => setBioText(e.target.value)}
+                        className={styles.bioTextarea}
+                        maxLength={500}
+                        placeholder="Tell others about yourself..."
+                        rows={3}
+                      />
+                      <div className={styles.bioActions}>
+                        <button
+                          type="button"
+                          className={styles.bioSaveBtn}
+                          onClick={handleBioSave}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.bioCancelBtn}
+                          onClick={() => {
+                            setEditingBio(false);
+                            setBioText(user.bio ?? "");
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.bioDisplay}>
+                      <p className={styles.bioText}>
+                        {user.bio || (isOwnProfile ? "No bio yet." : "")}
+                      </p>
+                      {isOwnProfile && (
+                        <button
+                          type="button"
+                          className={styles.bioEditBtn}
+                          onClick={() => setEditingBio(true)}
+                        >
+                          {user.bio ? "Edit bio" : "Add bio"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Reactions */}
+            <div className={styles.profileReactions}>
+              <ReactionPicker targetType="profile" targetId={user.id} />
             </div>
           </div>
 
+          {/* Right Section: Stats */}
           <div className={styles.statsBar}>
             <div className={styles.stat}>
               <span className={styles.statValue}>{comments.length}</span>
@@ -522,7 +534,7 @@ export default function ProfilePageClient({
                 <span className={styles.statValue}>{friends.length}</span>
                 <span className={styles.statLabel}>Friends</span>
               </div>
-            )}
+            )}          
           </div>
         </div>
       </div>

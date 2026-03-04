@@ -4,6 +4,7 @@ import Image from "next/image";
 import styles from "./GameDescription.module.css";
 import { PostComment } from "./PostComment";
 import { Delete } from "./Delete";
+import { ReactionPicker } from "../reaction/ReactionPicker";
 
 interface Comment {
     id: number;
@@ -91,6 +92,7 @@ export function GameComments({ gameId }: { gameId: number }){
                   <div className={styles.reviewBody}>
                     <h3 className={styles.commentUsername}>{comment.User.username}</h3>
                     <p className={styles.commentText}>{comment.comment}</p>
+                    <ReactionPicker targetType="comment" targetId={comment.id} />
                   </div>
                   {comment.User.id === userId && <Delete onDelete={
                     async () => {

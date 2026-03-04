@@ -8,6 +8,7 @@ import { GameComments } from "./GameComments";
 import { ReviewProvider, useReviewContext } from "./ReviewContext";
 import styles from "./GameDescription.module.css";
 import { GameReview } from "./GameReview";
+import { ReactionPicker } from "../reaction/ReactionPicker";
 
 const DESC_PREVIEW_WORDS = 50;
 
@@ -239,6 +240,9 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
               {game.priceFormatted ?? (game.price != null ? `$${game.price.toFixed(2)}` : 'Free')}
             </span>
             <GameReview gameId={game.id} userId={userId}></GameReview>
+          </div>
+          <div className={styles.reactionRow}>
+            <ReactionPicker targetType="game" targetId={game.id} />
           </div>
           <dl className={styles.details}>
             {game.developers.length > 0 && (

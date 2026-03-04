@@ -205,6 +205,11 @@ html[data-theme="light"] .heroInfo {
   order: 1;
 }
 
+.reactionRow {
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
 .discountBadge {
   padding: 0.2rem 0.4rem;
   font-size: 0.8rem;

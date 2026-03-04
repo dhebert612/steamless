@@ -78,6 +78,21 @@ CREATE TABLE [ReviewGame] (
   FOREIGN KEY (UserId) REFERENCES [User](id)
 );"
 
+run_sql_db "
+IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Reaction' AND xtype='U')
+CREATE TABLE [Reaction] (
+  id             INT IDENTITY(1,1) PRIMARY KEY,
+  emoji          NVARCHAR(255) NOT NULL,
+  UserId         INT NOT NULL,
+  CommentId      INT,
+  GameId         INT,
+  ProfileUserId  INT,
+  FOREIGN KEY (UserId) REFERENCES [User](id),
+  FOREIGN KEY (CommentId) REFERENCES [CommentGame](id) ON DELETE CASCADE,
+  FOREIGN KEY (GameId) REFERENCES [Game](id),
+  FOREIGN KEY (ProfileUserId) REFERENCES [User](id),
+);"
+
 # ── Seed Users ────────────────────────────────
 echo "👤 Seeding users..."
 run_sql_db "
@@ -207,6 +222,66 @@ INSERT INTO [ReviewGame] (review, GameId, UserId) VALUES
   (1, 230410,  5),
   (1, 230410,  4);"
 
+# ── Seed Reactions ────────────────────────────
+echo "👍 Seeding reactions..."
+run_sql_db "
+IF NOT EXISTS (SELECT 1 FROM [Reaction])
+INSERT INTO [Reaction] (emoji, UserId, CommentId, GameId, ProfileUserId) VALUES
+  -- Comment reactions
+  ('thumbsUp', 1, 1, NULL, NULL),
+  ('heart', 2, 1, NULL, NULL),
+  ('fire', 3, 1, NULL, NULL),
+  ('thumbsUp', 4, 2, NULL, NULL),
+  ('heart', 5, 2, NULL, NULL),
+  ('laugh', 1, 3, NULL, NULL),
+  ('fire', 2, 3, NULL, NULL),
+  ('sad', 3, 4, NULL, NULL),
+  ('thumbsUp', 4, 5, NULL, NULL),
+  ('heart', 5, 6, NULL, NULL),
+  ('fire', 1, 7, NULL, NULL),
+  ('laugh', 2, 8, NULL, NULL),
+  ('thumbsUp', 3, 9, NULL, NULL),
+  ('heart', 4, 10, NULL, NULL),
+  ('fire', 5, 11, NULL, NULL),
+  ('laugh', 1, 12, NULL, NULL),
+  ('sad', 2, 13, NULL, NULL),
+  ('thumbsUp', 3, 14, NULL, NULL),
+  ('heart', 4, 15, NULL, NULL),
+  ('fire', 5, 16, NULL, NULL),
+  
+  -- Game reactions
+  ('thumbsUp', 1, NULL, 620, NULL),
+  ('heart', 2, NULL, 620, NULL),
+  ('fire', 3, NULL, 620, NULL),
+  ('laugh', 4, NULL, 620, NULL),
+  ('thumbsUp', 5, NULL, 413150, NULL),
+  ('heart', 1, NULL, 413150, NULL),
+  ('fire', 2, NULL, 413150, NULL),
+  ('sad', 3, NULL, 367520, NULL),
+  ('thumbsUp', 4, NULL, 367520, NULL),
+  ('heart', 5, NULL, 730, NULL),
+  ('fire', 1, NULL, 730, NULL),
+  ('laugh', 2, NULL, 1145360, NULL),
+  ('thumbsUp', 3, NULL, 1145360, NULL),
+  ('heart', 4, NULL, 1091500, NULL),
+  ('fire', 5, NULL, 1091500, NULL),
+  ('thumbsUp', 1, NULL, 105600, NULL),
+  ('laugh', 2, NULL, 105600, NULL),
+  ('heart', 3, NULL, 945360, NULL),
+  ('fire', 4, NULL, 945360, NULL),
+  ('thumbsUp', 5, NULL, 1245620, NULL),
+  
+  -- Profile reactions
+  ('heart', 2, NULL, NULL, 1),
+  ('fire', 3, NULL, NULL, 1),
+  ('laugh', 4, NULL, NULL, 1),
+  ('thumbsUp', 5, NULL, NULL, 2),
+  ('heart', 1, NULL, NULL, 2),
+  ('fire', 2, NULL, NULL, 3),
+  ('laugh', 3, NULL, NULL, 4),
+  ('heart', 4, NULL, NULL, 4),
+  ('fire', 5, NULL, NULL, 5);"
+
 echo ""
 echo "🎉 Seed complete! Database 'Steamless' is ready."
 echo ""
@@ -215,4 +290,5 @@ docker exec "$CONTAINER" bash -c "$SQLCMD $CONN -d Steamless -Q \
   'SELECT (SELECT COUNT(*) FROM [User]) AS Users, \
           (SELECT COUNT(*) FROM [Game]) AS Games, \
           (SELECT COUNT(*) FROM [CommentGame]) AS Comments, \
-          (SELECT COUNT(*) FROM [ReviewGame]) AS Reviews'"
+          (SELECT COUNT(*) FROM [ReviewGame]) AS Reviews, \
+          (SELECT COUNT(*) FROM [Reaction]) AS Reactions'"
