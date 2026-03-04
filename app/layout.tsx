@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import Navbar from "./components/nav/Navbar";
 import { PageTransition } from "./components/PageTransition";
+import { ReportsDataPrefetcher } from "./components/ReportsDataPrefetcher";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,6 +44,7 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable}`}>
+        <ReportsDataPrefetcher />
         <Navbar currentCurrency={currency} />
         <PageTransition>{children}</PageTransition>
       </body>

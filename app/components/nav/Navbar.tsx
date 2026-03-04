@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { prefetchReportsPublic } from "@/lib/reports-prefetch";
 import { LoginButton } from "./Login/LoginButton";
 import { CurrencySelector } from "./CurrencySelector";
 import { ThemeToggle } from "./ThemeToggle";
@@ -73,6 +74,7 @@ export default function Navbar({
             key={href}
             href={href}
             className={pathname === href || (href !== "/" && pathname.startsWith(href + "/")) ? styles.active : undefined}
+            onMouseEnter={href === "/reports" ? () => prefetchReportsPublic() : undefined}
           >
             {label}
           </Link>

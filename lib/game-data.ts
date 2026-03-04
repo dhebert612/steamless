@@ -326,7 +326,7 @@ export async function getPlayerProgress(
 }
 
 
-const FRIENDS_PLAYING_LIMIT = 25;
+const FRIENDS_PLAYING_LIMIT = 100;
 
 /**
  * Fetches the logged-in user's playtime for a game.

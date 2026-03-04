@@ -1,4 +1,6 @@
-`## Title
+# Bug Report
+
+## Title
 
 {A short description of the issue using key words relating to the issue. 50 to 80 characters recommended.}
 
@@ -16,7 +18,6 @@
 * {Operating system}
 * {Device model}
 * {Connection details (type, speed, any packet loss)}
-
 
 ## Steps to reproduce
 

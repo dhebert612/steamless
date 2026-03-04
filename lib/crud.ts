@@ -697,3 +697,60 @@ function aggregateReactions(
     userReacted: data.userReacted,
   }));
 }
+
+// ============= GENRE DISTRIBUTION (Compare page) =============
+
+/** Genre count for catalog distribution chart */
+export interface GenreCount {
+  genre: string;
+  count: number;
+}
+
+function parseGenres(value: string): string[] {
+  const trimmed = value?.trim();
+  if (!trimmed) return [];
+  try {
+    const parsed = JSON.parse(trimmed) as unknown;
+    return Array.isArray(parsed) ? parsed.map((s) => String(s).trim()) : [];
+  } catch {
+    return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+}
+
+export async function getGenreDistribution(): Promise<GenreCount[]> {
+  const games = await prisma.game.findMany({
+    select: { genres: true },
+  });
+
+  const counts = new Map<string, number>();
+  for (const g of games) {
+    const genres = parseGenres(g.genres);
+    for (const genre of genres) {
+      const key = genre || "Unknown";
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries())
+    .map(([genre, count]) => ({ genre, count }))
+    .filter((g) => g.genre && g.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
+/** Returns genres for each game id. Games not in DB are omitted. */
+export async function getGenresForGames(
+  appIds: number[]
+): Promise<Map<number, string[]>> {
+  if (appIds.length === 0) return new Map();
+  const ids = [...new Set(appIds)];
+  const games = await prisma.game.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, genres: true },
+  });
+  const map = new Map<number, string[]>();
+  for (const g of games) {
+    const genres = parseGenres(g.genres).filter(Boolean);
+    if (genres.length > 0) map.set(g.id, genres);
+  }
+  return map;
+}
