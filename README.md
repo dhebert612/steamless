@@ -81,6 +81,7 @@ npm run seed:blob
 
 - `STEAM_API_KEY` – From [Steam Web API Key](https://steamcommunity.com/dev/apikey)
 - `SESSION_SECRET` – Minimum 32 characters for encrypting session cookies
+- `APP_URL` – Public-facing URL of the deployed app (e.g. `https://your-app.azurewebsites.net`). Required on Azure so Steam OpenID callbacks use HTTPS. For local dev, this can be omitted.
 
 ## Testing
 
@@ -98,9 +99,9 @@ Other commands:
 
 ## Production
 
-Staging URL: (Steamless stagin)[https://steamless-staging-hge0bhdmbee9bpeu.canadacentral-01.azurewebsites.net]
+Staging URL: [Steamless staging](https://steamless-staging-hge0bhdmbee9bpeu.canadacentral-01.azurewebsites.net)
 
-Production URL: (Steamless prod)[https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net]
+Production URL: [Steamless prod](https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net)
 
 ### Cloud DB
 

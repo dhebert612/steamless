@@ -10,11 +10,16 @@ export function getBaseUrl(request: NextRequest): string {
   if (appUrl) {
     return appUrl.replace(/\/$/, "");
   }
-  const forwardedHost = request.headers.get("x-forwarded-host");
   const forwardedProto = request.headers.get("x-forwarded-proto");
+  const proto = forwardedProto?.split(",")[0].trim() === "https" ? "https" : "http";
+  const forwardedHost = request.headers.get("x-forwarded-host");
   if (forwardedHost) {
-    const proto = forwardedProto === "https" ? "https" : "http";
     return `${proto}://${forwardedHost}`;
+  }
+  // Azure App Service sets x-forwarded-proto but may use host header instead of x-forwarded-host
+  const host = request.headers.get("host");
+  if (host && forwardedProto) {
+    return `${proto}://${host}`;
   }
   const url = new URL(request.url);
   return url.origin;
