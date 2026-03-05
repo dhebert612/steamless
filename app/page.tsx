@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * Home page — the app entry point.
+ * Renders the hero search bar (game autocomplete) and the trending GamesGrid below it.
+ * This is a client component because the search is fully interactive.
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import GamesGrid from './components/home/GamesGrid';
@@ -10,22 +16,32 @@ import styles from './page.module.css';
 export default function Home() {
     const [searchedGame, setSearchedGame] = useState("");
     const [games, setGames] = useState<Game[]>([]);
+    // Tracks which result is keyboard-focused (-1 = none)
     const [focusedIndex, setFocusedIndex] = useState(-1);
+    // Used to detect clicks outside the dropdown so we can close it
     const searchWrapperRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
 
     function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
         setSearchedGame(e.target.value);
+        // Reset keyboard focus whenever the query changes
         setFocusedIndex(-1);
+        // Clear results immediately when the field is emptied — done here (in the
+        // event handler) rather than inside the effect to avoid a synchronous
+        // setState call inside an effect body, which triggers cascading renders.
+        if (!e.target.value.trim()) setGames([]);
     }
 
+    // Fetch matching games as the user types.
+    // Two mechanisms work together here:
+    //   1. Debounce (300ms) — avoids a request on every single keystroke
+    //   2. AbortController — cancels any in-flight request if the query changes
+    //      before the debounce fires, preventing stale results from landing
     useEffect(() => {
-        const abortController = new AbortController();
+        // Empty query is already handled in handleChange — nothing to fetch
+        if (!searchedGame.trim()) return;
 
-        if (!searchedGame.trim()) {
-            setGames([]);
-            return;
-        }
+        const abortController = new AbortController();
 
         const timer = setTimeout(async () => {
             try {
@@ -35,6 +51,7 @@ export default function Home() {
                 const data = await response.json();
                 setGames(data.game);
             } catch (err) {
+                // AbortError is expected when the user types quickly — not a real error
                 if (err instanceof Error && err.name === 'AbortError') return;
                 console.error("Error fetching games:", err);
             }
@@ -46,6 +63,7 @@ export default function Home() {
         };
     }, [searchedGame]);
 
+    // Close the search dropdown when the user clicks anywhere outside the search wrapper
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (searchWrapperRef.current && !searchWrapperRef.current.contains(e.target as Node)) {
@@ -57,9 +75,15 @@ export default function Home() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    /**
+     * Wraps matched substrings in a highlighted <span>.
+     * Special regex characters in the query are escaped so they're treated as literals
+     * rather than regex operators (e.g. "C++" won't throw a syntax error).
+     */
     const highlightMatch = (text: string, query: string) => {
         if (!query.trim()) return text;
 
+        // Escape special regex chars so user input is always treated as a literal string
         const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(`(${escaped})`, 'gi');
         const parts = text.split(regex);
@@ -76,6 +100,11 @@ export default function Home() {
         );
     };
 
+    /**
+     * Keyboard navigation for the autocomplete listbox (ARIA combobox pattern).
+     * ArrowDown/Up move focus through results, Enter navigates to the focused game,
+     * Escape closes the dropdown.
+     */
     function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
         if (e.key === 'ArrowDown') {
             e.preventDefault();

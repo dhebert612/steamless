@@ -1,6 +1,16 @@
 /**
  * @jest-environment jsdom
  */
+
+/**
+ * Unit tests for ProfilePageClient.
+ *
+ * Covers:
+ *  - Achievement comparison modal (show/hide, pagination, accessibility)
+ *  - Error handling for bio save and avatar upload failures
+ *
+ * Mocks: next/image, next/link, ReactionPicker, global.fetch
+ */
 import React from "react";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

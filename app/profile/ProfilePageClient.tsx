@@ -1,5 +1,20 @@
 "use client";
 
+/**
+ * ProfilePageClient — the fully-interactive profile page.
+ *
+ * This is a client component (because of all the state/effects), but it receives
+ * its initial data (`user`, `isOwnProfile`) as props from the server component at
+ * app/profile/[id]/page.tsx so the page can be server-rendered on first load.
+ *
+ * Features:
+ *  - Tabbed layout: Overview · Games · Achievements · Friends · Activity
+ *  - Steam library pulled live from the Steam Web API via internal API routes
+ *  - Slide-out panel with per-game stats and friends-who-play
+ *  - Side-by-side achievement comparison modal against a friend
+ *  - Avatar upload + bio editing for the profile owner
+ */
+
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +24,10 @@ import type { FriendWithGame } from "@/app/api/profile/steam/friends-with-game/r
 import type { FriendGameStatsResponse } from "@/app/api/profile/steam/friend-game-stats/route";
 import { ReactionPicker } from "../components/reaction/ReactionPicker";
 
+/**
+ * App-level user record sourced from the local database (not Steam).
+ * steamId links this account to Steam for library/friends data.
+ */
 interface ProfileUser {
   id: number;
   username: string;
@@ -17,6 +36,7 @@ interface ProfileUser {
   bio?: string;
 }
 
+/** A game entry from the Steam GetOwnedGames API response. */
 interface OwnedGame {
   appid: number;
   name: string;
@@ -42,6 +62,7 @@ interface Friend {
   lastlogoff?: number;
 }
 
+/** A single achievement entry from the Steam player stats API. */
 interface Achievement {
   apiname: string;
   name: string;
@@ -52,11 +73,13 @@ interface Achievement {
   icongray?: string;
 }
 
+/** Aggregated achievement data for one game, as returned by our achievements route. */
 interface GameAchievements {
   gameName: string;
   achievements: Achievement[];
 }
 
+/** A game comment written by this user, joined with its parent game record. */
 interface Comment {
   id: number;
   comment: string;
@@ -67,6 +90,7 @@ interface Comment {
   };
 }
 
+/** A thumbs-up/down game review written by this user, joined with its parent game record. */
 interface Review {
   id: number;
   review: boolean;
@@ -79,11 +103,17 @@ interface Review {
 
 type Tab = "overview" | "games" | "achievements" | "friends" | "activity";
 
+/**
+ * Props passed from the server component (ProfilePage) to this client component.
+ * isOwnProfile gates editing controls so visitors cannot modify another user's data.
+ */
 interface ProfilePageClientProps {
   user: ProfileUser;
   isOwnProfile: boolean;
 }
 
+/** Condenses raw playtime minutes into a display-friendly string (e.g. "45m", "120h", "1.5k hrs"). */
+/** Converts raw minutes to a compact string: "45m", "1,234h", "2.5k hrs". */
 function formatPlaytime(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
@@ -121,6 +151,7 @@ export default function ProfilePageClient({
   user: initialUser,
   isOwnProfile,
 }: ProfilePageClientProps) {
+  // Core data: Steam library, friends list, achievements, and local activity
   const [user, setUser] = useState(initialUser);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [games, setGames] = useState<OwnedGame[] | null>(null);
@@ -130,6 +161,8 @@ export default function ProfilePageClient({
   const [comments, setComments] = useState<Comment[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Profile editing: bio text, in-flight save errors, and avatar upload state
   const [editingBio, setEditingBio] = useState(false);
   const [bioText, setBioText] = useState(user.bio ?? "");
   const [bioError, setBioError] = useState<string | null>(null);
@@ -151,6 +184,8 @@ export default function ProfilePageClient({
   const [compareFriend, setCompareFriend] = useState<FriendWithGame | null>(null);
   const [friendStats, setFriendStats] = useState<FriendGameStatsResponse | null>(null);
   const [loadingFriendStats, setLoadingFriendStats] = useState(false);
+  // showAllComparison: toggles whether the achievement comparison table is truncated to 20 rows
+  // or expanded to show every achievement in the game
   const [showAllComparison, setShowAllComparison] = useState(false);
   const comparisonModalRef = useRef<HTMLDivElement>(null);
 
@@ -160,7 +195,8 @@ export default function ProfilePageClient({
     [games]
   );
 
-  // Fetch profile data (comments/reviews)
+  // Fetch local activity (comments/reviews) on mount. Kept separate from the Steam fetch
+  // below because this uses our own DB and should not be retried or delayed.
   useEffect(() => {
     fetch(`/api/profile/${user.id}`)
       .then((r) => r.json())
@@ -171,10 +207,18 @@ export default function ProfilePageClient({
       .catch(() => {});
   }, [user.id]);
 
-  // Fetch games and friends on mount (for stats display) with retry logic
+  // Eagerly fetch Steam games and friends on mount so overview stats are available
+  // before the user ever clicks those tabs. Separate from the tab-switch effect below
+  // because this runs unconditionally at load time rather than on demand.
   useEffect(() => {
     if (!user.steamId) return;
 
+    // Steam's GetOwnedGames and GetFriendList endpoints sometimes return an empty
+    // array on the first call, especially for large libraries. Retrying with
+    // back-off avoids showing "0 games" on a profile that is actually populated.
+    // fetchWithRetry: the Steam API sometimes returns an empty list on the first
+    // call (especially for game libraries of users who haven't played recently).
+    // We retry up to 3 times with exponential back-off before settling on [].
     const fetchWithRetry = async (
       url: string,
       setter: (data: unknown[]) => void,
@@ -208,7 +252,8 @@ export default function ProfilePageClient({
       (items) => setGames(items as OwnedGame[])
     );
 
-    // Delay friends fetch by 500ms to reduce simultaneous requests
+    // Delay the friends fetch by 500ms so both requests don't hit Steam's API
+    // simultaneously, which can trigger rate limiting on accounts with many friends
     const friendsTimeout = setTimeout(() => {
       fetchWithRetry(
         `/api/profile/steam/friends?steamId=${user.steamId}`,
@@ -227,7 +272,9 @@ export default function ProfilePageClient({
     return () => clearTimeout(friendsTimeout);
   }, [user.steamId]);
 
-  // Fetch tab-specific data
+  // Fetch tab-specific data on demand when the user switches tabs.
+  // Separate from the mount effect above so we don't block initial render with
+  // heavyweight requests (e.g. per-game achievement fetches) until they are needed.
   useEffect(() => {
     if (activeTab === "games" && games === null && user.steamId) {
       setLoading(true);
@@ -413,7 +460,8 @@ export default function ProfilePageClient({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [selectedGame, compareFriend, closePanel, closeComparisonModal]);
 
-  // Focus trap when panel is open
+  // Move focus into the panel when it opens so keyboard and screen-reader users
+  // don't have to manually Tab into it from wherever they were on the page.
   useEffect(() => {
     if (!selectedGame || !panelRef.current) return;
 
@@ -802,7 +850,9 @@ export default function ProfilePageClient({
             ) : friends ? (
               <div className={styles.friendsGrid}>
                 {friends.map((f) => {
-                  // personastate >= 1 means online (1=Online, 2=Busy, 3=Away, etc.)
+                  // Steam's personastate field: 0 = Offline, 1 = Online, 2 = Busy,
+                  // 3 = Away, 4 = Snooze, 5 = Looking to Trade, 6 = Looking to Play.
+                  // Any value ≥ 1 means the user is reachable / shown as online.
                   const isOnline = typeof f.personastate === "number" && f.personastate >= 1;
 
                   return (
@@ -1009,7 +1059,8 @@ export default function ProfilePageClient({
                       <div className={styles.achievementComparisonList}>
                         {gameStats.achievements
                           .sort((a, b) => {
-                            // Sort by achieved first, then by global percentage (rarer first)
+                            // Unlocked achievements surface first so the user sees their progress
+                            // immediately; within each group rarer achievements (lower %) come first
                             if (a.achieved !== b.achieved) return b.achieved ? 1 : -1;
                             return (a.globalPercent ?? 100) - (b.globalPercent ?? 100);
                           })
@@ -1251,7 +1302,11 @@ export default function ProfilePageClient({
                             ),
                           }))
                           .sort(({ userAch: a, friendAch: fa }, { userAch: b, friendAch: fb }) => {
-                            // Unlocked by either player comes first, then sort by rarity
+                            // Two-level sort:
+                            // 1. Achievements unlocked by either player surface first so the
+                            //    most relevant rows are visible without scrolling.
+                            // 2. Within each group, sort by ascending globalPercent so rarer
+                            //    (lower %) achievements appear before common ones.
                             const aUnlocked = a.achieved || !!fa?.achieved ? 1 : 0;
                             const bUnlocked = b.achieved || !!fb?.achieved ? 1 : 0;
                             if (bUnlocked !== aUnlocked) return bUnlocked - aUnlocked;

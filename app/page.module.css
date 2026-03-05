@@ -1,4 +1,8 @@
-/* Home Page - Full bleed background */
+/* ══════════════════════════════════════════════════════════════════════════
+   HOME PAGE  (app/page.tsx)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Full-bleed page wrapper — sets the background behind everything */
 .homePage {
   min-height: calc(100vh - 4rem);
   background: linear-gradient(
@@ -11,7 +15,9 @@
   overflow: hidden;
 }
 
-/* Glowing orbs for the background */
+/* Decorative blurred circles rendered via pseudo-elements.
+   pointer-events: none ensures they don't block clicks on real content.
+   z-index: 0 keeps them behind .main (z-index: 1). */
 .homePage::before,
 .homePage::after {
   content: "";
@@ -129,6 +135,8 @@ html[data-theme="light"] .main h1 {
   text-align: center;
 }
 
+/* Shimmer: background-size: 200% lets us slide the gradient twice its width,
+   creating the moving highlight effect with a single CSS animation. */
 @keyframes shimmer {
   to { background-position: 200% center; }
 }
@@ -138,7 +146,7 @@ html[data-theme="light"] .main h1 {
   background: var(--accent-color);
 }
 
-/* Search Wrapper */
+/* Search Wrapper — z-index: 20 keeps the dropdown above the GamesGrid cards below */
 .searchWrapper {
   position: relative;
   width: 100%;
