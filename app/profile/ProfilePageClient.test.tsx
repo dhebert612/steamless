@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProfilePageClient from "./ProfilePageClient";
 
@@ -103,7 +103,32 @@ function setupFetch({
 }
 
 function ok(body: unknown) {
-  return Promise.resolve({ json: () => Promise.resolve(body) } as Response);
+  return Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response);
+}
+
+function fail(body: unknown = {}) {
+  return Promise.resolve({ ok: false, json: () => Promise.resolve(body) } as Response);
+}
+
+/** Minimal fetch mock for tests that only need the profile to render (no Steam data). */
+function setupFetchMinimal(overrides: Record<string, () => ReturnType<typeof ok>> = {}) {
+  global.fetch = jest.fn((url: string | URL, init?: RequestInit) => {
+    const u = url.toString();
+    const method = (init as RequestInit | undefined)?.method ?? "GET";
+    const key = method === "GET" ? u.split("?")[0] : `${method} ${u.split("?")[0]}`;
+
+    for (const [pattern, handler] of Object.entries(overrides)) {
+      if (key.includes(pattern)) return handler();
+    }
+
+    if (u.includes(`/api/profile/${MOCK_USER.id}`)) return ok({ comments: [], reviews: [] });
+    if (u.includes("/api/profile/steam/games")) return ok({ games: [] });
+    if (u.includes("/api/profile/steam/friends")) return ok({ friends: [] });
+    if (u.includes("/api/profile/catalog-value")) return ok({ totalValue: 0 });
+
+    // Unexpected calls are silently ignored (equivalent to network error caught in component)
+    return Promise.reject(new Error(`Unexpected fetch: ${method} ${u}`));
+  });
 }
 
 // ─── Helper: navigate to and open the comparison modal ───────────────────────
@@ -264,5 +289,50 @@ describe("ProfilePageClient – achievement comparison modal", () => {
     expect(
       screen.getByRole("button", { name: /show all 25 achievements/i })
     ).toBeInTheDocument();
+  });
+});
+
+// ─── Error handling ───────────────────────────────────────────────────────────
+
+describe("ProfilePageClient – error handling", () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it("shows an error message when bio save fails", async () => {
+    setupFetchMinimal({ "PATCH /api/profile": () => fail() });
+    const user = userEvent.setup();
+    render(<ProfilePageClient user={MOCK_USER} isOwnProfile={true} />);
+
+    await user.click(await screen.findByRole("button", { name: /add bio/i }));
+    await user.type(screen.getByPlaceholderText(/tell others about yourself/i), "My bio");
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    expect(await screen.findByText(/failed to save bio/i)).toBeInTheDocument();
+  });
+
+  it("clears the bio error when cancel is clicked", async () => {
+    setupFetchMinimal({ "PATCH /api/profile": () => fail() });
+    const user = userEvent.setup();
+    render(<ProfilePageClient user={MOCK_USER} isOwnProfile={true} />);
+
+    await user.click(await screen.findByRole("button", { name: /add bio/i }));
+    await user.type(screen.getByPlaceholderText(/tell others about yourself/i), "My bio");
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await screen.findByText(/failed to save bio/i);
+
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    expect(screen.queryByText(/failed to save bio/i)).not.toBeInTheDocument();
+  });
+
+  it("shows an error message when avatar upload returns no URL", async () => {
+    setupFetchMinimal({ "/api/profile/avatar": () => ok({ error: "Upload failed" }) });
+    const user = userEvent.setup();
+    render(<ProfilePageClient user={MOCK_USER} isOwnProfile={true} />);
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(["content"], "avatar.jpg", { type: "image/jpeg" });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(await screen.findByText(/upload failed/i)).toBeInTheDocument();
   });
 });
