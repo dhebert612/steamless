@@ -38,17 +38,6 @@ lint:
         - prisma.config.ts
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"
-      changes:
-        - app/**
-        - lib/**
-        - package.json
-        - tsconfig.json
-        - jest.config.ts
-        - jest.setup.ts
-        - next.config.ts
-        - eslint.config.mjs
-        - prisma.config.ts
-        - .gitlab-ci.yml
   script:
     - npm ci
     - npx prisma generate
@@ -84,17 +73,6 @@ test:
         - prisma.config.ts
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"
-      changes:
-        - app/**
-        - lib/**
-        - package.json
-        - tsconfig.json
-        - jest.config.ts
-        - jest.setup.ts
-        - next.config.ts
-        - eslint.config.mjs
-        - prisma.config.ts
-        - .gitlab-ci.yml
   before_script:
     - npm ci
     - npx prisma generate
@@ -141,17 +119,6 @@ build_mr:
         - prisma.config.ts
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"
-      changes:
-        - app/**
-        - lib/**
-        - package.json
-        - tsconfig.json
-        - jest.config.ts
-        - jest.setup.ts
-        - next.config.ts
-        - eslint.config.mjs
-        - prisma.config.ts
-        - .gitlab-ci.yml
   before_script:
     - npm ci
     - npx prisma generate

@@ -149,6 +149,7 @@ export default function ProfilePageClient({
   const [compareFriend, setCompareFriend] = useState<FriendWithGame | null>(null);
   const [friendStats, setFriendStats] = useState<FriendGameStatsResponse | null>(null);
   const [loadingFriendStats, setLoadingFriendStats] = useState(false);
+  const [showAllComparison, setShowAllComparison] = useState(false);
   const comparisonModalRef = useRef<HTMLDivElement>(null);
 
   // Fetch profile data (comments/reviews)
@@ -353,6 +354,7 @@ export default function ProfilePageClient({
       setCompareFriend(friend);
       setFriendStats(null);
       setLoadingFriendStats(true);
+      setShowAllComparison(false);
 
       try {
         const res = await fetch(
@@ -1231,16 +1233,21 @@ export default function ProfilePageClient({
                           <span className={styles.comparisonTableHeaderCell}>Global</span>
                         </div>
                         {gameStats.achievements
-                          .sort((a, b) => {
-                            // Sort by global rarity (rarest first)
+                          .map((userAch) => ({
+                            userAch,
+                            friendAch: friendStats.achievements.find(
+                              (a) => a.apiname === userAch.apiname
+                            ),
+                          }))
+                          .sort(({ userAch: a, friendAch: fa }, { userAch: b, friendAch: fb }) => {
+                            // Unlocked by either player comes first, then sort by rarity
+                            const aUnlocked = a.achieved || !!fa?.achieved ? 1 : 0;
+                            const bUnlocked = b.achieved || !!fb?.achieved ? 1 : 0;
+                            if (bUnlocked !== aUnlocked) return bUnlocked - aUnlocked;
                             return (a.globalPercent ?? 100) - (b.globalPercent ?? 100);
                           })
-                          .slice(0, 20)
-                          .map((userAch) => {
-                            const friendAch = friendStats.achievements.find(
-                              (a) => a.apiname === userAch.apiname
-                            );
-                            return (
+                          .slice(0, showAllComparison ? undefined : 20)
+                          .map(({ userAch, friendAch }) => (
                               <div key={userAch.apiname} className={styles.comparisonTableRow}>
                                 <div className={styles.comparisonTableAchievement}>
                                   {(userAch.icon || userAch.icongray) && (
@@ -1280,9 +1287,19 @@ export default function ProfilePageClient({
                                     : "-"}
                                 </span>
                               </div>
-                            );
-                          })}
+                            ))}
                       </div>
+                      {gameStats.achievements.length > 20 && (
+                        <button
+                          type="button"
+                          className={styles.showMoreBtn}
+                          onClick={() => setShowAllComparison((prev) => !prev)}
+                        >
+                          {showAllComparison
+                            ? "Show less"
+                            : `Show all ${gameStats.achievements.length} achievements`}
+                        </button>
+                      )}
                     </div>
                   )}
 
