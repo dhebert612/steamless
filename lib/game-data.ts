@@ -6,7 +6,7 @@ import { getGameFromDb, getSimilarGamesFromDb } from "./crud";
 
 /** Steam CDN URL for game header image (landscape, ~460×215). */
 export function getSteamHeaderImageUrl(appId: number): string {
-  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`;
+  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/library_600x900_2x.jpg`;
 }
 
 /** Steam CDN URL for Library Hero (3840×1240), used as page background. */

@@ -59,10 +59,11 @@ CREATE TABLE [Game] (
 run_sql_db "
 IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='CommentGame' AND xtype='U')
 CREATE TABLE [CommentGame] (
-  id      INT IDENTITY(1,1) PRIMARY KEY,
-  comment NVARCHAR(MAX) NOT NULL,
-  GameId  INT NOT NULL,
-  UserId  INT NOT NULL,
+  id        INT IDENTITY(1,1) PRIMARY KEY,
+  comment   NVARCHAR(MAX) NOT NULL,
+  GameId    INT NOT NULL,
+  UserId    INT NOT NULL,
+  createdAt DATETIME DEFAULT GETDATE(),
   FOREIGN KEY (GameId) REFERENCES [Game](id),
   FOREIGN KEY (UserId) REFERENCES [User](id)
 );"
@@ -70,10 +71,11 @@ CREATE TABLE [CommentGame] (
 run_sql_db "
 IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='ReviewGame' AND xtype='U')
 CREATE TABLE [ReviewGame] (
-  id     INT IDENTITY(1,1) PRIMARY KEY,
-  review BIT NOT NULL,
-  GameId INT NOT NULL,
-  UserId INT NOT NULL,
+  id        INT IDENTITY(1,1) PRIMARY KEY,
+  review    BIT NOT NULL,
+  GameId    INT NOT NULL,
+  UserId    INT NOT NULL,
+  createdAt DATETIME DEFAULT GETDATE(),
   FOREIGN KEY (GameId) REFERENCES [Game](id),
   FOREIGN KEY (UserId) REFERENCES [User](id)
 );"
@@ -87,6 +89,7 @@ CREATE TABLE [Reaction] (
   CommentId      INT,
   GameId         INT,
   ProfileUserId  INT,
+  createdAt      DATETIME DEFAULT GETDATE(),
   FOREIGN KEY (UserId) REFERENCES [User](id),
   FOREIGN KEY (CommentId) REFERENCES [CommentGame](id) ON DELETE CASCADE,
   FOREIGN KEY (GameId) REFERENCES [Game](id),

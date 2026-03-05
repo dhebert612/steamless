@@ -1,8 +1,7 @@
 .reviewContainer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
+    justify-content: flex-end;
 }
 
 .reviewTitle {
@@ -26,14 +25,13 @@
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 16px;
     transition: background-color 0.12s ease, transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 /* Light-theme override: lighter background and black border */
 html[data-theme="light"] .reviewButton {
     background-color: #cde8fa;
-    color: var(--text-color);
+    color: #fff;
     border: 1px solid #000;
 }
 
@@ -59,30 +57,29 @@ html[data-theme="light"] .reviewButton {
 }
 
 .messageContainer {
-    padding: 8px;
-    border-radius: 4px;
-    margin-bottom: 10px;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-2);
 }
 
 .messageSuccess {
-    background-color: #d4edda;
-    border: 1px solid #c3e6cb;
-    color: #155724;
+    background-color: var(--status-positive-bg);
+    border: 1px solid var(--status-positive-border);
+    color: var(--status-positive-text);
 }
 
 .messageError {
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
-    color: #721c24;
+    background-color: var(--status-negative-bg);
+    border: 1px solid var(--status-negative-border);
+    color: var(--status-negative-text);
 }
 
 .loginMessage {
-    color: #666;
+    color: var(--text-secondary);
 }
 
 .sectionTitle {
     margin: 0;
-    font-size: 1.2em;
     color: #666;
     font-weight: 500;
 }

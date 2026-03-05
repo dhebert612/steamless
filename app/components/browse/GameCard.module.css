@@ -45,7 +45,7 @@ html[data-theme="light"] .gameCard:hover {
 .imageContainer {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 3 / 4;
   background-color: var(--tertiary-color);
   overflow: hidden;
 }
@@ -80,7 +80,6 @@ html[data-theme="light"] .imageContainer {
   justify-content: center;
   background: linear-gradient(135deg, var(--secondary-color) 0%, var(--tertiary-color) 100%);
   color: var(--text-secondary);
-  font-size: 0.9rem;
   z-index: 0;
 }
 
@@ -105,7 +104,6 @@ html[data-theme="light"] .placeholder {
 }
 
 .gameName {
-  font-size: 1rem;
   font-weight: 500;
   color: var(--text-color);
   margin: 0 0 0.5rem 0;
@@ -118,18 +116,17 @@ html[data-theme="light"] .placeholder {
 }
 
 .gamePrice {
-  font-size: 1.1rem;
   font-weight: 600;
-  color: #16a34a;
+  color: var(--accent-color);
   margin: 0;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .gamePrice {
-    color: #4ade80;
+    color: var(--accent-hover);
   }
 }
 
 html[data-theme="light"] .gamePrice {
-  color: #16a34a;
+  color: var(--accent-color);
 }

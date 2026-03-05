@@ -20,7 +20,7 @@ export default function GameCard({ id, name, price, priceFormatted, searchQuery 
       : `$${price.toFixed(2)}`
     : 'N/A');
 
-  const imageUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`;
+  const imageUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
 
   const renderHighlightedName = () => {
     if (!searchQuery || searchQuery.trim() === '') {

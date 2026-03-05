@@ -45,13 +45,6 @@ function DescriptionParagraphs({ text }: { text: string }) {
 
 const ACHIEVEMENTS_PREVIEW_COUNT = 5;
 
-function getAchievementIconUrl(icon: string | undefined, appId: number): string | null {
-  if (!icon) return null;
-  if (icon.startsWith("http")) return icon;
-  const ext = /\.(jpg|png|gif)$/i.test(icon) ? "" : ".jpg";
-  return `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${appId}/${icon}${ext}`;
-}
-
 /** Image with fallback when Steam CDN returns 404 (e.g. unreleased games) */
 function HeroImage({
   src,
@@ -92,7 +85,7 @@ function BundleGameThumb({ appId, appName }: { appId: number; appName: string })
         </span>
       ) : (
         <Image
-          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`}
+          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/library_600x900.jpg`}
           alt={displayName}
           width={460}
           height={215}
@@ -104,7 +97,7 @@ function BundleGameThumb({ appId, appName }: { appId: number; appName: string })
 }
 
 /** Similar game card with image fallback when Steam CDN returns 404 */
-function SimilarGameCard({ id, name, image }: { id: number; name: string; image: string }) {
+function SimilarGameCard({ id, name}: { id: number; name: string }) {
   const [error, setError] = useState(false);
   return (
     <Link href={`/games/${id}`} className={styles.similarCard}>
@@ -114,7 +107,7 @@ function SimilarGameCard({ id, name, image }: { id: number; name: string; image:
             {name}
           </span>
         ) : (
-          <Image src={image} alt="" width={460} height={215} onError={() => setError(true)} />
+          <Image src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`} alt="" width={460} height={215} onError={() => setError(true)} />
         )}
       </div>
       <span className={styles.similarName}>{name}</span>
@@ -212,126 +205,128 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
         })}
       >
         <div className={styles.hero}>
-        <div className={styles.heroImage} aria-label="Game image placeholder">
-          {game.image ? (
-            <HeroImage src={game.image} alt={game.name} fallback="Game artwork" />
-          ) : (
-            <span className={styles.placeholderText}>Game artwork</span>
-          )}
-        </div>
-        <div className={styles.heroInfo}>
-          <h1 className={styles.title}>{game.name}</h1>
-          <div className={styles.meta}>
-            <span className={styles.release}>Release: {game.releaseDate}</span>
-            {game.linux && (
-              <span className={styles.badge} aria-label="Linux supported">
-                Linux
-              </span>
+          <div className={styles.heroImage} aria-label="Game image placeholder">
+            {game.image ? (
+              <HeroImage src={game.image} alt={game.name} fallback="Game artwork" />
+            ) : (
+              <span className={styles.placeholderText}>Game artwork</span>
             )}
           </div>
-          <div className={styles.priceRow}>
-            {game.discountPercent != null && game.discountPercent > 0 && (
-              <span className={styles.discountBadge}>-{game.discountPercent}%</span>
-            )}
-            {game.initialFormatted && (
-              <span className={styles.originalPrice}>{game.initialFormatted}</span>
-            )}
-            <span className={styles.price}>
-              {game.priceFormatted ?? (game.price != null ? `$${game.price.toFixed(2)}` : 'Free')}
-            </span>
-            <GameReview gameId={game.id} userId={userId}></GameReview>
-          </div>
-          <div className={styles.reactionRow}>
-            <ReactionPicker targetType="game" targetId={game.id} />
-          </div>
-          <dl className={styles.details}>
-            {game.developers.length > 0 && (
-              <>
-                <dt>Developer</dt>
-                <dd>{game.developers.join(", ")}</dd>
-              </>
-            )}
-            {game.publisher && (
-              <>
-                <dt>Publisher</dt>
-                <dd>{game.publisher}</dd>
-              </>
-            )}
-          </dl>
-
-          <div className={styles.metrics}>
-            <div className={styles.metricCard}>
-              <span className={styles.metricIcon} aria-hidden>😎</span>
-              <div className={styles.metricValue}>
-                {stats.reviewEnjoyment != null ? (
-                  <>
-                    <span className={styles.metricNumber}>{stats.reviewEnjoyment.toFixed(1)}%</span>
-                    <span className={styles.metricLabel}>
-                      {stats.reviewCount != null
-                        ? stats.reviewCount >= 1_000_000
-                          ? `${(stats.reviewCount / 1_000_000).toFixed(2)} M reviews`
-                          : stats.reviewCount >= 1_000
-                            ? `${(stats.reviewCount / 1_000).toFixed(1)}K reviews`
-                            : `${stats.reviewCount} reviews`
-                        : "reviews"}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.metricNumber}>—</span>
-                    <span className={styles.metricLabel}>Review</span>
-                  </>
-                )}
-              </div>
+          <div className={styles.heroInfo}>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{game.name}</h1>
+              <GameReview gameId={game.id} userId={userId}></GameReview>
             </div>
-            <div className={styles.metricCard}>
-              <div className={styles.metricValue}>
-                {game.activePlayerCount != null ? (
-                  <>
+            <div className={styles.meta}>
+              <span className={styles.release}>Release: {game.releaseDate}</span>
+              {game.linux && (
+                <span className={styles.badge} aria-label="Linux supported">
+                  Linux
+                </span>
+              )}
+            </div>
+            <div className={styles.priceRow}>
+              {game.discountPercent != null && game.discountPercent > 0 && (
+                <span className={styles.discountBadge}>-{game.discountPercent}%</span>
+              )}
+              {game.initialFormatted && (
+                <span className={styles.originalPrice}>{game.initialFormatted}</span>
+              )}
+              <h3 className={styles.price}>
+                {game.priceFormatted ?? (game.price != null ? `$${game.price.toFixed(2)}` : 'Free')}
+              </h3>
+            </div>
+            <div className={styles.reactionRow}>
+              <ReactionPicker targetType="game" targetId={game.id} />
+            </div>
+            <dl className={styles.details}>
+              {game.developers.length > 0 && (
+                <>
+                  <dt>Developer</dt>
+                  <dd>{game.developers.join(", ")}</dd>
+                </>
+              )}
+              {game.publisher && (
+                <>
+                  <dt>Publisher</dt>
+                  <dd>{game.publisher}</dd>
+                </>
+              )}
+            </dl>
+
+            <div className={styles.metrics}>
+              <div className={styles.metricCard}>
+                <span className={styles.metricIcon} aria-hidden>😎</span>
+                <div className={styles.metricValue}>
+                  {stats.reviewEnjoyment != null ? (
+                    <>
+                      <span className={styles.metricNumber}>{stats.reviewEnjoyment.toFixed(1)}%</span>
+                      <span className={styles.metricLabel}>
+                        {stats.reviewCount != null
+                          ? stats.reviewCount >= 1_000_000
+                            ? `${(stats.reviewCount / 1_000_000).toFixed(2)} M reviews`
+                            : stats.reviewCount >= 1_000
+                              ? `${(stats.reviewCount / 1_000).toFixed(1)}K reviews`
+                              : `${stats.reviewCount} reviews`
+                          : "reviews"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={styles.metricNumber}>—</span>
+                      <span className={styles.metricLabel}>Review</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className={styles.metricCard}>
+                <div className={styles.metricValue}>
+                  {game.activePlayerCount != null ? (
+                    <>
+                      <span className={styles.metricNumber}>
+                        {game.activePlayerCount.toLocaleString()}
+                      </span>
+                      <span className={styles.metricLabel}>In-Game</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={styles.metricNumber}>—</span>
+                      <span className={styles.metricLabel}>Active players</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              {game.averagePlaytimeMinutes != null && game.averagePlaytimeMinutes > 0 && (
+                <div className={styles.metricCard}>
+                  <span className={styles.metricIcon} aria-hidden>📊</span>
+                  <div className={styles.metricValue}>
                     <span className={styles.metricNumber}>
-                      {game.activePlayerCount.toLocaleString()}
+                      {formatPlaytime(game.averagePlaytimeMinutes)}
                     </span>
-                    <span className={styles.metricLabel}>In-Game</span>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.metricNumber}>—</span>
-                    <span className={styles.metricLabel}>Active players</span>
-                  </>
-                )}
-              </div>
+                    <span className={styles.metricLabel}>Avg. playtime</span>
+                  </div>
+                </div>
+              )}
+              {ownPlaytimeMinutes != null && ownPlaytimeMinutes >= 0 && (
+                <div className={styles.metricCard}>
+                  <span className={styles.metricIcon} aria-hidden>⏱</span>
+                  <div className={styles.metricValue}>
+                    <span className={styles.metricNumber}>
+                      {formatPlaytime(ownPlaytimeMinutes)}
+                    </span>
+                    <span className={styles.metricLabel}>Your playtime</span>
+                  </div>
+                </div>
+              )}
             </div>
-            {game.averagePlaytimeMinutes != null && game.averagePlaytimeMinutes > 0 && (
-              <div className={styles.metricCard}>
-                <span className={styles.metricIcon} aria-hidden>📊</span>
-                <div className={styles.metricValue}>
-                  <span className={styles.metricNumber}>
-                    {formatPlaytime(game.averagePlaytimeMinutes)}
-                  </span>
-                  <span className={styles.metricLabel}>Avg. playtime</span>
-                </div>
-              </div>
-            )}
-            {ownPlaytimeMinutes != null && ownPlaytimeMinutes >= 0 && (
-              <div className={styles.metricCard}>
-                <span className={styles.metricIcon} aria-hidden>⏱</span>
-                <div className={styles.metricValue}>
-                  <span className={styles.metricNumber}>
-                    {formatPlaytime(ownPlaytimeMinutes)}
-                  </span>
-                  <span className={styles.metricLabel}>Your playtime</span>
-                </div>
-              </div>
-            )}
-          </div>
 
-          <a
-            href={`steam://store/${game.id}`}
-            className={styles.playNowBtn}
-          >
-            Play Now!
-          </a>
-        </div>
+            <a
+              href={`https://store.steampowered.com/app/${game.id}`}
+              className={styles.playNowBtn}
+            >
+              Play Now!
+            </a>
+          </div>
         </div>
       </div>
 
@@ -377,10 +372,12 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
             </div>
             <div className={styles.achievementsPreview}>
               {playerProgress.achievements.slice(0, ACHIEVEMENTS_PREVIEW_COUNT).map((ach) => {
-                const iconUrl = getAchievementIconUrl(
-                  ach.achieved ? ach.icon : ach.icongray ?? ach.icon,
-                  game.id
-                );
+                const icon = ach.achieved ? ach.icon : ach.icongray ?? ach.icon;
+                const iconUrl = icon
+                  ? icon.startsWith("http")
+                    ? icon
+                    : `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${game.id}/library_600x900.jpg}`
+                  : null;
                 return (
                   <div
                     key={ach.apiname}
@@ -482,10 +479,12 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
               </div>
               <div className={styles.achievementsModalList}>
                 {playerProgress.achievements.map((ach) => {
-                  const iconUrl = getAchievementIconUrl(
-                    ach.achieved ? ach.icon : ach.icongray ?? ach.icon,
-                    game.id
-                  );
+                  const icon = ach.achieved ? ach.icon : ach.icongray ?? ach.icon;
+                  const iconUrl = icon
+                    ? icon.startsWith("http")
+                      ? icon
+                      : `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${game.id}/library_600x900.jpg}`
+                    : null;
                   return (
                     <div
                       key={ach.apiname}
@@ -618,7 +617,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
             <h2 className={styles.sectionTitle}>Similar games</h2>
             <div className={styles.similarGrid}>
               {similarGames.map((sg) => (
-                <SimilarGameCard key={sg.id} id={sg.id} name={sg.name} image={sg.image} />
+                <SimilarGameCard key={sg.id} id={sg.id} name={sg.name} />
               ))}
             </div>
           </section>

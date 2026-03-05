@@ -7,7 +7,6 @@
   color: #c7d5e0;
   border: none;
   border-radius: 2px;
-  font-size: 14px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -59,7 +58,6 @@
 }
 
 .username {
-  font-size: 0.875rem;
   font-weight: 600;
   color: var(--foreground);
 }
@@ -70,7 +68,6 @@
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;

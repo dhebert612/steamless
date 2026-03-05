@@ -209,7 +209,7 @@ describe("GameDescription", () => {
   it("renders Play Now button with steam protocol to open game store page", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
     const link = screen.getByRole("link", { name: "Play Now!" });
-    expect(link).toHaveAttribute("href", "steam://store/1934300");
+    expect(link).toHaveAttribute("href", "https://store.steampowered.com/app/1934300");
   });
 
   it("shows Read more when description is long", async () => {

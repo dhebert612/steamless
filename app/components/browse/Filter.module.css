@@ -21,7 +21,6 @@ html[data-theme="light"] .filterContainer {
 }
 
 .filterTitle {
-  font-size: 1.25rem;
   font-weight: 600;
   margin-bottom: 1.5rem;
   color: var(--text-color);
@@ -48,7 +47,6 @@ html[data-theme="light"] .filterSection {
 }
 
 .filterSection h4 {
-  font-size: 0.95rem;
   font-weight: 500;
   margin-bottom: 0.75rem;
   color: var(--text-color);
@@ -64,7 +62,6 @@ html[data-theme="light"] .filterSection {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
   color: var(--text-secondary);
   cursor: pointer;
   transition: color 0.2s;
@@ -88,7 +85,6 @@ html[data-theme="light"] .filterSection {
   border: 1px solid var(--border-color);
   border-radius: 4px;
   cursor: pointer;
-  font-size: 0.9rem;
   transition: background-color 0.2s;
 }
 

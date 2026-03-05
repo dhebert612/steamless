@@ -96,7 +96,7 @@ html[data-theme="light"] .heroWithBackground[data-has-hero] {
 
 .hero {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0;
   min-height: 0;
   position: relative;
@@ -119,7 +119,6 @@ html[data-theme="light"] .heroWithBackground[data-has-hero] {
   overflow: hidden;
   align-self: stretch;
 }
-
 .gameImage {
   width: 100%;
   height: 100%;
@@ -129,7 +128,6 @@ html[data-theme="light"] .heroWithBackground[data-has-hero] {
 
 .placeholderText {
   color: var(--muted);
-  font-size: 0.875rem;
 }
 
 .heroInfo {
@@ -139,7 +137,8 @@ html[data-theme="light"] .heroWithBackground[data-has-hero] {
   border-left: 1px solid var(--panel-border);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 @media (prefers-color-scheme: light) {
@@ -159,9 +158,16 @@ html[data-theme="light"] .heroInfo {
   }
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 .title {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
   margin: 0;
   color: var(--text);
 }
@@ -175,11 +181,9 @@ html[data-theme="light"] .heroInfo {
 
 .release {
   color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .badge {
-  font-size: 0.65rem;
   padding: 0.2rem 0.5rem;
   background: var(--accent);
   color: #fff;
@@ -212,22 +216,19 @@ html[data-theme="light"] .heroInfo {
 
 .discountBadge {
   padding: 0.2rem 0.4rem;
-  font-size: 0.8rem;
   font-weight: 600;
-  background: #1b9e3e;
+  background: var(--accent-color);
   color: #fff;
   border-radius: 4px;
 }
 
 .originalPrice {
-  font-size: 1rem;
   color: var(--muted);
   text-decoration: line-through;
 }
 
 .price {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   margin: 0;
   color: var(--accent);
 }
@@ -237,7 +238,6 @@ html[data-theme="light"] .heroInfo {
   grid-template-columns: auto 1fr;
   gap: 0.25rem 1rem;
   margin: 0.5rem 0 0 0;
-  font-size: 0.8rem;
 }
 
 .details dt {
@@ -281,7 +281,6 @@ html[data-theme="light"] .metricCard {
 }
 
 .metricIcon {
-  font-size: 1.5rem;
   line-height: 1;
 }
 
@@ -293,16 +292,13 @@ html[data-theme="light"] .metricCard {
 }
 
 .metricNumber {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: 1.3;
   color: var(--accent);
-  text-shadow: 0 0 12px rgba(0, 102, 204, 0.3);
   white-space: nowrap;
 }
 
 .metricLabel {
-  font-size: 0.75rem;
   line-height: 1.2;
   color: var(--muted);
 }
@@ -313,19 +309,18 @@ html[data-theme="light"] .metricCard {
   justify-content: center;
   margin-top: 1rem;
   padding: 0.6rem 1.5rem;
-  font-size: 1rem;
   font-weight: 700;
   color: #fff;
-  background: #1b9e3e;
+  background: var(--accent-color);
   border: none;
   border-radius: 6px;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
+  transition: background var(--transition-fast), transform 0.1s;
 }
 
 .playNowBtn:hover {
-  background: #22b84a;
+  background: var(--accent-hover);
 }
 
 .playNowBtn:active {
@@ -342,7 +337,6 @@ html[data-theme="light"] .metricCard {
 }
 
 .sectionTitle {
-  font-size: 0.75rem;
   font-weight: 700;
   margin: 0 0 0.75rem 0;
   text-transform: uppercase;
@@ -360,7 +354,6 @@ html[data-theme="light"] .metricCard {
 
 .descContent {
   color: var(--text);
-  font-size: 0.9rem;
   line-height: 1.75;
 }
 
@@ -377,7 +370,6 @@ html[data-theme="light"] .metricCard {
   display: inline-block;
   margin-top: 1rem;
   padding: 0;
-  font-size: 0.9rem;
   font-weight: 500;
   color: var(--accent);
   background: none;
@@ -409,7 +401,6 @@ html[data-theme="light"] .metricCard {
 }
 
 .progressCount {
-  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
 }
@@ -480,7 +471,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .achievementIcon img {
-  width: 100%;
   height: 100%;
   object-fit: cover;
 }
@@ -491,7 +481,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .achievementIconPlaceholder {
-  font-size: 1.5rem;
   color: var(--muted);
 }
 
@@ -507,7 +496,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .achievementName {
-  font-size: 0.85rem;
   font-weight: 500;
   color: var(--text);
   line-height: 1.3;
@@ -518,21 +506,18 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .achievementDesc {
-  font-size: 0.8rem;
   color: var(--muted);
   line-height: 1.4;
   margin-top: 0.2rem;
 }
 
 .achievementUnlock {
-  font-size: 0.7rem;
   color: var(--muted);
   margin-top: 0.2rem;
 }
 
 .viewAllAchievementsBtn {
   padding: 0.5rem 1rem;
-  font-size: 0.9rem;
   font-weight: 600;
   color: var(--accent);
   background: transparent;
@@ -603,7 +588,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .achievementsModalTitle {
-  font-size: 1.25rem;
   font-weight: 700;
   margin: 0;
   color: var(--text);
@@ -613,7 +597,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
   width: 32px;
   height: 32px;
   padding: 0;
-  font-size: 1.5rem;
   line-height: 1;
   color: var(--muted);
   background: transparent;
@@ -636,7 +619,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 
 .achievementsModalProgressText,
 .achievementsModalProgressPct {
-  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
 }
@@ -684,7 +666,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .achievementModalUnlock {
-  font-size: 0.75rem;
   color: var(--muted);
   flex-shrink: 0;
   text-align: right;
@@ -705,7 +686,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
 }
 
 .tagGroupLabel {
-  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -725,7 +705,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
   background: transparent;
   border: 1px solid var(--panel-border);
   border-radius: 999px;
-  font-size: 0.8rem;
   color: var(--text);
 }
 
@@ -753,7 +732,6 @@ html[data-theme="light"] .achievementCard[data-achieved="true"] {
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  font-size: 0.8rem;
   background: rgba(0, 0, 0, 0.1);
 }
 
@@ -870,7 +848,6 @@ html[data-theme="light"] .reviewLineShort {
   flex: 1;
   min-width: 200px;
   padding: 0.75rem 1rem;
-  font-size: 1rem;
   color: var(--text);
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--panel-border);
@@ -890,7 +867,6 @@ html[data-theme="light"] .reviewLineShort {
 
 .commentSubmitBtn {
   padding: 0.75rem 1.25rem;
-  font-size: 1rem;
   font-weight: 600;
   color: #fff;
   background: var(--accent);
@@ -914,7 +890,6 @@ html[data-theme="light"] .reviewLineShort {
   padding-top: 1rem;
   border-top: 1px solid var(--panel-border);
   color: var(--muted);
-  font-size: 0.95rem;
 }
 
 .loginPrompt a {
@@ -927,14 +902,12 @@ html[data-theme="light"] .reviewLineShort {
 }
 
 .commentUsername {
-  font-size: 1rem;
   font-weight: 600;
   margin: 0;
   color: var(--text);
 }
 
 .commentText {
-  font-size: 0.95rem;
   margin: 0;
   color: var(--text);
   line-height: 1.5;
@@ -991,37 +964,34 @@ html[data-theme="light"] .bundleCard {
 }
 
 .bundleTitle {
-  font-size: 1rem;
   font-weight: 700;
   margin: 0 0 0.25rem 0;
   color: var(--text);
 }
 
 .bundleSaveText {
-  font-size: 0.85rem;
   color: var(--muted);
   margin: 0 0 0.75rem 0;
 }
 
 .bundleGames {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0.5rem;
   margin-bottom: 1rem;
-  flex-wrap: wrap;
 }
 
 .bundleGameThumb {
   display: block;
-  width: 184px;
-  flex-shrink: 0;
+  width: 100%;
   border-radius: 6px;
   overflow: hidden;
   text-decoration: none;
 }
 
 .bundleGameThumb img {
-  width: 100%;
-  aspect-ratio: 460 / 215;
+  width: 200px;
+  height: 300px;
   object-fit: cover;
   display: block;
 }
@@ -1030,14 +1000,12 @@ html[data-theme="light"] .bundleCard {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 184px;
-  aspect-ratio: 460 / 215;
-  flex-shrink: 0;
+  width: 200px;
+  height: 300px;
   border-radius: 6px;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   color: var(--muted);
-  font-size: 0.75rem;
   text-align: center;
   padding: 0.25rem;
   overflow: hidden;
@@ -1059,38 +1027,34 @@ html[data-theme="light"] .bundleCard {
 
 .bundleDiscount {
   padding: 0.2rem 0.4rem;
-  font-size: 0.8rem;
   font-weight: 600;
-  background: #1b9e3e;
+  background: var(--accent-color);
   color: #fff;
   border-radius: 4px;
 }
 
 .bundleOriginalPrice {
-  font-size: 0.9rem;
   color: var(--muted);
   text-decoration: line-through;
 }
 
 .bundlePrice {
-  font-size: 1.1rem;
   font-weight: 700;
   color: var(--text);
 }
 
 .bundleSteamBtn {
   padding: 0.5rem 1rem;
-  font-size: 0.9rem;
   font-weight: 600;
   color: #fff;
-  background: #1b9e3e;
+  background: var(--accent-color);
   border-radius: 6px;
   text-decoration: none;
-  transition: background 0.15s;
+  transition: background var(--transition-fast);
 }
 
 .bundleSteamBtn:hover {
-  background: #22b84a;
+  background: var(--accent-hover);
 }
 
 /* Similar games */
@@ -1146,7 +1110,6 @@ html[data-theme="light"] .bundleCard {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   color: var(--muted);
-  font-size: 0.75rem;
   text-align: center;
   padding: 0.5rem;
   overflow: hidden;
@@ -1154,7 +1117,6 @@ html[data-theme="light"] .bundleCard {
 }
 
 .similarName {
-  font-size: 1rem;
   font-weight: 500;
   color: var(--text);
   line-height: 1.3;
@@ -1192,7 +1154,6 @@ html[data-theme="light"] .commentForm {
 .commentInput {
   flex: 1;
   padding: 0.75rem 1rem;
-  font-size: 0.9rem;
   font-family: inherit;
   color: var(--text);
   background: var(--panel-bg);
@@ -1213,7 +1174,6 @@ html[data-theme="light"] .commentForm {
 
 .commentSubmitBtn {
   padding: 0.75rem 1.5rem;
-  font-size: 0.9rem;
   font-weight: 600;
   color: #fff;
   background: var(--accent);
@@ -1258,7 +1218,6 @@ html[data-theme="light"] .loginPrompt {
 
 .loginPrompt p {
   margin: 0;
-  font-size: 0.9rem;
   color: var(--muted);
 }
 

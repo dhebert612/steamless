@@ -10,7 +10,6 @@
   border: 1px solid var(--border-color);
   border-radius: 8px;
   cursor: pointer;
-  font-size: 0.95rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -49,7 +48,6 @@ html[data-theme="light"] .sortButton:hover {
 }
 
 .arrow {
-  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
@@ -88,7 +86,6 @@ html[data-theme="light"] .sortDropdown {
   border: none;
   text-align: left;
   cursor: pointer;
-  font-size: 0.9rem;
   transition: background-color 0.2s, color 0.2s;
   border-bottom: 1px solid var(--border-color);
 }
