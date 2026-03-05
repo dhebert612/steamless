@@ -180,7 +180,7 @@ describe("Compare page", () => {
 
   it("shows genre and value charts when logged in with data", async () => {
     const mockYourLibGenre = [{ genre: "Action", count: 15 }];
-    const mockFriendsGenre = [{ genre: "FPS", playtimeMinutes: 1200 }];
+    const mockFriendsGenre = [{ genre: "FPS", count: 8 }];
     (global.fetch as jest.Mock) = createFetchMock({
       me: { user: { steamId: "123" } },
       owned: { games: mockOwnedGames },
@@ -193,9 +193,9 @@ describe("Compare page", () => {
     render(<ComparePage />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("genre-dist-chart")).toBeInTheDocument();
+      const genreCharts = screen.getAllByTestId("genre-dist-chart");
+      expect(genreCharts).toHaveLength(2); // Your library + Friends' genres
     });
-    expect(screen.getByTestId("friends-genre-chart")).toBeInTheDocument();
     expect(screen.getByTestId("value-chart")).toBeInTheDocument();
   });
 

@@ -18,6 +18,16 @@ workflow:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
 
+# Fallback job: always runs on MR so pipeline is never empty (avoids "creation failed")
+mr_ready:
+  stage: test
+  image: alpine:latest
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - echo "Merge request pipeline ready"
+
 # PIPELINE 1: MR Validation (on MR creation/changes)
 lint:
   stage: test
@@ -29,6 +39,7 @@ lint:
       changes:
         - app/**
         - lib/**
+        - .github/**
         - package.json
         - tsconfig.json
         - jest.config.ts
@@ -38,6 +49,18 @@ lint:
         - prisma.config.ts
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"
+      changes:
+        - app/**
+        - lib/**
+        - .github/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   script:
     - npm ci
     - npx prisma generate
@@ -64,6 +87,7 @@ test:
       changes:
         - app/**
         - lib/**
+        - .github/**
         - package.json
         - tsconfig.json
         - jest.config.ts
@@ -73,6 +97,18 @@ test:
         - prisma.config.ts
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"
+      changes:
+        - app/**
+        - lib/**
+        - .github/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   before_script:
     - npm ci
     - npx prisma generate
@@ -110,6 +146,7 @@ build_mr:
       changes:
         - app/**
         - lib/**
+        - .github/**
         - package.json
         - tsconfig.json
         - jest.config.ts
@@ -119,6 +156,18 @@ build_mr:
         - prisma.config.ts
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"
+      changes:
+        - app/**
+        - lib/**
+        - .github/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   before_script:
     - npm ci
     - npx prisma generate

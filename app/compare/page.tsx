@@ -6,7 +6,6 @@ import GenreDistributionChart from "@/app/components/compare/GenreDistributionCh
 import ValueScoreChart from "@/app/components/compare/ValueScoreChart";
 import FriendsPlaytimeChart from "@/app/components/compare/FriendsPlaytimeChart";
 import MyPlaytimeByGenreChart from "@/app/components/compare/MyPlaytimeByGenreChart";
-import FriendsGenreChart from "@/app/components/compare/FriendsGenreChart";
 import PricePlaytimeChart from "@/app/components/compare/PricePlaytimeChart";
 import BacklogAgeChart from "@/app/components/compare/BacklogAgeChart";
 import type { PersonalVsSteamSpyEntry } from "@/app/api/compare/personal-vs-steamspy/route";
@@ -14,7 +13,6 @@ import type { GenreCount } from "@/lib/crud";
 import type { FriendsPlaytimeEntry } from "@/app/api/compare/friends-playtime/route";
 import type { MyPlaytimeByGenreEntry } from "@/app/api/compare/my-playtime-by-genre/route";
 import type { MyValueGameEntry } from "@/app/api/compare/my-value-games/route";
-import type { FriendsGenreEntry } from "@/app/api/compare/friends-genre/route";
 import type { PricePlaytimeEntry } from "@/app/api/compare/price-playtime/route";
 import type { BacklogAgeEntry } from "@/app/api/compare/backlog-age/route";
 import styles from "./page.module.css";
@@ -28,7 +26,7 @@ export default function ComparePage() {
   const [myPlaytimeByGenre, setMyPlaytimeByGenre] = useState<MyPlaytimeByGenreEntry[] | null>(null);
   const [yourLibraryGenreDist, setYourLibraryGenreDist] = useState<GenreCount[] | null>(null);
   const [myValueGames, setMyValueGames] = useState<MyValueGameEntry[] | null>(null);
-  const [friendsGenre, setFriendsGenre] = useState<FriendsGenreEntry[] | null>(null);
+  const [friendsGenre, setFriendsGenre] = useState<GenreCount[] | null>(null);
   const [pricePlaytime, setPricePlaytime] = useState<PricePlaytimeEntry[] | null>(null);
   const [backlogAge, setBacklogAge] = useState<BacklogAgeEntry[] | null>(null);
   const [ownedGames, setOwnedGames] = useState<
@@ -165,7 +163,7 @@ export default function ComparePage() {
               Genre distribution
             </h2>
             <p className={styles.chartDesc}>
-              Your library vs your friends&apos; playtime by genre.
+              Your library vs your friends&apos; games owned by genre.
             </p>
             {isLoggedIn === false ? (
               <p className={styles.signInPrompt}>
@@ -186,7 +184,7 @@ export default function ComparePage() {
                 <div className={styles.chartHalf}>
                   <h3 className={styles.chartHalfTitle}>Friends&apos; genres</h3>
                   {friendsGenre !== null && friendsGenre.length > 0 ? (
-                    <FriendsGenreChart data={friendsGenre} />
+                    <GenreDistributionChart data={friendsGenre} />
                   ) : friendsGenre !== null ? (
                     <p className={styles.status}>No friends or no playtime data.</p>
                   ) : (

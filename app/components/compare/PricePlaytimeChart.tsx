@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import * as am5 from "@amcharts/amcharts5";
 import styles from "./PlaytimeByGenreChart.module.css";
 import * as am5xy from "@amcharts/amcharts5/xy";
@@ -26,6 +27,7 @@ interface PricePlaytimeChartProps {
 export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
+  const router = useRouter();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
@@ -104,12 +106,18 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
 
     series.strokes.template.setAll({ strokeOpacity: 0 });
 
-    series.bullets.push(() => {
+    series.bullets.push((root, _series, dataItem) => {
       const circle = am5.Circle.new(root, {
         radius: 6,
         fill: am5.color(0x0ea5e9),
         stroke: am5.color(0x0284c7),
         strokeWidth: 2,
+      });
+      circle.set("cursorOverStyle", "pointer");
+      const dataContext = dataItem.dataContext as PricePlaytimeEntry | undefined;
+      circle.events.on("click", () => {
+        const appId = dataContext?.appId;
+        if (appId) router.push(`/games/${appId}`);
       });
       return am5.Bullet.new(root, {
         sprite: circle,
@@ -131,7 +139,7 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
     return () => {
       root.dispose();
     };
-  }, [data, theme]);
+  }, [data, theme, router]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Price vs playtime scatter">

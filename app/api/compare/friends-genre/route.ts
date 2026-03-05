@@ -2,15 +2,11 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getSteamOwnedGames, getSteamFriendList } from "@/lib/steam-api";
 import { getGenresForGames } from "@/lib/crud";
+import type { GenreCount } from "@/lib/crud";
 
 export const dynamic = "force-dynamic";
 
 const MAX_FRIENDS = 15;
-
-export interface FriendsGenreEntry {
-  genre: string;
-  playtimeMinutes: number;
-}
 
 export async function GET() {
   const session = await getSession();
@@ -36,36 +32,33 @@ export async function GET() {
     );
 
     const allAppIds = new Set<number>();
-    const appIdToPlaytime = new Map<number, number>();
+    const appIdToCount = new Map<number, number>();
     for (const lib of friendLibraries) {
       if (!lib) continue;
       for (const g of lib) {
-        if (g.playtime_forever > 0) {
-          allAppIds.add(g.appid);
-          const prev = appIdToPlaytime.get(g.appid) ?? 0;
-          appIdToPlaytime.set(g.appid, prev + g.playtime_forever);
-        }
+        allAppIds.add(g.appid);
+        appIdToCount.set(g.appid, (appIdToCount.get(g.appid) ?? 0) + 1);
       }
     }
 
     const appIds = Array.from(allAppIds);
     const genresMap = await getGenresForGames(appIds);
 
-    const playtimeByGenre = new Map<string, number>();
+    const countByGenre = new Map<string, number>();
     for (const appId of appIds) {
       const genres = genresMap.get(appId);
-      const playtime = appIdToPlaytime.get(appId) ?? 0;
-      if (!genres || genres.length === 0 || playtime <= 0) continue;
+      const count = appIdToCount.get(appId) ?? 0;
+      if (!genres || genres.length === 0 || count <= 0) continue;
       for (const genre of genres) {
         const key = genre.trim() || "Unknown";
-        playtimeByGenre.set(key, (playtimeByGenre.get(key) ?? 0) + playtime);
+        countByGenre.set(key, (countByGenre.get(key) ?? 0) + count);
       }
     }
 
-    const result: FriendsGenreEntry[] = Array.from(playtimeByGenre.entries())
-      .map(([genre, playtimeMinutes]) => ({ genre, playtimeMinutes }))
-      .filter((e) => e.genre && e.playtimeMinutes > 0)
-      .sort((a, b) => b.playtimeMinutes - a.playtimeMinutes)
+    const result: GenreCount[] = Array.from(countByGenre.entries())
+      .map(([genre, count]) => ({ genre, count }))
+      .filter((e) => e.genre && e.count > 0)
+      .sort((a, b) => b.count - a.count)
       .slice(0, 12);
 
     return NextResponse.json(result, {
