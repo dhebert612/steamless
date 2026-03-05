@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import styles from "./ProfilePage.module.css";
@@ -132,7 +132,9 @@ export default function ProfilePageClient({
   const [loading, setLoading] = useState(false);
   const [editingBio, setEditingBio] = useState(false);
   const [bioText, setBioText] = useState(user.bio ?? "");
+  const [bioError, setBioError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Game stats slide-out panel state
@@ -151,6 +153,12 @@ export default function ProfilePageClient({
   const [loadingFriendStats, setLoadingFriendStats] = useState(false);
   const [showAllComparison, setShowAllComparison] = useState(false);
   const comparisonModalRef = useRef<HTMLDivElement>(null);
+
+  // Fetch profile data (comments/reviews)
+  const sortedGames = useMemo(
+    () => (games ? [...games].sort((a, b) => b.playtime_forever - a.playtime_forever) : null),
+    [games]
+  );
 
   // Fetch profile data (comments/reviews)
   useEffect(() => {
@@ -252,14 +260,17 @@ export default function ProfilePageClient({
         )
       )
         .then((results) => setAchievements(results.filter(Boolean) as GameAchievements[]))
+        .catch(() => setAchievements([]))
         .finally(() => setLoading(false));
     }
     // Load games first if switching to achievements tab and games haven't loaded
     if (activeTab === "achievements" && games === null && user.steamId) {
+      setLoading(true);
       fetch(`/api/profile/steam/games?steamId=${user.steamId}`)
         .then((r) => r.json())
         .then((data) => setGames(data.games ?? []))
-        .catch(() => setGames([]));
+        .catch(() => setGames([]))
+        .finally(() => setLoading(false));
     }
   }, [activeTab, games, friends, achievements, user.steamId]);
 
@@ -268,6 +279,7 @@ export default function ProfilePageClient({
     if (!file) return;
 
     setUploading(true);
+    setUploadError(null);
     const formData = new FormData();
     formData.append("avatar", file);
 
@@ -279,15 +291,18 @@ export default function ProfilePageClient({
       const data = await res.json();
       if (data.avatarUrl) {
         setUser((prev) => ({ ...prev, profilePicture: data.avatarUrl }));
+      } else {
+        setUploadError("Upload failed. Please try again.");
       }
     } catch {
-      // Upload failed silently
+      setUploadError("Upload failed. Please try again.");
     } finally {
       setUploading(false);
     }
   };
 
   const handleBioSave = async () => {
+    setBioError(null);
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
@@ -297,9 +312,11 @@ export default function ProfilePageClient({
       if (res.ok) {
         setUser((prev) => ({ ...prev, bio: bioText }));
         setEditingBio(false);
+      } else {
+        setBioError("Failed to save bio. Please try again.");
       }
     } catch {
-      // Save failed silently
+      setBioError("Failed to save bio. Please try again.");
     }
   };
 
@@ -461,6 +478,7 @@ export default function ProfilePageClient({
                   )}
                 </div>
               </div>
+              {uploadError && <p className={styles.errorText}>{uploadError}</p>}
 
               <div className={styles.userInfo}>
                 <h1 className={styles.username}>{user.username}</h1>
@@ -492,11 +510,13 @@ export default function ProfilePageClient({
                           onClick={() => {
                             setEditingBio(false);
                             setBioText(user.bio ?? "");
+                            setBioError(null);
                           }}
                         >
                           Cancel
                         </button>
                       </div>
+                      {bioError && <p className={styles.errorText}>{bioError}</p>}
                     </div>
                   ) : (
                     <div className={styles.bioDisplay}>
@@ -629,12 +649,11 @@ export default function ProfilePageClient({
               )}
             </section>
 
-            {games && games.length > 0 && (
+            {sortedGames && sortedGames.length > 0 && (
               <section className={styles.panel}>
                 <h2 className={styles.panelTitle}>Top Games</h2>
                 <div className={styles.gameGrid}>
-                  {[...games]
-                    .sort((a, b) => b.playtime_forever - a.playtime_forever)
+                  {sortedGames
                     .slice(0, 6)
                     .map((g) => (
                       <Link
@@ -670,23 +689,15 @@ export default function ProfilePageClient({
               <p className={styles.emptyState}>No Steam account linked.</p>
             ) : games && games.length === 0 ? (
               <p className={styles.emptyState}>No games found. Profile may be private.</p>
-            ) : games ? (
+            ) : sortedGames ? (
               <div className={styles.gameGrid}>
-                {[...games]
-                  .sort((a, b) => b.playtime_forever - a.playtime_forever)
+                {sortedGames
                   .map((g) => (
-                    <div
+                    <button
                       key={g.appid}
+                      type="button"
                       className={styles.gameCard}
-                      role="button"
-                      tabIndex={0}
                       onClick={() => handleGameClick(g)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleGameClick(g);
-                        }
-                      }}
                     >
                       <Image
                         src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
@@ -706,7 +717,7 @@ export default function ProfilePageClient({
                           </span>
                         ) : null}
                       </div>
-                    </div>
+                    </button>
                   ))}
               </div>
             ) : null}

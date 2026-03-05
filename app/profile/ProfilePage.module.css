@@ -197,6 +197,12 @@
   cursor: pointer;
 }
 
+.errorText {
+  font-size: 0.8rem;
+  color: #dc2626;
+  margin-top: 0.25rem;
+}
+
 /* ── Stats Bar ── */
 .statsBar {
   display: flex;
@@ -323,6 +329,9 @@
   display: flex;
   flex-direction: column;
   cursor: pointer;
+  width: 100%;
+  text-align: left;
+  padding: 0;
 }
 
 .gameCard:hover {

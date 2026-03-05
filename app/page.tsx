@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import GamesGrid from './components/home/GamesGrid';
 import { Game } from '@prisma/client/edge';
@@ -11,6 +11,7 @@ export default function Home() {
     const [searchedGame, setSearchedGame] = useState("");
     const [games, setGames] = useState<Game[]>([]);
     const [focusedIndex, setFocusedIndex] = useState(-1);
+    const searchWrapperRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
 
     function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -21,12 +22,12 @@ export default function Home() {
     useEffect(() => {
         const abortController = new AbortController();
 
-        const fetchGames = async () => {
-            if (!searchedGame.trim()) {
-                setGames([]);
-                return;
-            }
+        if (!searchedGame.trim()) {
+            setGames([]);
+            return;
+        }
 
+        const timer = setTimeout(async () => {
             try {
                 const response = await fetch(`/api/game/byName?name=${encodeURIComponent(searchedGame)}`, {
                     signal: abortController.signal
@@ -37,12 +38,24 @@ export default function Home() {
                 if (err instanceof Error && err.name === 'AbortError') return;
                 console.error("Error fetching games:", err);
             }
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            abortController.abort();
         };
-
-        fetchGames();
-
-        return () => abortController.abort();
     }, [searchedGame]);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (searchWrapperRef.current && !searchWrapperRef.current.contains(e.target as Node)) {
+                setGames([]);
+                setFocusedIndex(-1);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     const highlightMatch = (text: string, query: string) => {
         if (!query.trim()) return text;
@@ -85,7 +98,7 @@ export default function Home() {
         <h1>Steamless</h1>
         <p className={styles.subtitle}>Discover your next adventure.</p>
 
-        <div className={styles.searchWrapper}>
+        <div className={styles.searchWrapper} ref={searchWrapperRef}>
           <div className={styles.searchInputContainer}>
             <svg
               className={styles.searchIcon}
