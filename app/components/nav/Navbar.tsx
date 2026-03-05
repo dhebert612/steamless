@@ -13,6 +13,7 @@ import styles from "./Navbar.module.css";
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/browse", label: "Browse" },
+  { href: "/following", label: "Following" },
   { href: "/reports", label: "Reports" },
   { href: "/upcoming", label: "Upcoming" },
   { href: "/compare", label: "Compare" },

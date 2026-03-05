@@ -145,3 +145,10 @@ can you help me create the fetch for good and bad reviews(David)
 - Compare page background prefetching: Prefetch chart data so charts appear immediately when navigating to Compare. Created `lib/compare-prefetch.ts` with cache and `prefetchComparePublic()` for playtime-by-genre, genre-distribution, and value-score APIs. Added `CompareDataPrefetcher` component (runs in layout via `requestIdleCallback` after app load). Added prefetch on Compare link hover in Navbar. Compare page now: initializes state from cache when available, skips loading when prefetched; uses `clearComparePublicCache()` in tests for isolation. (Andrew)
 
 - Profile catalog worth: Added a "Catalog Worth" stat to the profile page showing the total value of all games in the user's Steam library. Created `GET /api/profile/catalog-value?steamId=` that fetches owned games via Steam API and sums prices from the DB catalog (games in our Game table). Returns `{ totalValue, gameCount, pricedGameCount }`; cached 5 min with stale-while-revalidate. Profile stats bar displays the value (e.g. $1,234 or "Free" when all free) with tooltip "Total value of games in your library (based on catalog prices)". Shown only when user has games and steamId; works for any profile view (steamId passed as query param). Added unit tests for the catalog-value route. (Andrew)
+- Add a component that can attach to comments, games and somewhere in the profile where users can add reaction like discord. Make it so they can choose for a list of 5, they can add one at a time and can remove their reaction. (Marco)
+
+- Can you help me get all the items for the feed (Comment, recommendation, reactions)
+(David)
+
+- Can you write tests for this route.
+(David)

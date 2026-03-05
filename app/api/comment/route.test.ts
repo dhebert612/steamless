@@ -4,13 +4,14 @@ import type { NextRequest } from "next/server";
 jest.mock("@crud", () => ({
   createComment: jest.fn(),
   getComments: jest.fn(),
+  getUserById: jest.fn(),
 }));
 
 jest.mock("@/lib/session", () => ({
   getSession: jest.fn(),
 }));
 
-import { createComment, getComments } from "@crud";
+import { createComment, getComments, getUserById } from "@crud";
 import { getSession } from "@/lib/session";
 
 describe("GET /api/comment", () => {
@@ -107,6 +108,7 @@ describe("POST /api/comment", () => {
 
   it("creates comment and returns 201 on success", async () => {
     (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+    (getUserById as jest.Mock).mockResolvedValue({ id: 1, username: "testuser" });
     (createComment as jest.Mock).mockResolvedValue(undefined);
 
     const request = new Request(
@@ -123,6 +125,7 @@ describe("POST /api/comment", () => {
   it("returns 500 when createComment throws", async () => {
     const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     (getSession as jest.Mock).mockResolvedValue({ userId: 1 });
+    (getUserById as jest.Mock).mockResolvedValue({ id: 1, username: "testuser" });
     (createComment as jest.Mock).mockRejectedValue(new Error("DB error"));
 
     const request = new Request(

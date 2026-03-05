@@ -754,3 +754,93 @@ export async function getGenresForGames(
   }
   return map;
 }
+
+export type FeedItem =
+  | { type: "reaction"; id: number; userId: number; username: string; profilePicture: string | null; emoji: string; gameId: number | null; gameName: string | null; commentId: number | null; createdAt: Date; }
+  | { type: "comment"; id: number; userId: number; username: string; profilePicture: string | null; comment: string; gameId: number; gameName: string; createdAt: Date; }
+  | { type: "review"; id: number; userId: number; username: string; profilePicture: string | null; review: boolean; gameId: number; gameName: string; createdAt: Date; };
+
+export async function getFeed(friendIds: number[], page: number, total: number): Promise<{ items: FeedItem[]; hasMore: boolean }> {
+  if (friendIds.length === 0) return { items: [], hasMore: false };
+
+  const skip = (page - 1) * total;
+  // Fetch enough items from each table to cover pagination after combining
+  // We need skip + total + 1 items total, so fetch that many from each table
+  const fetchLimit = skip + total + 1;
+
+  const [reactions, comments, reviews] = await Promise.all([
+    prisma.reaction.findMany({
+      where: { UserId: { in: friendIds } },
+      include: {
+        User: { select: { username: true, profilePicture: true } },
+        Game: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit,
+    }),
+    prisma.commentGame.findMany({
+      where: { UserId: { in: friendIds } },
+      include: {
+        User: { select: { username: true, profilePicture: true } },
+        Game: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit,
+    }),
+    prisma.reviewGame.findMany({
+      where: { UserId: { in: friendIds } },
+      include: {
+        User: { select: { username: true, profilePicture: true } },
+        Game: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit,
+    }),
+  ]);
+
+  const feed: FeedItem[] = [
+    ...reactions.map((r) => ({
+      type: "reaction" as const,
+      id: r.id,
+      userId: r.UserId,
+      username: r.User.username,
+      profilePicture: r.User.profilePicture,
+      emoji: r.emoji,
+      gameId: r.GameId,
+      gameName: r.Game?.name ?? null,
+      commentId: r.CommentId,
+      createdAt: r.createdAt,
+    })),
+    ...comments.map((c) => ({
+      type: "comment" as const,
+      id: c.id,
+      userId: c.UserId,
+      username: c.User.username,
+      profilePicture: c.User.profilePicture,
+      comment: c.comment,
+      gameId: c.Game.id,
+      gameName: c.Game.name,
+      createdAt: c.createdAt,
+    })),
+    ...reviews.map((r) => ({
+      type: "review" as const,
+      id: r.id,
+      userId: r.UserId,
+      username: r.User.username,
+      profilePicture: r.User.profilePicture,
+      review: r.review,
+      gameId: r.Game.id,
+      gameName: r.Game.name,
+      createdAt: r.createdAt,
+    })),
+  ];
+
+  // Sort by createdAt descending (newest first)
+  feed.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+  // Apply pagination AFTER combining and sorting
+  const paginated = feed.slice(skip, skip + total + 1);
+  const hasMore = paginated.length > total;
+
+  return { items: paginated.slice(0, total), hasMore };
+}
