@@ -124,6 +124,7 @@ export default function ProfilePageClient({
   const [user, setUser] = useState(initialUser);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [games, setGames] = useState<OwnedGame[] | null>(null);
+  const [catalogValue, setCatalogValue] = useState<number | null>(null);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [achievements, setAchievements] = useState<GameAchievements[] | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -205,6 +206,14 @@ export default function ProfilePageClient({
         (items) => setFriends(items as Friend[])
       );
     }, 500);
+
+    // Fetch catalog value (total worth of games in library)
+    fetch(`/api/profile/catalog-value?steamId=${user.steamId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (typeof data.totalValue === "number") setCatalogValue(data.totalValue);
+      })
+      .catch(() => {});
 
     return () => clearTimeout(friendsTimeout);
   }, [user.steamId]);
@@ -527,6 +536,16 @@ export default function ProfilePageClient({
               <div className={styles.stat}>
                 <span className={styles.statValue}>{games.length}</span>
                 <span className={styles.statLabel}>Games</span>
+              </div>
+            )}
+            {catalogValue !== null && games && games.length > 0 && (
+              <div className={styles.stat} title="Total value of games in your library (based on catalog prices)">
+                <span className={styles.statValue}>
+                  {catalogValue === 0
+                    ? "Free"
+                    : `$${catalogValue.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+                </span>
+                <span className={styles.statLabel}>Catalog Worth</span>
               </div>
             )}
             {friends && (

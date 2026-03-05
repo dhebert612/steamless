@@ -16,6 +16,7 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "staging"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
 
 # PIPELINE 1: MR Validation (on MR creation/changes)
 lint:
@@ -25,6 +26,18 @@ lint:
     NODE_ENV: development
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
       changes:
         - app/**
         - lib/**
@@ -70,6 +83,18 @@ test:
         - eslint.config.mjs
         - prisma.config.ts
         - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
   before_script:
     - npm ci
     - npx prisma generate
@@ -104,6 +129,18 @@ build_mr:
     PASSWORD: "build-placeholder"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - app/**
+        - lib/**
+        - package.json
+        - tsconfig.json
+        - jest.config.ts
+        - jest.setup.ts
+        - next.config.ts
+        - eslint.config.mjs
+        - prisma.config.ts
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
       changes:
         - app/**
         - lib/**
