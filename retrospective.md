@@ -19,4 +19,20 @@ Loggin issues + how we fixed them
 ### What we want to focus for next sprint
 
 Work on creating the analytics for individual games and for steam overall
-Example: charts, extra user specific metrics on user profile and game specific metrics.
+Example: charts, extra user specific metrics on user profile and game specific metrics. 
+
+
+## 2026-03-05 
+
+### What went well
+We did well with the planning, every task was completed on-time, our bug resolvation from sprint 1 and during sprint 2 was fast and efficient. We completed almost all the features for the whole project except ML, the only thing left is small CSS issues.
+
+
+### What we can change for next sprint 
+More planning, who was doing what, a bit more communication, keeping each other updated. Add a linter for CSS in GitLab 
+
+
+### What we want to focus for next sprint
+Machine Learning, Predictions, Recommendations, Quiz, CSS. Small bugs here and there. 
+
+
