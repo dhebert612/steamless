@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -25,7 +25,25 @@ export default function Navbar({
   currentCurrency?: string;
 }) {
   const [logoError, setLogoError] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const res = await fetch("/api/auth/me");
+        const data = await res.json();
+        setIsLoggedIn(!!data.user);
+      } catch {
+        setIsLoggedIn(false);
+      }
+    };
+    checkAuth();
+  }, []);
+
+  const visibleLinks = navLinks.filter(
+    (link) => link.href !== "/following" || isLoggedIn
+  );
 
   return (
     <nav className={styles.nav}>
@@ -70,7 +88,7 @@ export default function Navbar({
       </div>
 
       <div className={styles.links}>
-        {navLinks.map(({ href, label }) => (
+        {visibleLinks.map(({ href, label }) => (
           <Link
             key={href}
             href={href}
