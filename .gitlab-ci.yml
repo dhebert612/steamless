@@ -15,7 +15,7 @@ workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "staging"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "web"
 
 # Fallback job: always runs on MR so pipeline is never empty (avoids "creation failed")
@@ -193,7 +193,7 @@ unit_test:
     USER: "test-placeholder"
     PASSWORD: "test-placeholder"
   rules:
-    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == "main"
   before_script:
     - npm ci
     - npx prisma generate
@@ -225,7 +225,7 @@ build:
     USER: "build-placeholder"
     PASSWORD: "build-placeholder"
   rules:
-    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == "main"
   before_script:
     - npm ci
     - npx prisma generate
@@ -253,7 +253,7 @@ release:
   stage: release
   image: node:22
   rules:
-    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == "main"
   dependencies:
     - build
   before_script:
