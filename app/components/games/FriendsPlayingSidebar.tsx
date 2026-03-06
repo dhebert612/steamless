@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import type { FriendPlayingGame } from "@/lib/game-types";
 import styles from "./FriendsPlayingSidebar.module.css";
 
@@ -39,7 +40,7 @@ export default function FriendsPlayingSidebar({
                 className={styles.friendLink}
               >
                 {friend.avatarUrl ? (
-                  <img
+                  <Image
                     src={friend.avatarUrl}
                     alt=""
                     className={styles.avatar}

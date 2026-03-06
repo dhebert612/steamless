@@ -1,0 +1,405 @@
+/*
+ * ===================================================================
+ * STEAMLESS DESIGN SYSTEM
+ * Master CSS file with typography, colors, and spacing variables
+ * ===================================================================
+ * 
+ * Typography Scale: Augmented Fourth (1.414 ratio)
+ * Source: https://typescale.com - Augmented Fourth scale
+ * 
+ * Base size: 16px (1rem)
+ * Scale: 1.414 (Augmented Fourth)
+ * 
+ * This file should be imported in globals.css to ensure all
+ * variables are available throughout the application.
+ * ===================================================================
+ */
+
+:root {
+  /* ─────────────────────────────────────────────────────────────────
+   * TYPOGRAPHY SCALE - Augmented Fourth (1.414)
+   * Base: 16px = 1rem
+   * ───────────────────────────────────────────────────────────────── */
+  
+  /* Font sizes */
+  --font-size-xs: 0.707rem;
+  --font-size-sm: 0.75rem;
+  --font-size-base: 1rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-size-4xl: 3rem;
+  --hero-font-size: 7rem;
+
+  /* Line heights */
+  --line-height-tight: 1.2;
+  --line-height-base: 1.5;
+  --line-height-relaxed: 1.75;
+
+  /* Font weights */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* Letter spacing */
+  --letter-spacing-tight: -0.04em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.05em;
+  --letter-spacing-wider: 0.1em;
+
+  /* ─────────────────────────────────────────────────────────────────
+   * SPACING SCALE
+   * Based on 4px base unit for consistent spacing
+   * ───────────────────────────────────────────────────────────────── */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
+  --space-20: 5rem;     /* 80px */
+
+  /* ─────────────────────────────────────────────────────────────────
+   * BORDER RADIUS
+   * ───────────────────────────────────────────────────────────────── */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ─────────────────────────────────────────────────────────────────
+   * TRANSITIONS
+   * ───────────────────────────────────────────────────────────────── */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.3s ease;
+  --transition-bounce: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* ─────────────────────────────────────────────────────────────────
+   * SHADOWS (Subtle, no glows)
+   * ───────────────────────────────────────────────────────────────── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
+
+  /* ─────────────────────────────────────────────────────────────────
+   * 12-COLUMN GRID SYSTEM
+   * ───────────────────────────────────────────────────────────────── */
+  --grid-columns: 12;
+  --grid-gutter: 1.5rem;       /* 24px gap between columns */
+  --grid-margin: 1.5rem;       /* 24px margin on sides */
+  --grid-max-width: 1400px;    /* Maximum container width */
+  
+  /* Column span calculations */
+  --col-1: calc(100% / 12 * 1);
+  --col-2: calc(100% / 12 * 2);
+  --col-3: calc(100% / 12 * 3);
+  --col-4: calc(100% / 12 * 4);
+  --col-5: calc(100% / 12 * 5);
+  --col-6: calc(100% / 12 * 6);
+  --col-7: calc(100% / 12 * 7);
+  --col-8: calc(100% / 12 * 8);
+  --col-9: calc(100% / 12 * 9);
+  --col-10: calc(100% / 12 * 10);
+  --col-11: calc(100% / 12 * 11);
+  --col-12: 100%;
+
+  /* ─────────────────────────────────────────────────────────────────
+   * COLOR PALETTE - LIGHT THEME
+   * Clean, professional colors without green/neon
+   * ───────────────────────────────────────────────────────────────── */
+  
+  /* Core colors */
+  --background: #ffffff;
+  --foreground: #171717;
+  --primary-color: #0f0f0f;
+  
+  /* Surface colors */
+  --surface-primary: #ffffff;
+  --surface-secondary: #f5f5f5;
+  --surface-tertiary: #ebebeb;
+  
+  /* Legacy aliases (for backward compatibility) */
+  --secondary-color: #f5f5f5;
+  --tertiary-color: #ebebeb;
+  
+  /* Border colors */
+  --border-color: #e0e0e0;
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --border-strong: rgba(0, 0, 0, 0.12);
+  
+  /* Text colors */
+  --text-color: #171717;
+  --text-secondary: #666666;
+  --text-muted: #999999;
+  --text-inverse: #ffffff;
+  
+  /* Accent colors - Blue palette */
+  --accent-color: #0066cc;
+  --accent-hover: #0052a3;
+  --accent-active: #003d7a;
+  --accent-subtle: rgba(0, 102, 204, 0.1);
+  --accent-muted: rgba(0, 102, 204, 0.15);
+  --highlight-color: #004a94;
+  
+  /* Status colors (replacing green with blue tones) */
+  --status-positive: #0066cc;       /* Blue instead of green for success */
+  --status-positive-bg: #e6f0fa;    /* Light blue background */
+  --status-positive-border: #b3d1f0;
+  --status-positive-text: #004a94;
+  
+  --status-negative: #dc2626;       /* Red for errors */
+  --status-negative-bg: #fef2f2;
+  --status-negative-border: #fecaca;
+  --status-negative-text: #991b1b;
+  
+  --status-warning: #d97706;        /* Amber for warnings */
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fcd34d;
+  --status-warning-text: #92400e;
+  
+  --status-info: #0284c7;           /* Sky blue for info */
+  --status-info-bg: #f0f9ff;
+  --status-info-border: #bae6fd;
+  --status-info-text: #075985;
+  
+  /* Online/Offline status (using blue instead of green) */
+  --status-online: #0066cc;
+  --status-offline: #9ca3af;
+  
+  /* Badge colors */
+  --badge-default: rgba(0, 102, 204, 0.85);
+  --badge-featured: rgba(139, 92, 246, 0.85);    /* Purple */
+  --badge-sale: rgba(245, 158, 11, 0.85);        /* Amber */
+  --badge-new: rgba(99, 102, 241, 0.85);         /* Indigo */
+  
+  /* Interactive states */
+  --hover-overlay: rgba(0, 0, 0, 0.04);
+  --active-overlay: rgba(0, 0, 0, 0.08);
+  --focus-ring: rgba(0, 102, 204, 0.2);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+ * DARK THEME
+ * ───────────────────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+    --primary-color: #0f0f0f;
+    
+    /* Surface colors */
+    --surface-primary: #0f0f0f;
+    --surface-secondary: #1e293b;
+    --surface-tertiary: #0f172a;
+    
+    /* Legacy aliases */
+    --secondary-color: #1e293b;
+    --tertiary-color: #0f172a;
+    
+    /* Border colors */
+    --border-color: #334155;
+    --border-subtle: rgba(255, 255, 255, 0.05);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    
+    /* Text colors */
+    --text-color: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --text-inverse: #171717;
+    
+    /* Accent colors - Slightly brighter for dark mode */
+    --accent-color: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-active: #2563eb;
+    --accent-subtle: rgba(59, 130, 246, 0.15);
+    --accent-muted: rgba(59, 130, 246, 0.2);
+    --highlight-color: #1d4ed8;
+    
+    /* Status colors */
+    --status-positive: #3b82f6;
+    --status-positive-bg: rgba(59, 130, 246, 0.15);
+    --status-positive-border: rgba(59, 130, 246, 0.3);
+    --status-positive-text: #93c5fd;
+    
+    --status-negative: #ef4444;
+    --status-negative-bg: rgba(239, 68, 68, 0.15);
+    --status-negative-border: rgba(239, 68, 68, 0.3);
+    --status-negative-text: #fca5a5;
+    
+    --status-warning: #f59e0b;
+    --status-warning-bg: rgba(245, 158, 11, 0.15);
+    --status-warning-border: rgba(245, 158, 11, 0.3);
+    --status-warning-text: #fcd34d;
+    
+    --status-info: #0ea5e9;
+    --status-info-bg: rgba(14, 165, 233, 0.15);
+    --status-info-border: rgba(14, 165, 233, 0.3);
+    --status-info-text: #7dd3fc;
+    
+    /* Online/Offline status */
+    --status-online: #60a5fa;
+    --status-offline: #6b7280;
+    
+    /* Badge colors */
+    --badge-default: rgba(59, 130, 246, 0.85);
+    --badge-featured: rgba(139, 92, 246, 0.85);
+    --badge-sale: rgba(245, 158, 11, 0.85);
+    --badge-new: rgba(99, 102, 241, 0.85);
+    
+    /* Interactive states */
+    --hover-overlay: rgba(255, 255, 255, 0.04);
+    --active-overlay: rgba(255, 255, 255, 0.08);
+    --focus-ring: rgba(59, 130, 246, 0.3);
+    
+    /* Shadows - adjusted for dark mode */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* Manual dark theme override */
+html[data-theme="dark"] {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --primary-color: #0f0f0f;
+  
+  --surface-primary: #0f0f0f;
+  --surface-secondary: #1e293b;
+  --surface-tertiary: #0f172a;
+  
+  --secondary-color: #1e293b;
+  --tertiary-color: #0f172a;
+  
+  --border-color: #334155;
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  
+  --text-color: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #171717;
+  
+  --accent-color: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-active: #2563eb;
+  --accent-subtle: rgba(59, 130, 246, 0.15);
+  --accent-muted: rgba(59, 130, 246, 0.2);
+  --highlight-color: #1d4ed8;
+  
+  --status-positive: #3b82f6;
+  --status-positive-bg: rgba(59, 130, 246, 0.15);
+  --status-positive-border: rgba(59, 130, 246, 0.3);
+  --status-positive-text: #93c5fd;
+  
+  --status-negative: #ef4444;
+  --status-negative-bg: rgba(239, 68, 68, 0.15);
+  --status-negative-border: rgba(239, 68, 68, 0.3);
+  --status-negative-text: #fca5a5;
+  
+  --status-warning: #f59e0b;
+  --status-warning-bg: rgba(245, 158, 11, 0.15);
+  --status-warning-border: rgba(245, 158, 11, 0.3);
+  --status-warning-text: #fcd34d;
+  
+  --status-info: #0ea5e9;
+  --status-info-bg: rgba(14, 165, 233, 0.15);
+  --status-info-border: rgba(14, 165, 233, 0.3);
+  --status-info-text: #7dd3fc;
+  
+  --status-online: #60a5fa;
+  --status-offline: #6b7280;
+  
+  --badge-default: rgba(59, 130, 246, 0.85);
+  --badge-featured: rgba(139, 92, 246, 0.85);
+  --badge-sale: rgba(245, 158, 11, 0.85);
+  --badge-new: rgba(99, 102, 241, 0.85);
+  
+  --hover-overlay: rgba(255, 255, 255, 0.04);
+  --active-overlay: rgba(255, 255, 255, 0.08);
+  --focus-ring: rgba(59, 130, 246, 0.3);
+  
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
+}
+
+/* Manual light theme override */
+html[data-theme="light"] {
+  --background: #ffffff;
+  --foreground: #171717;
+  --primary-color: #0f0f0f;
+  
+  --surface-primary: #ffffff;
+  --surface-secondary: #f5f5f5;
+  --surface-tertiary: #ebebeb;
+  
+  --secondary-color: #f5f5f5;
+  --tertiary-color: #ebebeb;
+  
+  --border-color: #e0e0e0;
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --border-strong: rgba(0, 0, 0, 0.12);
+  
+  --text-color: #171717;
+  --text-secondary: #666666;
+  --text-muted: #999999;
+  --text-inverse: #ffffff;
+  
+  --accent-color: #0066cc;
+  --accent-hover: #0052a3;
+  --accent-active: #003d7a;
+  --accent-subtle: rgba(0, 102, 204, 0.1);
+  --accent-muted: rgba(0, 102, 204, 0.15);
+  --highlight-color: #004a94;
+  
+  --status-positive: #0066cc;
+  --status-positive-bg: #e6f0fa;
+  --status-positive-border: #b3d1f0;
+  --status-positive-text: #004a94;
+  
+  --status-negative: #dc2626;
+  --status-negative-bg: #fef2f2;
+  --status-negative-border: #fecaca;
+  --status-negative-text: #991b1b;
+  
+  --status-warning: #d97706;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fcd34d;
+  --status-warning-text: #92400e;
+  
+  --status-info: #0284c7;
+  --status-info-bg: #f0f9ff;
+  --status-info-border: #bae6fd;
+  --status-info-text: #075985;
+  
+  --status-online: #0066cc;
+  --status-offline: #9ca3af;
+  
+  --badge-default: rgba(0, 102, 204, 0.85);
+  --badge-featured: rgba(139, 92, 246, 0.85);
+  --badge-sale: rgba(245, 158, 11, 0.85);
+  --badge-new: rgba(99, 102, 241, 0.85);
+  
+  --hover-overlay: rgba(0, 0, 0, 0.04);
+  --active-overlay: rgba(0, 0, 0, 0.08);
+  --focus-ring: rgba(0, 102, 204, 0.2);
+  
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
+}

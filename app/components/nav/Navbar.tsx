@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { prefetchReportsPublic } from "@/lib/reports-prefetch";
 import { LoginButton } from "./Login/LoginButton";
 import { CurrencySelector } from "./CurrencySelector";
 import { ThemeToggle } from "./ThemeToggle";
@@ -12,10 +13,18 @@ import styles from "./Navbar.module.css";
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/browse", label: "Browse" },
+  { href: "/following", label: "Following", requiresAuth: true },
   { href: "/reports", label: "Reports" },
-  { href: "/upcoming", label: "Upcoming" },
-  { href: "/compare", label: "Compare" },
+  // { href: "/upcoming", label: "Upcoming" }, // Hidden for now
+  { href: "/compare", label: "Compare", requiresAuth: true },
 ] as const;
+
+interface User {
+  userId: number;
+  steamId?: string;
+  username?: string;
+  avatar?: string;
+}
 
 export default function Navbar({
   currentCurrency,
@@ -23,7 +32,16 @@ export default function Navbar({
   currentCurrency?: string;
 }) {
   const [logoError, setLogoError] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const pathname = usePathname();
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        setUser(data.user ?? null);
+      });
+  }, []);
 
   return (
     <nav className={styles.nav}>
@@ -43,36 +61,15 @@ export default function Navbar({
         </Link>
       </div>
 
-      <div className={styles.searchWrapper}>
-        <svg
-          className={styles.searchIcon}
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.35-4.35" />
-        </svg>
-        <input
-          type="text"
-          placeholder="Search..."
-          className={styles.search}
-          aria-label="Search"
-        />
-      </div>
-
       <div className={styles.links}>
-        {navLinks.map(({ href, label }) => (
+        {navLinks
+          .filter((link) => !('requiresAuth' in link && link.requiresAuth) || user)
+          .map(({ href, label }) => (
           <Link
             key={href}
             href={href}
             className={pathname === href || (href !== "/" && pathname.startsWith(href + "/")) ? styles.active : undefined}
+            onMouseEnter={href === "/reports" ? () => prefetchReportsPublic() : undefined}
           >
             {label}
           </Link>

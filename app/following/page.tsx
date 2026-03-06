@@ -1,0 +1,329 @@
+'use client';
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import styles from "./page.module.css";
+import { EMOJI_MAP, type EmojiType } from "@/lib/emojiConfig";
+
+interface FeedItem {
+    type: "reaction" | "comment" | "review";
+    id: number;
+    userId: number;
+    username: string;
+    profilePicture: string | null;
+    emoji?: string;
+    gameId?: number | null;
+    gameName?: string | null;
+    commentId?: number | null;
+    comment?: string;
+    review?: boolean;
+    createdAt: string;
+}
+
+interface Friend {
+    steamid: string;
+    personaname?: string;
+    avatarfull?: string;
+    personastate?: number;
+    lastlogoff?: number;
+}
+
+function formatTimeAgo(dateString: string): string {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffSecs = Math.floor(diffMs / 1000);
+    const diffMins = Math.floor(diffSecs / 60);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffSecs < 60) return 'just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+const PAGE_SIZE = 12;
+const POLL_INTERVAL = 30000; // 30 seconds
+
+interface FeedCache {
+    data: FeedItem[];
+    timestamp: number;
+}
+
+function getStatusText(personastate?: number): string {
+    switch (personastate) {
+        case 1: return "Online";
+        case 2: return "Busy";
+        case 3: return "Away";
+        case 4: return "Snooze";
+        case 5: return "Looking to trade";
+        case 6: return "Looking to play";
+        default: return "Offline";
+    }
+}
+
+export default function Following() {
+    const [feed, setFeed] = useState<FeedItem[]>([]);
+    const [friends, setFriends] = useState<Friend[]>([]);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(true);
+    const [loading, setLoading] = useState(false);
+    const [initialLoad, setInitialLoad] = useState(true);
+    const [friendsLoading, setFriendsLoading] = useState(true);
+    const sentinelRef = useRef<HTMLDivElement | null>(null);
+    const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+    const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+    const feedCacheRef = useRef<Map<number, FeedCache>>(new Map());
+    const lastRefreshRef = useRef<number>(0);
+
+    const fetchFeed = useCallback(async (pageNum: number) => {
+        if (loading) return;
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/feed?page=${pageNum}&total=${PAGE_SIZE}`);
+            if (!res.ok) throw new Error("Failed to fetch feed");
+            const data: { items: FeedItem[]; hasMore: boolean } = await res.json();
+            
+            // Update cache
+            feedCacheRef.current.set(pageNum, {
+                data: data.items,
+                timestamp: Date.now(),
+            });
+            lastRefreshRef.current = Date.now();
+
+            setFeed((prev) => pageNum === 1 ? data.items : [...prev, ...data.items]);
+            setHasMore(data.hasMore);
+            setPage(pageNum);
+        } catch (err) {
+            console.error("Feed fetch error:", err);
+        } finally {
+            setLoading(false);
+            setInitialLoad(false);
+        }
+    }, [loading]);
+
+    // Fetch friends list
+    useEffect(() => {
+        async function fetchFriends() {
+            try {
+                const meRes = await fetch('/api/auth/me');
+                if (!meRes.ok) return;
+                const meData = await meRes.json();
+                const steamId = meData.user?.steamId;
+                if (!steamId) return;
+
+                const friendsRes = await fetch(`/api/profile/steam/friends?steamId=${steamId}`);
+                if (!friendsRes.ok) return;
+                const friendsData = await friendsRes.json();
+                
+                // Sort: online first, then by name
+                const sorted = (friendsData.friends || []).sort((a: Friend, b: Friend) => {
+                    const aOnline = a.personastate && a.personastate > 0 ? 1 : 0;
+                    const bOnline = b.personastate && b.personastate > 0 ? 1 : 0;
+                    if (aOnline !== bOnline) return bOnline - aOnline;
+                    return (a.personaname || '').localeCompare(b.personaname || '');
+                });
+                setFriends(sorted);
+            } catch (err) {
+                console.error('Failed to fetch friends:', err);
+            } finally {
+                setFriendsLoading(false);
+            }
+        }
+        fetchFriends();
+    }, []);
+
+    // Initial load
+    useEffect(() => {
+        fetchFeed(1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Setup polling for new feed updates
+    useEffect(() => {
+        const startPolling = () => {
+            pollIntervalRef.current = setInterval(() => {
+                // Only poll if page is visible
+                if (document.visibilityState === 'visible' && !loading && initialLoad === false) {
+                    fetchFeed(1);
+                }
+            }, POLL_INTERVAL);
+        };
+
+        const stopPolling = () => {
+            if (pollIntervalRef.current) {
+                clearInterval(pollIntervalRef.current);
+                pollIntervalRef.current = null;
+            }
+        };
+
+        // Start polling
+        startPolling();
+
+        // Listen for visibility changes
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                startPolling();
+            } else {
+                stopPolling();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            stopPolling();
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [loading, initialLoad, fetchFeed]);
+
+    // Infinite scroll via IntersectionObserver on the scroll container
+    useEffect(() => {
+        if (!sentinelRef.current || !hasMore) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !loading) {
+                    fetchFeed(page + 1);
+                }
+            },
+            { root: scrollAreaRef.current, rootMargin: "200px" }
+        );
+
+        observer.observe(sentinelRef.current);
+        return () => observer.disconnect();
+    }, [hasMore, loading, page, fetchFeed]);
+
+    return (
+        <div className={styles.pageWrapper}>
+            <div className={styles.container}>
+                <h1 className={styles.title}>Following Feed</h1>
+
+                <div ref={scrollAreaRef} className={styles.scrollArea}>
+                {initialLoad && (
+                    <div className={styles.loadingContainer}>
+                        <div className={styles.spinner} />
+                        <p>Loading feed...</p>
+                    </div>
+                )}
+
+                {!initialLoad && feed.length === 0 && (
+                    <p className={styles.empty}>No activity from friends yet.</p>
+                )}
+
+                <div className={styles.feed}>
+                    {feed.map((item, index) => (
+                        <div key={`${item.type}-${item.id}-${index}`} className={styles.card}>
+                            {/* Top row: avatar + user info */}
+                            <div className={styles.cardTop}>
+                                <Image
+                                    src={item.profilePicture || "/default-avatar.png"}
+                                    alt={item.username}
+                                    width={44}
+                                    height={44}
+                                    className={styles.avatar}
+                                    unoptimized
+                                />
+                                <div className={styles.cardHeader}>
+                                    <div className={styles.userRow}>
+                                        <span className={styles.username}>{item.username}</span>
+                                        <span className={styles.action}>
+                                            {item.type === "review"
+                                                ? "reviewed"
+                                                : item.type === "comment"
+                                                ? "commented on"
+                                                : "reacted to"}
+                                        </span>
+                                    </div>
+                                    <span className={styles.timestamp}>{formatTimeAgo(item.createdAt)}</span>
+                                </div>
+                            </div>
+
+                            {/* Content area */}
+                            {item.type === "review" && item.review !== undefined && (
+                                <span className={`${styles.reviewBadge} ${item.review ? styles.positive : styles.negative}`}>
+                                    {item.review ? "👍 Recommended" : "👎 Not Recommended"}
+                                </span>
+                            )}
+
+                            {item.type === "comment" && item.comment && (
+                                <p className={styles.commentText}>&ldquo;{item.comment}&rdquo;</p>
+                            )}
+
+                            {item.type === "reaction" && item.emoji && (
+                                <span className={styles.reactionEmoji}>
+                                    {EMOJI_MAP[item.emoji as EmojiType] || item.emoji}
+                                </span>
+                            )}
+
+                            {/* Game preview image */}
+                            {item.gameId && (
+                                <Link href={`/games/${item.gameId}`} className={styles.gamePreview}>
+                                    <Image
+                                        src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${item.gameId}/library_600x900.jpg`}
+                                        alt={item.gameName || "Game"}
+                                        width={460}
+                                        height={15}
+                                        className={styles.gameImage}
+                                        unoptimized
+                                    />
+                                </Link>
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                {/* Sentinel element for infinite scroll */}
+                <div ref={sentinelRef} className={styles.sentinel}>
+                    {loading && !initialLoad && (
+                        <div className={styles.loadingContainer}>
+                            <div className={styles.spinner} />
+                        </div>
+                    )}
+                </div>
+
+                {!hasMore && feed.length > 0 && (
+                    <p className={styles.endMessage}>You&apos;re all caught up!</p>
+                )}
+            </div>
+            </div>
+
+            {/* Friends Sidebar */}
+            <aside className={styles.sidebar}>
+                <h2 className={styles.sidebarTitle}>Friends</h2>
+                <div className={styles.friendsList}>
+                    {friendsLoading ? (
+                        <div className={styles.sidebarLoading}>
+                            <div className={styles.spinner} />
+                        </div>
+                    ) : friends.length === 0 ? (
+                        <p className={styles.noFriends}>No friends found</p>
+                    ) : (
+                        friends.map((friend) => (
+                            <div key={friend.steamid} className={styles.friendItem}>
+                                <div className={styles.friendAvatarWrapper}>
+                                    <Image
+                                        src={friend.avatarfull || "/default-avatar.png"}
+                                        alt={friend.personaname || "Friend"}
+                                        width={36}
+                                        height={36}
+                                        className={styles.friendAvatar}
+                                        unoptimized
+                                    />
+                                    <span className={`${styles.statusDot} ${friend.personastate && friend.personastate > 0 ? styles.online : styles.offline}`} />
+                                </div>
+                                <div className={styles.friendInfo}>
+                                    <span className={styles.friendName}>{friend.personaname || "Unknown"}</span>
+                                    <span className={styles.friendStatus}>{getStatusText(friend.personastate)}</span>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </aside>
+        </div>
+    );
+}

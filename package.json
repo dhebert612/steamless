@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "postbuild": "mkdir -p .next/cache/fetch-cache .next/cache/images || true",
+    "start": "mkdir -p .next/cache/fetch-cache .next/cache/images && next start",
     "seed:blob": "npx tsx scripts/seed-blob.ts",
     "lint": "eslint",
     "azurite": "azurite --silent --location .azurite --debug .azurite/debug.log --skipApiVersionCheck",
@@ -24,11 +25,11 @@
     "test:ci": "npm run test:unit:coverage && playwright test --reporter=html"
   },
   "dependencies": {
+    "@amcharts/amcharts5": "^5.16.0",
     "@azure/storage-blob": "^12.30.0",
     "@prisma/adapter-mssql": "^7.3.0",
     "@prisma/client": "7.3.0",
-    "dotenv": "^17.2.3",
-    "event-target-shim": "^6.0.2",
+    "dotenv": "^17.2.3",    "event-target-shim": "^6.0.2",
     "iron-session": "^8.0.4",
     "mssql": "^12.2.0",
     "next": "16.1.6",
@@ -51,6 +52,7 @@
     "eslint-config-next": "16.1.6",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
+    "jest-junit": "^16.0.0",
     "msw": "^2.12.7",
     "prisma": "^7.4.0",
     "ts-node": "^10.9.2",

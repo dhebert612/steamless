@@ -88,3 +88,73 @@ Finish browse page
 
 ### Issues
 No major issues other then rebasing
+
+## 2026-02-25
+
+### What we did
+Fill out Issue board for Sprint 2
+Set up local DB, but not blob storage
+
+## Issues
+Ran into issue with localDB setup, but is now fixed
+
+## What we're working on
+Optimize pipeline
+Caching DB queries with Redis
+Finish online status/last logged in
+Start charts
+Start Average Hours played for game
+
+## 2026-02-26
+
+### What we did
+Display average time users play individual games
+CI pipeline file
+Online/offline status
+User Game stats and achievements vs global
+Game specific stats
+Comparing friends stats
+
+## Issues
+Discussing how we want to go about caching
+Displaying test coverage in MRs
+
+## What we're working on
+Basic Cache setup
+Reactions for comments, games, profiles
+Compare page with different analytical charts
+Comparing players achievements and game specific stats
+
+## 2026-03-02
+
+### What we did
+Changed Redis caching to Next caching
+Add more CI/CD coverage tests so that it appears in analytics
+Finish Reactions, just need to modify DB schema
+Finished Game achievements in Profile
+Added some basic graphs and charts
+
+## Issues
+Caching bug on Azure. Can't find .next file
+Unique keys for reactions. Ended up dropping
+
+## What we're working on
+Change DB for deployment/production.
+Adding to the feed. (Friends comments/reactions)
+Finishing up some basic charts
+Adding value of profile to profile page.
+
+## 2026-03-04
+
+### What we did
+Merged reactions
+Good progress on feed (reactions/comments/recommendations)
+Finish all stats on profile
+Fixed issue with Redis caching
+
+## Issues
+Redis caching (Fixed)
+
+## What we're working on
+Finish tests and implementations on Stats page
+Implement CSS changes (UI)

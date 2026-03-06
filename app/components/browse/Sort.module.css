@@ -5,54 +5,99 @@
 
 .sortButton {
   padding: 0.75rem 1.5rem;
-  background-color: #1a1a1a;
-  color: #fff;
-  border: 1px solid #333;
+  background-color: var(--background);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   cursor: pointer;
-  font-size: 0.95rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, border-color 0.2s;
   min-width: 180px;
   justify-content: space-between;
 }
 
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sortButton {
+    background-color: #1a1a1a;
+    border-color: #333;
+  }
+}
+
+html[data-theme="light"] .sortButton {
+  background-color: var(--background);
+  border-color: var(--border-color);
+}
+
 .sortButton:hover {
-  background-color: #252525;
-  border-color: #444;
+  background-color: var(--tertiary-color);
+  border-color: var(--text-secondary);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sortButton:hover {
+    background-color: #252525;
+    border-color: #444;
+  }
+}
+
+html[data-theme="light"] .sortButton:hover {
+  background-color: var(--tertiary-color);
+  border-color: var(--text-secondary);
 }
 
 .arrow {
-  font-size: 0.75rem;
-  color: #888;
+  color: var(--text-secondary);
 }
 
 .sortDropdown {
   position: absolute;
   top: calc(100% + 0.5rem);
   right: 0;
-  background-color: #1a1a1a;
-  border: 1px solid #333;
+  background-color: var(--background);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   min-width: 220px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   z-index: 1000;
   overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sortDropdown {
+    background-color: #1a1a1a;
+    border-color: #333;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+}
+
+html[data-theme="light"] .sortDropdown {
+  background-color: var(--background);
+  border-color: var(--border-color);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .sortOption {
   width: 100%;
   padding: 0.75rem 1rem;
   background-color: transparent;
-  color: #bbb;
+  color: var(--text-secondary);
   border: none;
   text-align: left;
   cursor: pointer;
-  font-size: 0.9rem;
   transition: background-color 0.2s, color 0.2s;
-  border-bottom: 1px solid #252525;
+  border-bottom: 1px solid var(--border-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sortOption {
+    border-bottom-color: #252525;
+  }
+}
+
+html[data-theme="light"] .sortOption {
+  border-bottom-color: var(--border-color);
 }
 
 .sortOption:last-child {
@@ -60,12 +105,36 @@
 }
 
 .sortOption:hover {
-  background-color: #252525;
-  color: #fff;
+  background-color: rgba(0, 102, 204, 0.08);
+  color: var(--text-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sortOption:hover {
+    background-color: #252525;
+    color: #fff;
+  }
+}
+
+html[data-theme="light"] .sortOption:hover {
+  background-color: rgba(0, 102, 204, 0.08);
+  color: var(--text-color);
 }
 
 .sortOption.selected {
-  background-color: #333;
-  color: #fff;
+  background-color: rgba(0, 102, 204, 0.12);
+  color: var(--accent-color);
   font-weight: 500;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sortOption.selected {
+    background-color: #333;
+    color: #fff;
+  }
+}
+
+html[data-theme="light"] .sortOption.selected {
+  background-color: rgba(0, 102, 204, 0.12);
+  color: var(--accent-color);
 }

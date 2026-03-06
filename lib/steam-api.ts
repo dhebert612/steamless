@@ -561,6 +561,18 @@ export interface SteamFriend {
   friend_since: number; // unix timestamp
   personaname?: string;
   avatarfull?: string;
+  /**
+   * Steam persona state indicating online status:
+   * 0 = Offline, 1 = Online, 2 = Busy, 3 = Away, 4 = Snooze, 5 = Looking to trade, 6 = Looking to play
+   * Any value >= 1 means the user is currently online in some capacity.
+   */
+  personastate?: number;
+  /**
+   * Unix timestamp of when the user last logged off.
+   * Only available if the user's profile visibility allows it.
+   * Used to display "Last seen X ago" for offline friends.
+   */
+  lastlogoff?: number;
 }
 
 /**
@@ -584,7 +596,13 @@ export async function getSteamFriendList(
 
     // Enrich with player summaries (batch up to 100 at a time)
     const steamIds = friends.map((f: Record<string, unknown>) => f.steamid as string);
-    const summaryMap = new Map<string, { personaname: string; avatarfull: string }>();
+    // Store enriched player data including online status and last logoff time
+    const summaryMap = new Map<string, {
+      personaname: string;
+      avatarfull: string;
+      personastate?: number;
+      lastlogoff?: number;
+    }>();
 
     for (let i = 0; i < steamIds.length; i += 100) {
       const batch = steamIds.slice(i, i + 100).join(",");
@@ -600,6 +618,10 @@ export async function getSteamFriendList(
             summaryMap.set(p.steamid, {
               personaname: p.personaname ?? "",
               avatarfull: p.avatarfull ?? "",
+              // personastate: 0=Offline, 1=Online, 2=Busy, 3=Away, 4=Snooze, 5=Looking to trade, 6=Looking to play
+              personastate: typeof p.personastate === "number" ? p.personastate : undefined,
+              // lastlogoff: Unix timestamp of when user went offline (if profile allows visibility)
+              lastlogoff: typeof p.lastlogoff === "number" ? p.lastlogoff : undefined,
             });
           }
         }
@@ -617,6 +639,8 @@ export async function getSteamFriendList(
         friend_since: (f.friend_since as number) ?? 0,
         personaname: summary?.personaname,
         avatarfull: summary?.avatarfull,
+        personastate: summary?.personastate,
+        lastlogoff: summary?.lastlogoff,
       };
     });
   } catch {
@@ -818,6 +842,364 @@ export async function getSteamPlayerAchievements(
       achievements,
       gameName: stats.gameName ?? "",
     };
+  } catch {
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GLOBAL ACHIEVEMENT PERCENTAGES
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Global achievement unlock percentage */
+export interface SteamGlobalAchievement {
+  name: string;
+  percent: number;
+}
+
+const globalAchievementCache = new Map<
+  number,
+  { data: SteamGlobalAchievement[]; expiresAt: number }
+>();
+const globalAchievementInFlight = new Map<number, Promise<SteamGlobalAchievement[] | null>>();
+const GLOBAL_ACHIEVEMENT_CACHE_SECONDS = 3600; // 1 hour
+
+/**
+ * Fetches global achievement unlock percentages for a game.
+ * No API key required. Cached for 1 hour.
+ * @param appId Steam App ID
+ * @returns Array of achievements with their global unlock percentages
+ */
+export async function getSteamGlobalAchievementPercentages(
+  appId: number
+): Promise<SteamGlobalAchievement[] | null> {
+  const cached = globalAchievementCache.get(appId);
+  if (cached && isCacheValid(cached)) return cached.data;
+
+  const existing = globalAchievementInFlight.get(appId);
+  if (existing) return existing;
+
+  const promise = fetchGlobalAchievementPercentages(appId);
+  globalAchievementInFlight.set(appId, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      globalAchievementCache.set(appId, {
+        data: result,
+        expiresAt: Date.now() + GLOBAL_ACHIEVEMENT_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    globalAchievementInFlight.delete(appId);
+  }
+}
+
+async function fetchGlobalAchievementPercentages(
+  appId: number
+): Promise<SteamGlobalAchievement[] | null> {
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid=${appId}`,
+      { next: { revalidate: GLOBAL_ACHIEVEMENT_CACHE_SECONDS } }
+    );
+    const data = (await res.json()) as {
+      achievementpercentages?: {
+        achievements?: Array<{ name: string; percent: number }>;
+      };
+    };
+    const achievements = data?.achievementpercentages?.achievements;
+    if (!Array.isArray(achievements)) return null;
+
+    return achievements.map((a) => ({
+      name: a.name,
+      percent: a.percent,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FULL GAME SCHEMA (ACHIEVEMENTS + STATS)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Stat definition from game schema */
+export interface SteamStatSchema {
+  name: string;
+  displayName: string;
+}
+
+/** Full game schema including achievements and stats */
+export interface SteamGameSchema {
+  gameName: string;
+  achievements: SteamAchievementSchema[];
+  stats: SteamStatSchema[];
+}
+
+const gameSchemaCache = new Map<
+  string,
+  { data: SteamGameSchema; expiresAt: number }
+>();
+const gameSchemaInFlight = new Map<string, Promise<SteamGameSchema | null>>();
+const GAME_SCHEMA_CACHE_SECONDS = 86400; // 24 hours
+
+/**
+ * Fetches the full game schema including achievements AND stats definitions.
+ * Requires STEAM_API_KEY. Cached for 24 hours.
+ * @param appId Steam App ID
+ * @param lang Language code (default: english)
+ * @returns Game schema with achievements and stats arrays
+ */
+export async function getSteamFullSchemaForGame(
+  appId: number,
+  lang = "english"
+): Promise<SteamGameSchema | null> {
+  const cacheKey = `${appId}:${lang}`;
+  const cached = gameSchemaCache.get(cacheKey);
+  if (cached && isCacheValid(cached)) return cached.data;
+
+  const existing = gameSchemaInFlight.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = fetchFullSchemaForGame(appId, lang);
+  gameSchemaInFlight.set(cacheKey, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      gameSchemaCache.set(cacheKey, {
+        data: result,
+        expiresAt: Date.now() + GAME_SCHEMA_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    gameSchemaInFlight.delete(cacheKey);
+  }
+}
+
+async function fetchFullSchemaForGame(
+  appId: number,
+  lang: string
+): Promise<SteamGameSchema | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?key=${apiKey}&appid=${appId}&l=${lang}`,
+      { next: { revalidate: GAME_SCHEMA_CACHE_SECONDS } }
+    );
+    const data = (await res.json()) as {
+      game?: {
+        gameName?: string;
+        availableGameStats?: {
+          achievements?: Array<{
+            name: string;
+            displayName: string;
+            description: string;
+            hidden?: number;
+            icon?: string;
+            icongray?: string;
+          }>;
+          stats?: Array<{
+            name: string;
+            displayName?: string;
+          }>;
+        };
+      };
+    };
+
+    const game = data?.game;
+    if (!game) return null;
+
+    const rawAchievements = game.availableGameStats?.achievements ?? [];
+    const rawStats = game.availableGameStats?.stats ?? [];
+
+    return {
+      gameName: game.gameName ?? "",
+      achievements: rawAchievements.map((a) => ({
+        name: a.name,
+        displayName: a.displayName ?? a.name,
+        description: a.description ?? "",
+        hidden: a.hidden === 1,
+        icon: a.icon ?? "",
+        icongray: a.icongray ?? "",
+      })),
+      stats: rawStats.map((s) => ({
+        name: s.name,
+        displayName: s.displayName || s.name,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   USER STATS FOR GAME
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** User stat value */
+export interface SteamUserStat {
+  name: string;
+  value: number;
+}
+
+const userStatsCache = new Map<
+  string,
+  { data: SteamUserStat[]; expiresAt: number }
+>();
+const userStatsInFlight = new Map<string, Promise<SteamUserStat[] | null>>();
+const USER_STATS_CACHE_SECONDS = 300; // 5 minutes
+
+/**
+ * Fetches a user's stats for a specific game.
+ * Requires STEAM_API_KEY. Cached for 5 minutes.
+ * @param steamId Steam user ID
+ * @param appId Steam App ID
+ * @returns Array of user stats with values
+ */
+export async function getSteamUserStatsForGame(
+  steamId: string,
+  appId: number
+): Promise<SteamUserStat[] | null> {
+  const cacheKey = `${steamId}:${appId}`;
+  const cached = userStatsCache.get(cacheKey);
+  if (cached && isCacheValid(cached)) return cached.data;
+
+  const existing = userStatsInFlight.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = fetchUserStatsForGame(steamId, appId);
+  userStatsInFlight.set(cacheKey, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      userStatsCache.set(cacheKey, {
+        data: result,
+        expiresAt: Date.now() + USER_STATS_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    userStatsInFlight.delete(cacheKey);
+  }
+}
+
+async function fetchUserStatsForGame(
+  steamId: string,
+  appId: number
+): Promise<SteamUserStat[] | null> {
+  const apiKey = process.env.STEAM_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUserStats/GetUserStatsForGame/v2/?key=${apiKey}&steamid=${steamId}&appid=${appId}`,
+      { next: { revalidate: USER_STATS_CACHE_SECONDS } }
+    );
+    const data = (await res.json()) as {
+      playerstats?: {
+        stats?: Array<{ name: string; value: number }>;
+      };
+    };
+
+    const stats = data?.playerstats?.stats;
+    if (!Array.isArray(stats)) return null;
+
+    return stats.map((s) => ({
+      name: s.name,
+      value: s.value,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GLOBAL STATS FOR GAME
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Global stat total */
+export interface SteamGlobalStat {
+  name: string;
+  total: number;
+}
+
+const globalStatsCache = new Map<
+  string,
+  { data: SteamGlobalStat[]; expiresAt: number }
+>();
+const globalStatsInFlight = new Map<string, Promise<SteamGlobalStat[] | null>>();
+const GLOBAL_STATS_CACHE_SECONDS = 3600; // 1 hour
+
+/**
+ * Fetches global aggregated stats for a game.
+ * No API key required. Cached for 1 hour.
+ * @param appId Steam App ID
+ * @param statNames Array of stat names to fetch
+ * @returns Array of global stats with totals
+ */
+export async function getSteamGlobalStatsForGame(
+  appId: number,
+  statNames: string[]
+): Promise<SteamGlobalStat[] | null> {
+  if (statNames.length === 0) return [];
+
+  const cacheKey = `${appId}:${statNames.sort().join(",")}`;
+  const cached = globalStatsCache.get(cacheKey);
+  if (cached && isCacheValid(cached)) return cached.data;
+
+  const existing = globalStatsInFlight.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = fetchGlobalStatsForGame(appId, statNames);
+  globalStatsInFlight.set(cacheKey, promise);
+  try {
+    const result = await promise;
+    if (result !== null) {
+      globalStatsCache.set(cacheKey, {
+        data: result,
+        expiresAt: Date.now() + GLOBAL_STATS_CACHE_SECONDS * 1000,
+      });
+    }
+    return result;
+  } finally {
+    globalStatsInFlight.delete(cacheKey);
+  }
+}
+
+async function fetchGlobalStatsForGame(
+  appId: number,
+  statNames: string[]
+): Promise<SteamGlobalStat[] | null> {
+  try {
+    // Build URL with name[0]=..., name[1]=..., etc.
+    const params = new URLSearchParams();
+    params.set("appid", String(appId));
+    params.set("count", String(statNames.length));
+    statNames.forEach((name, i) => {
+      params.set(`name[${i}]`, name);
+    });
+
+    const res = await fetch(
+      `https://api.steampowered.com/ISteamUserStats/GetGlobalStatsForGame/v1/?${params.toString()}`,
+      { next: { revalidate: GLOBAL_STATS_CACHE_SECONDS } }
+    );
+    const data = (await res.json()) as {
+      response?: {
+        globalstats?: Record<string, { total: string }>;
+      };
+    };
+
+    const globalstats = data?.response?.globalstats;
+    if (!globalstats) return null;
+
+    return Object.entries(globalstats).map(([name, stat]) => ({
+      name,
+      total: parseInt(stat.total, 10) || 0,
+    }));
   } catch {
     return null;
   }

@@ -1,6 +1,6 @@
 .pageWrapper {
   min-height: calc(100vh - 4rem);
-  background-color: #0a0a0a;
+  background-color: var(--background);
   background-size: cover;
   background-position: center center;
   background-attachment: fixed;
@@ -27,7 +27,7 @@
 
 @media (prefers-color-scheme: light) {
   html:not([data-theme="dark"]) .pageWrapper {
-    background-color: #f1f5f9;
+    background-color: var(--background);
   }
 
   html:not([data-theme="dark"]) .pageWrapper[data-has-hero] {
@@ -43,7 +43,7 @@
 }
 
 html[data-theme="light"] .pageWrapper {
-  background-color: #f1f5f9;
+  background-color: var(--background);
 }
 
 html[data-theme="light"] .pageWrapper[data-has-hero] {
@@ -55,6 +55,10 @@ html[data-theme="light"] .pageWrapper[data-has-hero] {
     ),
     var(--library-hero-url);
   background-attachment: fixed;
+}
+
+html[data-theme="dark"] .pageWrapper {
+  background-color: var(--background);
 }
 
 .main {

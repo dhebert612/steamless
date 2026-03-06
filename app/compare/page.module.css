@@ -1,0 +1,176 @@
+.comparePage {
+  min-height: calc(100vh - 4rem);
+  padding: var(--space-8);
+  background-color: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .comparePage {
+    background-color: var(--background);
+  }
+}
+
+html[data-theme="dark"] .comparePage {
+  background-color: var(--background);
+}
+
+html[data-theme="light"] .comparePage {
+  background-color: var(--background);
+}
+
+.comparePage > * {
+  position: relative;
+  z-index: 1;
+}
+
+.title {
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 var(--space-2) 0;
+  color: var(--text-color);
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-8) 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .subtitle {
+    color: var(--text-secondary);
+  }
+}
+
+.chartSection {
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  margin-bottom: var(--space-8);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .chartSection {
+    background: var(--surface-secondary);
+    border-color: var(--border-color);
+  }
+}
+
+html[data-theme="dark"] .chartSection {
+  background: var(--surface-secondary);
+  border-color: var(--border-color);
+}
+
+html[data-theme="light"] .chartSection {
+  background: var(--surface-secondary);
+  border-color: var(--border-color);
+}
+
+.sectionTitle {
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 var(--space-2) 0;
+  color: var(--text-color);
+}
+
+.chartDesc {
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-4) 0;
+}
+
+.gameSelector {
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gameSelectorLabel {
+  font-weight: var(--font-weight-medium);
+  color: var(--text-color);
+}
+
+.gameSelect {
+  max-width: 400px;
+  padding: var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--background);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.gameSelect:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.viewToggle {
+  display: flex;
+  gap: 0;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  width: fit-content;
+}
+
+.viewToggleButton {
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--font-weight-medium);
+  border: none;
+  background: var(--background);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.viewToggleButton:first-child {
+  border-right: 1px solid var(--border-color);
+}
+
+.viewToggleButton:hover {
+  color: var(--text-color);
+  background: var(--hover-overlay);
+}
+
+.viewToggleButton[aria-selected="true"] {
+  background: var(--accent-color);
+  color: var(--text-inverse);
+}
+
+.viewToggleButton[aria-selected="true"]:first-child {
+  border-right-color: rgba(255, 255, 255, 0.3);
+}
+
+.chartsSideBySide {
+  display: flex;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.chartHalf {
+  flex: 1;
+  min-width: 280px;
+}
+
+.chartHalfTitle {
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 var(--space-2) 0;
+  color: var(--text-color);
+}
+
+.signInPrompt {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.status,
+.error {
+  margin: var(--space-4) 0;
+}
+
+.error {
+  color: var(--status-negative);
+}

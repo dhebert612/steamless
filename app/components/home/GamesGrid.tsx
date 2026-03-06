@@ -8,6 +8,7 @@ interface TrendingGame {
   id: number;
   name: string;
   price: number;
+  priceFormatted?: string;
   releaseDate: string;
   reviewCount?: number;
   positiveReviews?: number;
@@ -26,8 +27,24 @@ export default function GamesGrid() {
   const [data, setData] = useState<TrendingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [currency, setCurrency] = useState<string | null>(null);
+
+  // Read currency cookie on mount
+  useEffect(() => {
+    const match = document.cookie.match(/(?:^|;\s*)currency=([^;]+)/);
+    setCurrency(match ? decodeURIComponent(match[1]) : 'us');
+  }, []);
+
+  // Re-fetch when currency changes via the selector
+  useEffect(() => {
+    const handler = (e: Event) => setCurrency((e as CustomEvent<string>).detail);
+    window.addEventListener('steamless:currency', handler);
+    return () => window.removeEventListener('steamless:currency', handler);
+  }, []);
 
   useEffect(() => {
+    if (currency === null) return;
+
     async function fetchTrending() {
       try {
         const response = await fetch('/api/game/trending');
@@ -43,7 +60,7 @@ export default function GamesGrid() {
     }
 
     fetchTrending();
-  }, []);
+  }, [currency]);
 
   if (loading) {
     return (
@@ -116,6 +133,7 @@ export default function GamesGrid() {
                   id={game.id}
                   name={game.name}
                   price={game.price}
+                  priceFormatted={game.priceFormatted}
                   badge={section.getBadge?.(game)}
                   badgeType={section.badgeType}
                   stat={section.getStat?.(game)}

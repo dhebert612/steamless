@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { GameDetails, SimilarGame, GameBundle, PlayerProgress } from "@/lib/game-types";
 import { GameComments } from "./GameComments";
 import { ReviewProvider, useReviewContext } from "./ReviewContext";
 import styles from "./GameDescription.module.css";
+import { GameReview } from "./GameReview";
+import { ReactionPicker } from "../reaction/ReactionPicker";
 
 const DESC_PREVIEW_WORDS = 50;
 
@@ -42,13 +45,6 @@ function DescriptionParagraphs({ text }: { text: string }) {
 
 const ACHIEVEMENTS_PREVIEW_COUNT = 5;
 
-function getAchievementIconUrl(icon: string | undefined, appId: number): string | null {
-  if (!icon) return null;
-  if (icon.startsWith("http")) return icon;
-  const ext = /\.(jpg|png|gif)$/i.test(icon) ? "" : ".jpg";
-  return `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${appId}/${icon}${ext}`;
-}
-
 /** Image with fallback when Steam CDN returns 404 (e.g. unreleased games) */
 function HeroImage({
   src,
@@ -66,10 +62,12 @@ function HeroImage({
     return <span className={styles.placeholderText}>{fallback}</span>;
   }
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
       className={className ?? styles.gameImage}
+      width={460}
+      height={215}
       onError={() => setError(true)}
     />
   );
@@ -86,9 +84,11 @@ function BundleGameThumb({ appId, appName }: { appId: number; appName: string })
           {displayName}
         </span>
       ) : (
-        <img
-          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`}
+        <Image
+          src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/library_600x900.jpg`}
           alt={displayName}
+          width={460}
+          height={215}
           onError={() => setError(true)}
         />
       )}
@@ -97,7 +97,7 @@ function BundleGameThumb({ appId, appName }: { appId: number; appName: string })
 }
 
 /** Similar game card with image fallback when Steam CDN returns 404 */
-function SimilarGameCard({ id, name, image }: { id: number; name: string; image: string }) {
+function SimilarGameCard({ id, name}: { id: number; name: string }) {
   const [error, setError] = useState(false);
   return (
     <Link href={`/games/${id}`} className={styles.similarCard}>
@@ -107,7 +107,7 @@ function SimilarGameCard({ id, name, image }: { id: number; name: string; image:
             {name}
           </span>
         ) : (
-          <img src={image} alt="" onError={() => setError(true)} />
+          <Image src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`} alt="" width={460} height={215} onError={() => setError(true)} />
         )}
       </div>
       <span className={styles.similarName}>{name}</span>
@@ -145,12 +145,51 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
   const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
   const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
   const { stats } = useReviewContext();
+  const [userId, setUserId] = useState<number | null>(null);
+  const viewAllBtnRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const hasOpenedModal = useRef(false);
 
   useEffect(() => {
-    if (!achievementsModalOpen) return;
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        setUserId(data.user?.userId ?? null);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!achievementsModalOpen) {
+      if (hasOpenedModal.current) viewAllBtnRef.current?.focus();
+      return;
+    }
+
+    hasOpenedModal.current = true;
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const focusableEls = Array.from(
+      modal.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )
+    );
+    const first = focusableEls[0];
+    const last = focusableEls[focusableEls.length - 1];
+    first?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAchievementsModalOpen(false);
+      if (e.key === "Escape") {
+        setAchievementsModalOpen(false);
+        return;
+      }
+      if (e.key === "Tab" && focusableEls.length > 0) {
+        if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [achievementsModalOpen]);
@@ -166,111 +205,128 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
         })}
       >
         <div className={styles.hero}>
-        <div className={styles.heroImage} aria-label="Game image placeholder">
-          {game.image ? (
-            <HeroImage src={game.image} alt={game.name} fallback="Game artwork" />
-          ) : (
-            <span className={styles.placeholderText}>Game artwork</span>
-          )}
-        </div>
-        <div className={styles.heroInfo}>
-          <h1 className={styles.title}>{game.name}</h1>
-          <div className={styles.meta}>
-            <span className={styles.release}>Release: {game.releaseDate}</span>
-            {game.linux && (
-              <span className={styles.badge} aria-label="Linux supported">
-                Linux
-              </span>
+          <div className={styles.heroImage} aria-label="Game image placeholder">
+            {game.image ? (
+              <HeroImage src={game.image} alt={game.name} fallback="Game artwork" />
+            ) : (
+              <span className={styles.placeholderText}>Game artwork</span>
             )}
           </div>
-          <div className={styles.priceRow}>
-            {game.discountPercent != null && game.discountPercent > 0 && (
-              <span className={styles.discountBadge}>-{game.discountPercent}%</span>
-            )}
-            {game.initialFormatted && (
-              <span className={styles.originalPrice}>{game.initialFormatted}</span>
-            )}
-            <span className={styles.price}>
-              {game.priceFormatted ?? `$${game.price.toFixed(2)}`}
-            </span>
-          </div>
-          <dl className={styles.details}>
-            {game.developers.length > 0 && (
-              <>
-                <dt>Developer</dt>
-                <dd>{game.developers.join(", ")}</dd>
-              </>
-            )}
-            {game.publisher && (
-              <>
-                <dt>Publisher</dt>
-                <dd>{game.publisher}</dd>
-              </>
-            )}
-          </dl>
+          <div className={styles.heroInfo}>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{game.name}</h1>
+              <GameReview gameId={game.id} userId={userId}></GameReview>
+            </div>
+            <div className={styles.meta}>
+              <span className={styles.release}>Release: {game.releaseDate}</span>
+              {game.linux && (
+                <span className={styles.badge} aria-label="Linux supported">
+                  Linux
+                </span>
+              )}
+            </div>
+            <div className={styles.priceRow}>
+              {game.discountPercent != null && game.discountPercent > 0 && (
+                <span className={styles.discountBadge}>-{game.discountPercent}%</span>
+              )}
+              {game.initialFormatted && (
+                <span className={styles.originalPrice}>{game.initialFormatted}</span>
+              )}
+              <h3 className={styles.price}>
+                {game.priceFormatted ?? (game.price != null ? `$${game.price.toFixed(2)}` : 'Free')}
+              </h3>
+            </div>
+            <div className={styles.reactionRow}>
+              <ReactionPicker targetType="game" targetId={game.id} />
+            </div>
+            <dl className={styles.details}>
+              {game.developers.length > 0 && (
+                <>
+                  <dt>Developer</dt>
+                  <dd>{game.developers.join(", ")}</dd>
+                </>
+              )}
+              {game.publisher && (
+                <>
+                  <dt>Publisher</dt>
+                  <dd>{game.publisher}</dd>
+                </>
+              )}
+            </dl>
 
-          <div className={styles.metrics}>
-            <div className={styles.metricCard}>
-              <span className={styles.metricIcon} aria-hidden>😎</span>
-              <div className={styles.metricValue}>
-                {stats.reviewEnjoyment != null ? (
-                  <>
-                    <span className={styles.metricNumber}>{stats.reviewEnjoyment.toFixed(1)}%</span>
-                    <span className={styles.metricLabel}>
-                      {stats.reviewCount != null
-                        ? stats.reviewCount >= 1_000_000
-                          ? `${(stats.reviewCount / 1_000_000).toFixed(2)} M reviews`
-                          : stats.reviewCount >= 1_000
-                            ? `${(stats.reviewCount / 1_000).toFixed(1)}K reviews`
-                            : `${stats.reviewCount} reviews`
-                        : "reviews"}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.metricNumber}>—</span>
-                    <span className={styles.metricLabel}>Review enjoyment</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className={styles.metricCard}>
-              <div className={styles.metricValue}>
-                {game.activePlayerCount != null ? (
-                  <>
-                    <span className={styles.metricNumber}>
-                      {game.activePlayerCount.toLocaleString()}
-                    </span>
-                    <span className={styles.metricLabel}>In-Game</span>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.metricNumber}>—</span>
-                    <span className={styles.metricLabel}>Active players</span>
-                  </>
-                )}
-              </div>
-            </div>
-            {ownPlaytimeMinutes != null && ownPlaytimeMinutes >= 0 && (
+            <div className={styles.metrics}>
               <div className={styles.metricCard}>
-                <span className={styles.metricIcon} aria-hidden>⏱</span>
+                <span className={styles.metricIcon} aria-hidden>😎</span>
                 <div className={styles.metricValue}>
-                  <span className={styles.metricNumber}>
-                    {formatPlaytime(ownPlaytimeMinutes)}
-                  </span>
-                  <span className={styles.metricLabel}>Your playtime</span>
+                  {stats.reviewEnjoyment != null ? (
+                    <>
+                      <span className={styles.metricNumber}>{stats.reviewEnjoyment.toFixed(1)}%</span>
+                      <span className={styles.metricLabel}>
+                        {stats.reviewCount != null
+                          ? stats.reviewCount >= 1_000_000
+                            ? `${(stats.reviewCount / 1_000_000).toFixed(2)} M reviews`
+                            : stats.reviewCount >= 1_000
+                              ? `${(stats.reviewCount / 1_000).toFixed(1)}K reviews`
+                              : `${stats.reviewCount} reviews`
+                          : "reviews"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={styles.metricNumber}>—</span>
+                      <span className={styles.metricLabel}>Review</span>
+                    </>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
+              <div className={styles.metricCard}>
+                <div className={styles.metricValue}>
+                  {game.activePlayerCount != null ? (
+                    <>
+                      <span className={styles.metricNumber}>
+                        {game.activePlayerCount.toLocaleString()}
+                      </span>
+                      <span className={styles.metricLabel}>In-Game</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={styles.metricNumber}>—</span>
+                      <span className={styles.metricLabel}>Active players</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              {game.averagePlaytimeMinutes != null && game.averagePlaytimeMinutes > 0 && (
+                <div className={styles.metricCard}>
+                  <span className={styles.metricIcon} aria-hidden>📊</span>
+                  <div className={styles.metricValue}>
+                    <span className={styles.metricNumber}>
+                      {formatPlaytime(game.averagePlaytimeMinutes)}
+                    </span>
+                    <span className={styles.metricLabel}>Avg. playtime</span>
+                  </div>
+                </div>
+              )}
+              {ownPlaytimeMinutes != null && ownPlaytimeMinutes >= 0 && (
+                <div className={styles.metricCard}>
+                  <span className={styles.metricIcon} aria-hidden>⏱</span>
+                  <div className={styles.metricValue}>
+                    <span className={styles.metricNumber}>
+                      {formatPlaytime(ownPlaytimeMinutes)}
+                    </span>
+                    <span className={styles.metricLabel}>Your playtime</span>
+                  </div>
+                </div>
+              )}
+            </div>
 
-          <a
-            href={`steam://store/${game.id}`}
-            className={styles.playNowBtn}
-          >
-            Play Now!
-          </a>
-        </div>
+            <a
+              href={`https://store.steampowered.com/app/${game.id}`}
+              className={styles.playNowBtn}
+            >
+              Play Now!
+            </a>
+          </div>
         </div>
       </div>
 
@@ -307,17 +363,21 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                 <div
                   className={styles.progressBarFill}
                   style={{
-                    width: `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`,
+                    width: playerProgress.totalAchievements > 0
+                      ? `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`
+                      : "0%",
                   }}
                 />
               </div>
             </div>
             <div className={styles.achievementsPreview}>
               {playerProgress.achievements.slice(0, ACHIEVEMENTS_PREVIEW_COUNT).map((ach) => {
-                const iconUrl = getAchievementIconUrl(
-                  ach.achieved ? ach.icon : ach.icongray ?? ach.icon,
-                  game.id
-                );
+                const icon = ach.achieved ? ach.icon : ach.icongray ?? ach.icon;
+                const iconUrl = icon
+                  ? icon.startsWith("http")
+                    ? icon
+                    : `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${game.id}/library_600x900.jpg}`
+                  : null;
                 return (
                   <div
                     key={ach.apiname}
@@ -326,9 +386,11 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                   >
                     <div className={styles.achievementIcon}>
                       {iconUrl ? (
-                        <img
+                        <Image
                           src={iconUrl}
                           alt=""
+                          width={64}
+                          height={64}
                           className={ach.achieved ? undefined : styles.achievementIconGray}
                         />
                       ) : (
@@ -353,6 +415,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
               })}
             </div>
             <button
+              ref={viewAllBtnRef}
               type="button"
               className={styles.viewAllAchievementsBtn}
               onClick={() => setAchievementsModalOpen(true)}
@@ -372,13 +435,14 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
             aria-labelledby="achievements-modal-title"
           >
             <div
+              ref={modalRef}
               className={styles.achievementsModal}
               onClick={(e) => e.stopPropagation()}
             >
               <div className={styles.achievementsModalHeader}>
                 <div className={styles.achievementsModalTitleRow}>
                   {game.image && (
-                    <img src={game.image} alt="" className={styles.achievementsModalGameImg} />
+                    <Image src={game.image} alt="" width={460} height={215} className={styles.achievementsModalGameImg} />
                   )}
                   <h2 id="achievements-modal-title" className={styles.achievementsModalTitle}>
                     {game.name}
@@ -398,23 +462,29 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                   {playerProgress.unlockedCount} of {playerProgress.totalAchievements} achievements earned
                 </span>
                 <span className={styles.achievementsModalProgressPct}>
-                  ({Math.round((playerProgress.unlockedCount / playerProgress.totalAchievements) * 100)}%)
+                  ({playerProgress.totalAchievements > 0
+                    ? Math.round((playerProgress.unlockedCount / playerProgress.totalAchievements) * 100)
+                    : 0}%)
                 </span>
                 <div className={styles.progressBar}>
                   <div
                     className={styles.progressBarFill}
                     style={{
-                      width: `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`,
+                      width: playerProgress.totalAchievements > 0
+                        ? `${(playerProgress.unlockedCount / playerProgress.totalAchievements) * 100}%`
+                        : "0%",
                     }}
                   />
                 </div>
               </div>
               <div className={styles.achievementsModalList}>
                 {playerProgress.achievements.map((ach) => {
-                  const iconUrl = getAchievementIconUrl(
-                    ach.achieved ? ach.icon : ach.icongray ?? ach.icon,
-                    game.id
-                  );
+                  const icon = ach.achieved ? ach.icon : ach.icongray ?? ach.icon;
+                  const iconUrl = icon
+                    ? icon.startsWith("http")
+                      ? icon
+                      : `https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${game.id}/library_600x900.jpg}`
+                    : null;
                   return (
                     <div
                       key={ach.apiname}
@@ -423,9 +493,11 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
                     >
                       <div className={styles.achievementIcon}>
                         {iconUrl ? (
-                          <img
+                          <Image
                             src={iconUrl}
                             alt=""
+                            width={64}
+                            height={64}
                             className={ach.achieved ? undefined : styles.achievementIconGray}
                           />
                         ) : (
@@ -545,7 +617,7 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
             <h2 className={styles.sectionTitle}>Similar games</h2>
             <div className={styles.similarGrid}>
               {similarGames.map((sg) => (
-                <SimilarGameCard key={sg.id} id={sg.id} name={sg.name} image={sg.image} />
+                <SimilarGameCard key={sg.id} id={sg.id} name={sg.name} />
               ))}
             </div>
           </section>

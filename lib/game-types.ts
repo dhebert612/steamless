@@ -33,6 +33,8 @@ export interface GameDetails {
   reviewCount?: number;
   /** Current active players in-game */
   activePlayerCount?: number;
+  /** Average playtime in minutes (from SteamSpy, all players) */
+  averagePlaytimeMinutes?: number;
 }
 
 export interface SimilarGame {

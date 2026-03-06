@@ -1,9 +1,10 @@
 'use client';
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import styles from "./GameDescription.module.css";
 import { PostComment } from "./PostComment";
-import { GameReview } from "./GameReview";
 import { Delete } from "./Delete";
+import { ReactionPicker } from "../reaction/ReactionPicker";
 
 interface Comment {
     id: number;
@@ -40,7 +41,7 @@ export function GameComments({ gameId }: { gameId: number }){
             .finally(() => setIsLoading(false));
     }, []);
 
-    const fetchComments = async () => {
+    const fetchComments = useCallback(async () => {
         try {
             const data = await fetch(`/api/comment/game/${gameId}`, { method: "GET"});
             const result = await data.json();
@@ -50,11 +51,11 @@ export function GameComments({ gameId }: { gameId: number }){
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [gameId]);
 
     useEffect(() => {
         fetchComments();
-    }, [gameId]);
+    }, [fetchComments]);
 
     const handleCommentPosted = () => {
         fetchComments();
@@ -62,7 +63,7 @@ export function GameComments({ gameId }: { gameId: number }){
 
     return (
         <section className={styles.reviewsSection}>
-          <GameReview gameId={gameId} userId={userId}></GameReview>
+          <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
           <div className={styles.reviewsSkeleton}>
             {isLoading ? (
               <>
@@ -81,14 +82,17 @@ export function GameComments({ gameId }: { gameId: number }){
             ) : (
               comments.map((comment) => (
                 <div key={comment.id} className={styles.reviewCard}>
-                  <img
+                  <Image
                     src={comment.User.profilePicture}
                     alt={comment.User.username}
                     className={styles.reviewAvatar}
+                    width={40}
+                    height={40}
                   />
                   <div className={styles.reviewBody}>
                     <h3 className={styles.commentUsername}>{comment.User.username}</h3>
                     <p className={styles.commentText}>{comment.comment}</p>
+                    <ReactionPicker targetType="comment" targetId={comment.id} />
                   </div>
                   {comment.User.id === userId && <Delete onDelete={
                     async () => {

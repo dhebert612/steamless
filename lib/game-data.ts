@@ -1,11 +1,12 @@
 import type { GameDetails, GameBundle, PlayerProgress, SimilarGame, FriendPlayingGame } from "./game-types";
 import { getSteamPlayerCount, getSteamPrice, getSteamPackageIds, getSteamPackageDetails, getSteamBundlesFromPage, getSteamPlayerAchievements, getSteamFriendList, getSteamOwnedGame, getSteamPlayerSummaries } from "./steam-api";
+import { getSteamSpyPlaytime } from "./steamspy";
 import { isValidCurrency, DEFAULT_CURRENCY, formatPriceByCc } from "./currency";
 import { getGameFromDb, getSimilarGamesFromDb } from "./crud";
 
 /** Steam CDN URL for game header image (landscape, ~460×215). */
 export function getSteamHeaderImageUrl(appId: number): string {
-  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`;
+  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/library_600x900_2x.jpg`;
 }
 
 /** Steam CDN URL for Library Hero (3840×1240), used as page background. */
@@ -42,9 +43,10 @@ export async function getGame(
     currency === "uk" ? "gb" : currency === "eu" ? "de" : currency;
   const cc = normalized && isValidCurrency(normalized) ? normalized : DEFAULT_CURRENCY;
 
-  const [activePlayerCount, steamPrice] = await Promise.all([
+  const [activePlayerCount, steamPrice, steamSpyPlaytime] = await Promise.all([
     getSteamPlayerCount(id),
     getSteamPrice(id, cc),
+    getSteamSpyPlaytime(id),
   ]);
 
   const positiveReviews = dbGame.reviewGame.filter((r: { review: boolean }) => r.review).length;
@@ -82,6 +84,7 @@ export async function getGame(
     reviewEnjoyment,
     reviewCount: totalReviews > 0 ? totalReviews : undefined,
     activePlayerCount: activePlayerCount ?? undefined,
+    averagePlaytimeMinutes: steamSpyPlaytime?.averageForever ?? undefined,
     ...(steamPrice?.discountPercent != null && { discountPercent: steamPrice.discountPercent }),
     ...(steamPrice?.initialFormatted && { initialFormatted: steamPrice.initialFormatted }),
   };
@@ -323,7 +326,7 @@ export async function getPlayerProgress(
 }
 
 
-const FRIENDS_PLAYING_LIMIT = 25;
+const FRIENDS_PLAYING_LIMIT = 100;
 
 /**
  * Fetches the logged-in user's playtime for a game.

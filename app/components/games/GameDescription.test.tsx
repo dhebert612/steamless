@@ -117,7 +117,7 @@ describe("GameDescription", () => {
     const game = { ...defaultGame, reviewEnjoyment: undefined };
     await renderAndWait(<GameDescription game={game} />);
     expect(screen.getByText("—")).toBeInTheDocument();
-    expect(screen.getByText("Review enjoyment")).toBeInTheDocument();
+    expect(screen.getByText("Review")).toBeInTheDocument();
   });
 
   it("formats review count as millions when >= 1M", async () => {
@@ -138,6 +138,18 @@ describe("GameDescription", () => {
     const placeholders = screen.getAllByText("—");
     expect(placeholders.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Active players")).toBeInTheDocument();
+  });
+
+  it("shows Avg. playtime when averagePlaytimeMinutes is provided", async () => {
+    const game = { ...defaultGame, averagePlaytimeMinutes: 90 };
+    await renderAndWait(<GameDescription game={game} />);
+    expect(screen.getByText("1h 30m")).toBeInTheDocument();
+    expect(screen.getByText("Avg. playtime")).toBeInTheDocument();
+  });
+
+  it("hides Avg. playtime when averagePlaytimeMinutes is not provided", async () => {
+    await renderAndWait(<GameDescription game={defaultGame} />);
+    expect(screen.queryByText("Avg. playtime")).toBeNull();
   });
 
   it("shows Your playtime when ownPlaytimeMinutes is provided", async () => {
@@ -177,7 +189,9 @@ describe("GameDescription", () => {
   it("renders game image when provided", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
     const img = screen.getByRole("img", { name: "Armored Brigade II" });
-    expect(img).toHaveAttribute("src", "https://example.com/header.jpg");
+    // Next.js Image uses optimized src; original URL is encoded in the query
+    expect(img.getAttribute("src")).toContain("example.com");
+    expect(img.getAttribute("src")).toContain("header.jpg");
   });
 
   it("shows placeholder when image is missing", async () => {
@@ -195,7 +209,7 @@ describe("GameDescription", () => {
   it("renders Play Now button with steam protocol to open game store page", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
     const link = screen.getByRole("link", { name: "Play Now!" });
-    expect(link).toHaveAttribute("href", "steam://store/1934300");
+    expect(link).toHaveAttribute("href", "https://store.steampowered.com/app/1934300");
   });
 
   it("shows Read more when description is long", async () => {

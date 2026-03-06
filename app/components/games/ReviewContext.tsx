@@ -9,7 +9,7 @@ interface ReviewStats {
 
 interface ReviewContextType {
   stats: ReviewStats;
-  updateStats: (newReview: boolean, previousReview: boolean | null) => void;
+  updateStats: (newReview: boolean | null, previousReview: boolean | null) => void;
 }
 
 const ReviewContext = createContext<ReviewContextType | null>(null);
@@ -35,7 +35,7 @@ export function ReviewProvider({
   });
 
   const updateStats = useCallback(
-    (newReview: boolean, previousReview: boolean | null) => {
+    (newReview: boolean | null, previousReview: boolean | null) => {
       setStats((prev) => {
         let positive =
           prev.reviewEnjoyment !== undefined && prev.reviewCount > 0
@@ -43,11 +43,15 @@ export function ReviewProvider({
             : 0;
         let total = prev.reviewCount;
 
-        if (previousReview === null) {
+        if (previousReview === null && newReview !== null) {
           // Brand-new review
           total += 1;
           if (newReview) positive += 1;
-        } else {
+        } else if (previousReview !== null && newReview === null) {
+          // Deleted existing review
+          total = Math.max(0, total - 1);
+          if (previousReview) positive = Math.max(0, positive - 1);
+        } else if (previousReview !== null && newReview !== null) {
           // Changed an existing review
           if (previousReview && !newReview) {
             positive -= 1;

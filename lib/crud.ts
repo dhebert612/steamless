@@ -1,6 +1,7 @@
 import { FilterOptions } from "@/app/components/browse/Filter";
 import { prisma } from "./prisma";
 import type { User, Game, CommentGame, ReviewGame, Prisma } from "@prisma/client";
+import type { EmojiType } from "@/lib/emojiConfig";
 
 export async function getGameFromDb(id: number): Promise<(Game & { reviewGame: { review: boolean }[] }) | null> {
   try {
@@ -557,4 +558,289 @@ export async function getAllTrendingData(): Promise<{
   ]);
 
   return { mostActive, mostDiscussed, bestReviewed, newReleases, budgetPicks };
+}
+
+export async function deleteReviewById(reviewId: number, userId: number): Promise<boolean> {
+  const exists = await prisma.reviewGame.findUnique({ where: { id: reviewId } });
+  if (!exists || exists.UserId !== userId) {
+    return false;
+  }
+  await prisma.reviewGame.delete({ where: { id: reviewId } });
+  return true;
+}
+
+// ============= REACTIONS =============
+
+export interface ReactionData {
+  emoji: EmojiType;
+  count: number;
+  userReacted: boolean;
+}
+
+export interface ReactionWithUser {
+  id: number;
+  emoji: string;
+  UserId: number;
+  User: { id: number; username: string };
+}
+
+/** Add a reaction */
+export async function addReaction(
+  userId: number,
+  emoji: EmojiType,
+  target: { commentId?: number; gameId?: number; profileUserId?: number }
+): Promise<{ id: number } | null> {
+  try {
+    const reaction = await prisma.reaction.create({
+      data: {
+        emoji,
+        UserId: userId,
+        CommentId: target.commentId ?? null,
+        GameId: target.gameId ?? null,
+        ProfileUserId: target.profileUserId ?? null,
+      },
+    });
+    return { id: reaction.id };
+  } catch (e) {
+    // Unique constraint violation - user already reacted with this emoji
+    if (isPrismaKnownError(e) && e.code === "P2002") {
+      return null;
+    }
+    throw e;
+  }
+}
+
+/** Remove a reaction */
+export async function removeReaction(
+  userId: number,
+  emoji: EmojiType,
+  target: { commentId?: number; gameId?: number; profileUserId?: number }
+): Promise<boolean> {
+  try {
+    if (target.commentId) {
+      await prisma.reaction.deleteMany({
+        where: { UserId: userId, emoji, CommentId: target.commentId },
+      });
+    } else if (target.gameId) {
+      await prisma.reaction.deleteMany({
+        where: { UserId: userId, emoji, GameId: target.gameId },
+      });
+    } else if (target.profileUserId) {
+      await prisma.reaction.deleteMany({
+        where: { UserId: userId, emoji, ProfileUserId: target.profileUserId },
+      });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Get reactions for a comment */
+export async function getReactionsForComment(
+  commentId: number,
+  currentUserId?: number
+): Promise<ReactionData[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { CommentId: commentId },
+    select: { emoji: true, UserId: true },
+  });
+
+  return aggregateReactions(reactions, currentUserId);
+}
+
+/** Get reactions for a game */
+export async function getReactionsForGame(
+  gameId: number,
+  currentUserId?: number
+): Promise<ReactionData[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { GameId: gameId },
+    select: { emoji: true, UserId: true },
+  });
+
+  return aggregateReactions(reactions, currentUserId);
+}
+
+/** Get reactions for a user profile */
+export async function getReactionsForProfile(
+  profileUserId: number,
+  currentUserId?: number
+): Promise<ReactionData[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { ProfileUserId: profileUserId },
+    select: { emoji: true, UserId: true },
+  });
+
+  return aggregateReactions(reactions, currentUserId);
+}
+
+/** Helper to aggregate reactions into counts */
+function aggregateReactions(
+  reactions: { emoji: string; UserId: number }[],
+  currentUserId?: number
+): ReactionData[] {
+  const emojiMap = new Map<string, { count: number; userReacted: boolean }>();
+
+  for (const r of reactions) {
+    const existing = emojiMap.get(r.emoji) ?? { count: 0, userReacted: false };
+    existing.count++;
+    if (currentUserId && r.UserId === currentUserId) {
+      existing.userReacted = true;
+    }
+    emojiMap.set(r.emoji, existing);
+  }
+
+  return Array.from(emojiMap.entries()).map(([emoji, data]) => ({
+    emoji: emoji as EmojiType,
+    count: data.count,
+    userReacted: data.userReacted,
+  }));
+}
+
+// ============= GENRE DISTRIBUTION (Compare page) =============
+
+/** Genre count for catalog distribution chart */
+export interface GenreCount {
+  genre: string;
+  count: number;
+}
+
+function parseGenres(value: string): string[] {
+  const trimmed = value?.trim();
+  if (!trimmed) return [];
+  try {
+    const parsed = JSON.parse(trimmed) as unknown;
+    return Array.isArray(parsed) ? parsed.map((s) => String(s).trim()) : [];
+  } catch {
+    return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+}
+
+export async function getGenreDistribution(): Promise<GenreCount[]> {
+  const games = await prisma.game.findMany({
+    select: { genres: true },
+  });
+
+  const counts = new Map<string, number>();
+  for (const g of games) {
+    const genres = parseGenres(g.genres);
+    for (const genre of genres) {
+      const key = genre || "Unknown";
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries())
+    .map(([genre, count]) => ({ genre, count }))
+    .filter((g) => g.genre && g.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
+/** Returns genres for each game id. Games not in DB are omitted. */
+export async function getGenresForGames(
+  appIds: number[]
+): Promise<Map<number, string[]>> {
+  if (appIds.length === 0) return new Map();
+  const ids = [...new Set(appIds)];
+  const games = await prisma.game.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, genres: true },
+  });
+  const map = new Map<number, string[]>();
+  for (const g of games) {
+    const genres = parseGenres(g.genres).filter(Boolean);
+    if (genres.length > 0) map.set(g.id, genres);
+  }
+  return map;
+}
+
+export type FeedItem =
+  | { type: "reaction"; id: number; userId: number; username: string; profilePicture: string | null; emoji: string; gameId: number | null; gameName: string | null; commentId: number | null; createdAt: Date; }
+  | { type: "comment"; id: number; userId: number; username: string; profilePicture: string | null; comment: string; gameId: number; gameName: string; createdAt: Date; }
+  | { type: "review"; id: number; userId: number; username: string; profilePicture: string | null; review: boolean; gameId: number; gameName: string; createdAt: Date; };
+
+export async function getFeed(friendIds: number[], page: number, total: number): Promise<{ items: FeedItem[]; hasMore: boolean }> {
+  if (friendIds.length === 0) return { items: [], hasMore: false };
+
+  const skip = (page - 1) * total;
+  // Fetch enough items from each table to cover pagination after combining
+  // We need skip + total + 1 items total, so fetch that many from each table
+  const fetchLimit = skip + total + 1;
+
+  const [reactions, comments, reviews] = await Promise.all([
+    prisma.reaction.findMany({
+      where: { UserId: { in: friendIds } },
+      include: {
+        User: { select: { username: true, profilePicture: true } },
+        Game: { select: { name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit,
+    }),
+    prisma.commentGame.findMany({
+      where: { UserId: { in: friendIds } },
+      include: {
+        User: { select: { username: true, profilePicture: true } },
+        Game: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit,
+    }),
+    prisma.reviewGame.findMany({
+      where: { UserId: { in: friendIds } },
+      include: {
+        User: { select: { username: true, profilePicture: true } },
+        Game: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: fetchLimit,
+    }),
+  ]);
+
+  const feed: FeedItem[] = [
+    ...reactions.map((r) => ({
+      type: "reaction" as const,
+      id: r.id,
+      userId: r.UserId,
+      username: r.User.username,
+      profilePicture: r.User.profilePicture,
+      emoji: r.emoji,
+      gameId: r.GameId,
+      gameName: r.Game?.name ?? null,
+      commentId: r.CommentId,
+      createdAt: r.createdAt,
+    })),
+    ...comments.map((c) => ({
+      type: "comment" as const,
+      id: c.id,
+      userId: c.UserId,
+      username: c.User.username,
+      profilePicture: c.User.profilePicture,
+      comment: c.comment,
+      gameId: c.Game.id,
+      gameName: c.Game.name,
+      createdAt: c.createdAt,
+    })),
+    ...reviews.map((r) => ({
+      type: "review" as const,
+      id: r.id,
+      userId: r.UserId,
+      username: r.User.username,
+      profilePicture: r.User.profilePicture,
+      review: r.review,
+      gameId: r.Game.id,
+      gameName: r.Game.name,
+      createdAt: r.createdAt,
+    })),
+  ];
+
+  // Sort by createdAt descending (newest first)
+  feed.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+  // Apply pagination AFTER combining and sorting
+  const paginated = feed.slice(skip, skip + total + 1);
+  const hasMore = paginated.length > total;
+
+  return { items: paginated.slice(0, total), hasMore };
 }

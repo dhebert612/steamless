@@ -8,18 +8,19 @@ interface GameCardProps {
   id: number;
   name: string;
   price?: number;
+  priceFormatted?: string;
   currency?: string;
   searchQuery?: string;
 }
 
-export default function GameCard({ id, name, price, currency = 'USD', searchQuery }: GameCardProps) {
-  const displayPrice = price !== undefined 
-    ? price === 0 
-      ? 'Free' 
+export default function GameCard({ id, name, price, priceFormatted, searchQuery }: GameCardProps) {
+  const displayPrice = priceFormatted ?? (price !== undefined
+    ? price === 0
+      ? 'Free'
       : `$${price.toFixed(2)}`
-    : 'N/A';
+    : 'N/A');
 
-  const imageUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`;
+  const imageUrl = `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
 
   const renderHighlightedName = () => {
     if (!searchQuery || searchQuery.trim() === '') {

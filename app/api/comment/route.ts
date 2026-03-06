@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { createComment, getComments } from '@crud';
+import { createComment, getComments, getUserById } from '@crud';
 import { getSession } from '@/lib/session';
 export async function GET() {
     const comments = await getComments();
@@ -30,6 +30,12 @@ export async function POST(request: NextRequest) {
 
     if (!Number.isInteger(gameId)) {
         return NextResponse.json({ error: 'gameId must be an integer' }, { status: 400 });
+    }
+
+    // Verify user exists in database
+    const user = await getUserById(currentUser.userId);
+    if (!user) {
+        return NextResponse.json({ error: 'User not found in database' }, { status: 404 });
     }
 
     try {

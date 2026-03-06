@@ -1,125 +1,228 @@
 # Steamless
 
-TEAM 1:
+**Team 1:**
 - Andrew Marks
 - Byron Yulun Yang
 - David Alexandre Hébert Aguilar
 - Marc-Olivier Carrier-Favreau
 
+---
+
 ## Description
 
 A game discovery and analytics platform that helps PC gamers find games through personalized recommendations and trend insights. Steamless aggregates data from Steam's API and presents it through interfaces designed to avoid Steam's overwhelming catalog.
 
-### Screen shots
+### Screenshots
 
 ![Screenshot1](readmeImages/image.png)
 ![Screenshot2](readmeImages/image-1.png)
 ![Screenshot3](readmeImages/image-2.png)
 
-### Stack
+### Tech Stack
 
-Frontend/Backend: NEXT.JS<br>
-Language: TypeScript<br>
-Database: Azure SQL<br>
+| Layer | Technology |
+|-------|------------|
+| Frontend/Backend | Next.js |
+| Language | TypeScript |
+| Database | Azure SQL / Local MSSQL |
+| Blob Storage | Azure Blob / Azurite |
 
-## Development
+---
+
+## Local Development Setup
+
+Follow these steps to run Steamless locally.
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (v18+)
+- [Docker](https://www.docker.com/) (for local database)
+- [Git](https://git-scm.com/)
+- A [Steam Web API Key](https://steamcommunity.com/dev/apikey)
+
+### Step 1: Clone the Repository
+
+```bash
+git clone <repository-url>
+cd steamless
+```
+
+### Step 2: Install Dependencies
 
 ```bash
 npm install
-npm run dev      # Start dev server (http://localhost:3000)
-npm run build    # Production build
-npm run start    # Start production server
-npm run lint     # Run ESLint
 ```
 
-### Local DB
+### Step 3: Configure Environment Variables
 
-Uses mssql image in docker compose container.
+Create a `.env` file in the project root with the following variables:
 
-Make sure to include the following in your .env file:
-```
-SERVER = localhost
-DATABASE = Steamless
-USER = sa
-PASSWORD = <password>
-PORT = 1433
-ENCRYPT = true
-TRUST_SERVER_CERTIFICATE = true
-DATABASE_URL="sqlserver://localhost:1433;database=Steamless;user=sa;password=<password>;encrypt=true;trustServerCertificate=true;"
+```env
+# Database Configuration
+SERVER=localhost
+DATABASE=Steamless
+USER=sa
+PASSWORD=YourStrongPassword123!
+PORT=1433
+ENCRYPT=true
+TRUST_SERVER_CERTIFICATE=true
+DATABASE_URL="sqlserver://localhost:1433;database=Steamless;user=sa;password=YourStrongPassword123!;encrypt=true;trustServerCertificate=true;"
+
+# Steam API
+STEAM_API_KEY=your_steam_api_key_here
+
+# Session (minimum 32 characters)
+SESSION_SECRET=your_session_secret_at_least_32_characters_long
 ```
 
-To start the container, do the following from the root:
-```
+> **Note:** Replace `YourStrongPassword123!` with your chosen password (must match in all places).
+
+### Step 4: Start the Local Database
+
+1. Make sure Docker is running
+2. Start the MSSQL container:
+
+```bash
 . startLocalDB.sh
 ```
 
-If it's the first time you are seeding the DB do:
-```
+> **Windows Users:** You may need to run `bash startLocalDB.sh` or use Git Bash.
+
+### Step 5: Seed the Database
+
+**First time setup:**
+
+```bash
 . seed.sh
 ```
 
-For every subsequent time, the volume needs to be replaced so use:
-```
+**Subsequent resets (clears and re-seeds):**
+
+```bash
 . reSeed.sh
 ```
 
-### Local Blob (Azurite)
+### Step 6: Generate Prisma Client
 
-For local blob storage, run Azurite:
+```bash
+npx prisma generate
+```
+
+### Step 7: Start Local Blob Storage (Optional)
+
+If you need blob storage for avatars/images:
 
 ```bash
 npm run azurite
 ```
 
-Optional env vars: `AZURITE_HOST` (default `127.0.0.1`), `AZURITE_BLOB_PORT` (default `10000`), `AZURE_BLOB_CONTAINER` (default `steamlessblob`). Seed blob data:
+Then seed blob data:
 
 ```bash
 npm run seed:blob
 ```
 
-### Required environment variables
+**Optional Azurite environment variables:**
 
-- `STEAM_API_KEY` – From [Steam Web API Key](https://steamcommunity.com/dev/apikey)
-- `SESSION_SECRET` – Minimum 32 characters for encrypting session cookies
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `AZURITE_HOST` | `127.0.0.1` | Azurite host |
+| `AZURITE_BLOB_PORT` | `10000` | Blob service port |
+| `AZURE_BLOB_CONTAINER` | `steamlessblob` | Container name |
+
+### Step 8: Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server |
+| `npm run build` | Create production build |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npm run azurite` | Start local blob storage |
+| `npm run seed:blob` | Seed blob storage data |
+
+---
 
 ## Testing
 
-Jest is already configured. No extra setup required.
+Jest is pre-configured. No additional setup required.
 
 ```bash
-npm install
+# Run unit tests
 npm run test:unit
+
+# Run tests in watch mode
+npm run test:unit:watch
+
+# Run tests with coverage report
+npm run test:unit:coverage
+
+# Run all tests (unit + e2e)
+npm run test
 ```
 
-Other commands:
-- `npm run test:unit:watch` – re-run tests when files change
-- `npm run test:unit:coverage` – run tests with coverage report
-- `npm run test` – run unit and e2e tests
+---
 
-## Production
+## Production Deployment
 
-Staging URL: (Steamless stagin)[https://steamless-staging-hge0bhdmbee9bpeu.canadacentral-01.azurewebsites.net]
+### Live URLs
 
-Production URL: (Steamless prod)[https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net]
+- **Staging:** [Steamless Staging](https://steamless-staging-hge0bhdmbee9bpeu.canadacentral-01.azurewebsites.net)
+- **Production:** [Steamless Production](https://steamlessdeployment-a7cwdjhveccxdffu.canadacentral-01.azurewebsites.net)
 
-### Cloud DB
+### Cloud Database
 
-Set `DATABASE_URL` and `SHADOW_DATABASE_URL` to your Azure SQL connection strings. Configured in `prisma.config.ts`.
+Set these environment variables for Azure SQL:
 
-### Cloud Blob
+- `DATABASE_URL` – Azure SQL connection string
+- `SHADOW_DATABASE_URL` – Shadow database connection string (for Prisma migrations)
 
-Set `PRODUCTION=true` (or `1`) and:
+Configuration is in `prisma.config.ts`.
 
-- `AZURE_STORAGE_ACCOUNT` – Azure Storage account name
-- `AZURE_SAS` – SAS token for blob access
-- `AZURE_BLOB_CONTAINER` – Container name (default `helloblob` in production)
+### Cloud Blob Storage
 
-## Credits/References
+Set these environment variables:
 
-- Steam API
-- Steam game data set: https://www.kaggle.com/datasets/fronkongames/steam-games-dataset
+| Variable | Description |
+|----------|-------------|
+| `PRODUCTION` | Set to `true` or `1` |
+| `AZURE_STORAGE_ACCOUNT` | Azure Storage account name |
+| `AZURE_SAS` | SAS token for blob access |
+| `AZURE_BLOB_CONTAINER` | Container name (default: `helloblob`) |
 
-AI assistants:
-- Claud
+---
+
+## Environment Variables Reference
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | Database connection string |
+| `STEAM_API_KEY` | Yes | Steam Web API key |
+| `SESSION_SECRET` | Yes | Session encryption key (32+ chars) |
+| `APP_URL` | Production | Public URL for Steam OAuth callbacks |
+| `PRODUCTION` | Production | Enable production mode for blob storage |
+| `AZURE_STORAGE_ACCOUNT` | Production | Azure Storage account name |
+| `AZURE_SAS` | Production | Azure blob SAS token |
+| `AZURE_BLOB_CONTAINER` | Optional | Blob container name |
+
+---
+
+## Credits & References
+
+- [Steam Web API](https://steamcommunity.com/dev)
+- [Steam Games Dataset (Kaggle)](https://www.kaggle.com/datasets/fronkongames/steam-games-dataset)
+
+**AI Assistants Used:**
+- Claude
 - Cursor
 - Copilot

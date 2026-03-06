@@ -1,8 +1,8 @@
 .gameCard {
   display: flex;
   flex-direction: column;
-  background-color: #1a1a1a;
-  border: 1px solid #333;
+  background-color: var(--background);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   overflow: hidden;
   transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -12,18 +12,52 @@
   height: 100%;
 }
 
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .gameCard {
+    background-color: #1a1a1a;
+    border-color: #333;
+  }
+}
+
+html[data-theme="light"] .gameCard {
+  background-color: var(--background);
+  border-color: var(--border-color);
+}
+
 .gameCard:hover {
   transform: translateY(-4px);
-  border-color: #555;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+  border-color: rgba(0, 102, 204, 0.4);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .gameCard:hover {
+    border-color: #555;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+  }
+}
+
+html[data-theme="light"] .gameCard:hover {
+  border-color: rgba(0, 102, 204, 0.4);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
 }
 
 .imageContainer {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  background-color: #0a0a0a;
+  aspect-ratio: 3 / 4;
+  background-color: var(--tertiary-color);
   overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .imageContainer {
+    background-color: #0a0a0a;
+  }
+}
+
+html[data-theme="light"] .imageContainer {
+  background-color: var(--tertiary-color);
 }
 
 .gameImage {
@@ -44,10 +78,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
-  color: #555;
-  font-size: 0.9rem;
+  background: linear-gradient(135deg, var(--secondary-color) 0%, var(--tertiary-color) 100%);
+  color: var(--text-secondary);
   z-index: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .placeholder {
+    background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+    color: #555;
+  }
+}
+
+html[data-theme="light"] .placeholder {
+  background: linear-gradient(135deg, var(--secondary-color) 0%, var(--tertiary-color) 100%);
+  color: var(--text-secondary);
 }
 
 .gameInfo {
@@ -59,9 +104,8 @@
 }
 
 .gameName {
-  font-size: 1rem;
   font-weight: 500;
-  color: #fff;
+  color: var(--text-color);
   margin: 0 0 0.5rem 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -72,8 +116,17 @@
 }
 
 .gamePrice {
-  font-size: 1.1rem;
   font-weight: 600;
-  color: #4ade80;
+  color: var(--accent-color);
   margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .gamePrice {
+    color: var(--accent-hover);
+  }
+}
+
+html[data-theme="light"] .gamePrice {
+  color: var(--accent-color);
 }

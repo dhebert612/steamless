@@ -1,10 +1,9 @@
 'use client';
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import styles from "./GameDescription.module.css";
 
 export function PostComment({ userId, gameId, onCommentPosted }: { userId: number | null, gameId: number; onCommentPosted?: () => void }){
     const [comment, setComment] = useState('');
-    const [isLoading, setIsLoading] = useState(true);
 
     const onSubmit = async (e: React.SubmitEvent) => {
         e.preventDefault();
