@@ -1,4 +1,4 @@
-.filterContainer {
+.filter-container {
   width: 100%;
   max-width: 250px;
   padding: 1.5rem;
@@ -9,56 +9,56 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .filterContainer {
+  html:not([data-theme="light"]) .filter-container {
     background-color: #1a1a1a;
     border-color: #333;
   }
 }
 
-html[data-theme="light"] .filterContainer {
+html[data-theme="light"] .filter-container {
   background-color: var(--background);
   border-color: var(--border-color);
 }
 
-.filterTitle {
+.filter-title {
   font-weight: 600;
   margin-bottom: 1.5rem;
   color: var(--text-color);
 }
 
-.filterSection {
+.filter-section {
   margin-bottom: 1.5rem;
   padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--border-color);
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .filterSection {
+  html:not([data-theme="light"]) .filter-section {
     border-bottom-color: #333;
   }
 }
 
-html[data-theme="light"] .filterSection {
+html[data-theme="light"] .filter-section {
   border-bottom-color: var(--border-color);
 }
 
-.filterSection:last-of-type {
+.filter-section:last-of-type {
   border-bottom: none;
 }
 
-.filterSection h4 {
+.filter-section h4 {
   font-weight: 500;
   margin-bottom: 0.75rem;
   color: var(--text-color);
 }
 
-.filterOptions {
+.filter-options {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.filterOptions label {
+.filter-options label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -67,17 +67,17 @@ html[data-theme="light"] .filterSection {
   transition: color 0.2s;
 }
 
-.filterOptions label:hover {
+.filter-options label:hover {
   color: var(--text-color);
 }
 
-.filterOptions input[type="checkbox"] {
+.filter-options input[type="checkbox"] {
   cursor: pointer;
   width: 16px;
   height: 16px;
 }
 
-.clearButton {
+.clear-button {
   width: 100%;
   padding: 0.75rem;
   background-color: var(--secondary-color);
@@ -89,27 +89,27 @@ html[data-theme="light"] .filterSection {
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .clearButton {
+  html:not([data-theme="light"]) .clear-button {
     background-color: #333;
     border-color: #444;
   }
 }
 
-html[data-theme="light"] .clearButton {
+html[data-theme="light"] .clear-button {
   background-color: var(--secondary-color);
   border-color: var(--border-color);
 }
 
-.clearButton:hover {
+.clear-button:hover {
   background-color: var(--tertiary-color);
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .clearButton:hover {
+  html:not([data-theme="light"]) .clear-button:hover {
     background-color: #444;
   }
 }
 
-html[data-theme="light"] .clearButton:hover {
+html[data-theme="light"] .clear-button:hover {
   background-color: var(--tertiary-color);
 }

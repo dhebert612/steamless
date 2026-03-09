@@ -479,16 +479,16 @@ export default function ProfilePageClient({
   ];
 
   return (
-    <main className={styles.profilePage}>
+    <main className={styles['profile-page']}>
       {/* Profile Header */}
       <div className={styles.header}>
-        <div className={styles.headerContent}>
+        <div className={styles['header-content']}>
           {/* Left Section: Avatar, Bio, and Reactions */}
-          <div className={styles.leftSection}>
+          <div className={styles['left-section']}>
             {/* Avatar and Bio Container */}
-            <div className={styles.profileInfoContainer}>
-              <div className={styles.avatarSection}>
-                <div className={styles.avatarWrapper}>
+            <div className={styles['profile-info-container']}>
+              <div className={styles['avatar-section']}>
+                <div className={styles['avatar-wrapper']}>
                   {user.profilePicture ? (
                     <Image
                       src={user.profilePicture}
@@ -499,7 +499,7 @@ export default function ProfilePageClient({
                       unoptimized
                     />
                   ) : (
-                    <div className={styles.avatarPlaceholder}>
+                    <div className={styles['avatar-placeholder']}>
                       {user.username.charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -507,7 +507,7 @@ export default function ProfilePageClient({
                     <>
                       <button
                         type="button"
-                        className={styles.avatarUploadBtn}
+                        className={styles['avatar-upload-btn']}
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploading}
                         aria-label="Upload avatar"
@@ -519,42 +519,42 @@ export default function ProfilePageClient({
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/gif"
                         onChange={handleAvatarUpload}
-                        className={styles.fileInput}
+                        className={styles['file-input']}
                         aria-hidden
                       />
                     </>
                   )}
                 </div>
               </div>
-              {uploadError && <p className={styles.errorText}>{uploadError}</p>}
+              {uploadError && <p className={styles['error-text']}>{uploadError}</p>}
 
-              <div className={styles.userInfo}>
+              <div className={styles['user-info']}>
                 <h1 className={styles.username}>{user.username}</h1>
                 {user.steamId && (
-                  <span className={styles.steamId}>Steam ID: {user.steamId}</span>
+                  <span className={styles['steam-id']}>Steam ID: {user.steamId}</span>
                 )}
-                <div className={styles.bioSection}>
+                <div className={styles['bio-section']}>
                   {editingBio ? (
-                    <div className={styles.bioEdit}>
+                    <div className={styles['bio-edit']}>
                       <textarea
                         value={bioText}
                         onChange={(e) => setBioText(e.target.value)}
-                        className={styles.bioTextarea}
+                        className={styles['bio-textarea']}
                         maxLength={500}
                         placeholder="Tell others about yourself..."
                         rows={3}
                       />
-                      <div className={styles.bioActions}>
+                      <div className={styles['bio-actions']}>
                         <button
                           type="button"
-                          className={styles.bioSaveBtn}
+                          className={styles['bio-save-btn']}
                           onClick={handleBioSave}
                         >
                           Save
                         </button>
                         <button
                           type="button"
-                          className={styles.bioCancelBtn}
+                          className={styles['bio-cancel-btn']}
                           onClick={() => {
                             setEditingBio(false);
                             setBioText(user.bio ?? "");
@@ -564,17 +564,17 @@ export default function ProfilePageClient({
                           Cancel
                         </button>
                       </div>
-                      {bioError && <p className={styles.errorText}>{bioError}</p>}
+                      {bioError && <p className={styles['error-text']}>{bioError}</p>}
                     </div>
                   ) : (
-                    <div className={styles.bioDisplay}>
-                      <p className={styles.bioText}>
+                    <div className={styles['bio-display']}>
+                      <p className={styles['bio-text']}>
                         {user.bio || (isOwnProfile ? "No bio yet." : "")}
                       </p>
                       {isOwnProfile && (
                         <button
                           type="button"
-                          className={styles.bioEditBtn}
+                          className={styles['bio-edit-btn']}
                           onClick={() => setEditingBio(true)}
                         >
                           {user.bio ? "Edit bio" : "Add bio"}
@@ -587,41 +587,41 @@ export default function ProfilePageClient({
             </div>
 
             {/* Reactions */}
-            <div className={styles.profileReactions}>
+            <div className={styles['profile-reactions']}>
               <ReactionPicker targetType="profile" targetId={user.id} />
             </div>
           </div>
 
           {/* Right Section: Stats */}
-          <div className={styles.statsBar}>
+          <div className={styles['stats-bar']}>
             <div className={styles.stat}>
-              <span className={styles.statValue}>{comments.length}</span>
-              <span className={styles.statLabel}>Comments</span>
+              <span className={styles['stat-value']}>{comments.length}</span>
+              <span className={styles['stat-label']}>Comments</span>
             </div>
             <div className={styles.stat}>
-              <span className={styles.statValue}>{reviews.length}</span>
-              <span className={styles.statLabel}>Reviews</span>
+              <span className={styles['stat-value']}>{reviews.length}</span>
+              <span className={styles['stat-label']}>Reviews</span>
             </div>
             {games && (
               <div className={styles.stat}>
-                <span className={styles.statValue}>{games.length}</span>
-                <span className={styles.statLabel}>Games</span>
+                <span className={styles['stat-value']}>{games.length}</span>
+                <span className={styles['stat-label']}>Games</span>
               </div>
             )}
             {catalogValue !== null && games && games.length > 0 && (
               <div className={styles.stat} title="Total value of games in your library (based on catalog prices)">
-                <span className={styles.statValue}>
+                <span className={styles['stat-value']}>
                   {catalogValue === 0
                     ? "Free"
                     : `$${catalogValue.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
                 </span>
-                <span className={styles.statLabel}>Catalog Worth</span>
+                <span className={styles['stat-label']}>Catalog Worth</span>
               </div>
             )}
             {friends && (
               <div className={styles.stat}>
-                <span className={styles.statValue}>{friends.length}</span>
-                <span className={styles.statLabel}>Friends</span>
+                <span className={styles['stat-value']}>{friends.length}</span>
+                <span className={styles['stat-label']}>Friends</span>
               </div>
             )}          
           </div>
@@ -634,7 +634,7 @@ export default function ProfilePageClient({
           <button
             key={tab.key}
             type="button"
-            className={`${styles.tab} ${activeTab === tab.key ? styles.tabActive : ""}`}
+            className={`${styles.tab} ${activeTab === tab.key ? styles['tab-active'] : ""}`}
             onClick={() => setActiveTab(tab.key)}
             aria-current={activeTab === tab.key ? "page" : undefined}
           >
@@ -644,49 +644,49 @@ export default function ProfilePageClient({
       </nav>
 
       {/* Tab Content */}
-      <div className={styles.tabContent}>
+      <div className={styles['tab-content']}>
         {loading && <div className={styles.loader}>Loading...</div>}
 
         {/* Overview Tab */}
         {activeTab === "overview" && !loading && (
-          <div className={styles.overviewTab}>
+          <div className={styles['overview-tab']}>
             <section className={styles.panel}>
-              <h2 className={styles.panelTitle}>Recent Activity</h2>
+              <h2 className={styles['panel-title']}>Recent Activity</h2>
               {comments.length === 0 && reviews.length === 0 ? (
-                <p className={styles.emptyState}>No activity yet.</p>
+                <p className={styles['empty-state']}>No activity yet.</p>
               ) : (
-                <div className={styles.activityList}>
+                <div className={styles['activity-list']}>
                   {comments.slice(0, 5).map((c) => (
-                    <div key={`c-${c.id}`} className={styles.activityItem}>
-                      <Link href={`/games/${c.GameId}`} className={styles.activityGameLink}>
+                    <div key={`c-${c.id}`} className={styles['activity-item']}>
+                      <Link href={`/games/${c.GameId}`} className={styles['activity-game-link']}>
                         <Image
                           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${c.GameId}/header.jpg`}
                           alt={c.Game.name}
-                          className={styles.activityGameImage}
+                          className={styles['activity-game-image']}
                           width={460}
                           height={215}
                         />
-                        <div className={styles.activityGameInfo}>
-                          <span className={styles.activityGameName}>{c.Game.name}</span>
-                          <span className={styles.activityBadge}>Comment</span>
+                        <div className={styles['activity-game-info']}>
+                          <span className={styles['activity-game-name']}>{c.Game.name}</span>
+                          <span className={styles['activity-badge']}>Comment</span>
                         </div>
                       </Link>
-                      <p className={styles.activityText}>{c.comment}</p>
+                      <p className={styles['activity-text']}>{c.comment}</p>
                     </div>
                   ))}
                   {reviews.slice(0, 5).map((r) => (
-                    <div key={`r-${r.id}`} className={styles.activityItem}>
-                      <Link href={`/games/${r.GameId}`} className={styles.activityGameLink}>
+                    <div key={`r-${r.id}`} className={styles['activity-item']}>
+                      <Link href={`/games/${r.GameId}`} className={styles['activity-game-link']}>
                         <Image
                           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${r.GameId}/header.jpg`}
                           alt={r.Game.name}
-                          className={styles.activityGameImage}
+                          className={styles['activity-game-image']}
                           width={460}
                           height={215}
                         />
-                        <div className={styles.activityGameInfo}>
-                          <span className={styles.activityGameName}>{r.Game.name}</span>
-                          <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
+                        <div className={styles['activity-game-info']}>
+                          <span className={styles['activity-game-name']}>{r.Game.name}</span>
+                          <span className={`${styles['activity-badge']} ${r.review ? styles.positive : styles.negative}`}>
                             {r.review ? "Recommended" : "Not Recommended"}
                           </span>
                         </div>
@@ -699,26 +699,26 @@ export default function ProfilePageClient({
 
             {sortedGames && sortedGames.length > 0 && (
               <section className={styles.panel}>
-                <h2 className={styles.panelTitle}>Top Games</h2>
-                <div className={styles.gameGrid}>
+                <h2 className={styles['panel-title']}>Top Games</h2>
+                <div className={styles['game-grid']}>
                   {sortedGames
                     .slice(0, 6)
                     .map((g) => (
                       <Link
                         key={g.appid}
                         href={`/games/${g.appid}`}
-                        className={styles.gameCard}
+                        className={styles['game-card']}
                       >
                         <Image
                           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
                           alt={g.name}
-                          className={styles.gameImage}
+                          className={styles['game-image']}
                           width={460}
                           height={215}
                         />
-                        <div className={styles.gameInfo}>
-                          <span className={styles.gameName}>{g.name}</span>
-                          <span className={styles.gamePlaytime}>
+                        <div className={styles['game-info']}>
+                          <span className={styles['game-name']}>{g.name}</span>
+                          <span className={styles['game-playtime']}>
                             {formatPlaytime(g.playtime_forever)}
                           </span>
                         </div>
@@ -732,35 +732,35 @@ export default function ProfilePageClient({
 
         {/* Games Tab */}
         {activeTab === "games" && !loading && (
-          <div className={styles.gamesTab}>
+          <div className={styles['games-tab']}>
             {!user.steamId ? (
-              <p className={styles.emptyState}>No Steam account linked.</p>
+              <p className={styles['empty-state']}>No Steam account linked.</p>
             ) : games && games.length === 0 ? (
-              <p className={styles.emptyState}>No games found. Profile may be private.</p>
+              <p className={styles['empty-state']}>No games found. Profile may be private.</p>
             ) : sortedGames ? (
-              <div className={styles.gameGrid}>
+              <div className={styles['game-grid']}>
                 {sortedGames
                   .map((g) => (
                     <button
                       key={g.appid}
                       type="button"
-                      className={styles.gameCard}
+                      className={styles['game-card']}
                       onClick={() => handleGameClick(g)}
                     >
                       <Image
                         src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`}
                         alt={g.name}
-                        className={styles.gameImage}
+                        className={styles['game-image']}
                         width={460}
                         height={215}
                       />
-                      <div className={styles.gameInfo}>
-                        <span className={styles.gameName}>{g.name}</span>
-                        <span className={styles.gamePlaytime}>
+                      <div className={styles['game-info']}>
+                        <span className={styles['game-name']}>{g.name}</span>
+                        <span className={styles['game-playtime']}>
                           {formatPlaytime(g.playtime_forever)}
                         </span>
                         {g.rtime_last_played ? (
-                          <span className={styles.gameLastPlayed}>
+                          <span className={styles['game-last-played']}>
                             Last played: {new Date(g.rtime_last_played * 1000).toLocaleDateString()}
                           </span>
                         ) : null}
@@ -774,23 +774,23 @@ export default function ProfilePageClient({
 
         {/* Achievements Tab */}
         {activeTab === "achievements" && !loading && (
-          <div className={styles.achievementsTab}>
+          <div className={styles['achievements-tab']}>
             {!user.steamId ? (
-              <p className={styles.emptyState}>No Steam account linked.</p>
+              <p className={styles['empty-state']}>No Steam account linked.</p>
             ) : achievements && achievements.length === 0 ? (
-              <p className={styles.emptyState}>No achievements found.</p>
+              <p className={styles['empty-state']}>No achievements found.</p>
             ) : achievements ? (
               achievements.map((game) => (
                 <section key={game.gameName} className={styles.panel}>
-                  <h2 className={styles.panelTitle}>{game.gameName}</h2>
-                  <div className={styles.achievementProgress}>
+                  <h2 className={styles['panel-title']}>{game.gameName}</h2>
+                  <div className={styles['achievement-progress']}>
                     <span>
                       {game.achievements.filter((a) => a.achieved).length} /{" "}
                       {game.achievements.length}
                     </span>
-                    <div className={styles.progressBar}>
+                    <div className={styles['progress-bar']}>
                       <div
-                        className={styles.progressBarFill}
+                        className={styles['progress-bar-fill']}
                         style={{
                           width: `${
                             (game.achievements.filter((a) => a.achieved).length /
@@ -801,31 +801,31 @@ export default function ProfilePageClient({
                       />
                     </div>
                   </div>
-                  <div className={styles.achievementList}>
+                  <div className={styles['achievement-list']}>
                     {game.achievements.slice(0, 10).map((ach) => (
                       <div
                         key={ach.apiname}
-                        className={`${styles.achievementItem} ${ach.achieved ? styles.achieved : styles.locked}`}
+                        className={`${styles['achievement-item']} ${ach.achieved ? styles.achieved : styles.locked}`}
                       >
                         {ach.icon && (
                           <Image
                             src={ach.achieved ? ach.icon : (ach.icongray ?? ach.icon)}
                             alt=""
-                            className={styles.achievementIcon}
+                            className={styles['achievement-icon']}
                             width={64}
                             height={64}
                           />
                         )}
-                        <div className={styles.achievementInfo}>
-                          <span className={styles.achievementName}>{ach.name}</span>
+                        <div className={styles['achievement-info']}>
+                          <span className={styles['achievement-name']}>{ach.name}</span>
                           {ach.description && (
-                            <span className={styles.achievementDesc}>
+                            <span className={styles['achievement-desc']}>
                               {ach.description}
                             </span>
                           )}
                         </div>
                         {ach.achieved && ach.unlocktime && (
-                          <span className={styles.achievementDate}>
+                          <span className={styles['achievement-date']}>
                             {new Date(ach.unlocktime * 1000).toLocaleDateString()}
                           </span>
                         )}
@@ -835,20 +835,20 @@ export default function ProfilePageClient({
                 </section>
               ))
             ) : (
-              <p className={styles.emptyState}>Loading games first...</p>
+              <p className={styles['empty-state']}>Loading games first...</p>
             )}
           </div>
         )}
 
         {/* Friends Tab */}
         {activeTab === "friends" && !loading && (
-          <div className={styles.friendsTab}>
+          <div className={styles['friends-tab']}>
             {!user.steamId ? (
-              <p className={styles.emptyState}>No Steam account linked.</p>
+              <p className={styles['empty-state']}>No Steam account linked.</p>
             ) : friends && friends.length === 0 ? (
-              <p className={styles.emptyState}>No friends found. Profile may be private.</p>
+              <p className={styles['empty-state']}>No friends found. Profile may be private.</p>
             ) : friends ? (
-              <div className={styles.friendsGrid}>
+              <div className={styles['friends-grid']}>
                 {friends.map((f) => {
                   // Steam's personastate field: 0 = Offline, 1 = Online, 2 = Busy,
                   // 3 = Away, 4 = Snooze, 5 = Looking to Trade, 6 = Looking to Play.
@@ -861,43 +861,43 @@ export default function ProfilePageClient({
                       href={`https://steamcommunity.com/profiles/${f.steamid}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={styles.friendCard}
+                      className={styles['friend-card']}
                     >
                       {/* Avatar container with status indicator */}
-                      <div className={styles.friendAvatarContainer}>
+                      <div className={styles['friend-avatar-container']}>
                         {f.avatarfull ? (
                           <Image
                             src={f.avatarfull}
                             alt=""
                             width={48}
                             height={48}
-                            className={styles.friendAvatar}
+                            className={styles['friend-avatar']}
                             unoptimized
                           />
                         ) : (
-                          <div className={styles.friendAvatarPlaceholder}>?</div>
+                          <div className={styles['friend-avatar-placeholder']}>?</div>
                         )}
                         {/* Status indicator always visible: green for online, grey for offline */}
                         <span
-                          className={`${styles.statusIndicator} ${isOnline ? styles.statusOnline : styles.statusOffline}`}
+                          className={`${styles['status-indicator']} ${isOnline ? styles['status-online'] : styles['status-offline']}`}
                           aria-label={isOnline ? "Online" : "Offline"}
                           title={isOnline ? "Online" : "Offline"}
                         />
                       </div>
-                      <div className={styles.friendInfo}>
-                        <span className={styles.friendName}>
+                      <div className={styles['friend-info']}>
+                        <span className={styles['friend-name']}>
                           {f.personaname ?? f.steamid}
                         </span>
                         {/* Show online/last seen status when available */}
                         {isOnline ? (
-                          <span className={styles.friendOnline}>Online</span>
+                          <span className={styles['friend-online']}>Online</span>
                         ) : f.lastlogoff ? (
-                          <span className={styles.friendLastSeen}>
+                          <span className={styles['friend-last-seen']}>
                             Last seen {formatLastSeen(f.lastlogoff)}
                           </span>
                         ) : null}
                         {/* Always show "Friends since" date */}
-                        <span className={styles.friendSince}>
+                        <span className={styles['friend-since']}>
                           Friends since{" "}
                           {new Date(f.friend_since * 1000).toLocaleDateString()}
                         </span>
@@ -912,28 +912,28 @@ export default function ProfilePageClient({
 
         {/* Activity Tab */}
         {activeTab === "activity" && !loading && (
-          <div className={styles.activityTab}>
+          <div className={styles['activity-tab']}>
             {comments.length === 0 && reviews.length === 0 ? (
-              <p className={styles.emptyState}>No activity yet.</p>
+              <p className={styles['empty-state']}>No activity yet.</p>
             ) : (
               <>
                 {comments.length > 0 && (
                   <section className={styles.panel}>
-                    <h2 className={styles.panelTitle}>Comments ({comments.length})</h2>
-                    <div className={styles.activityList}>
+                    <h2 className={styles['panel-title']}>Comments ({comments.length})</h2>
+                    <div className={styles['activity-list']}>
                       {comments.map((c) => (
-                        <div key={c.id} className={styles.activityItem}>
-                          <Link href={`/games/${c.GameId}`} className={styles.activityGameLink}>
+                        <div key={c.id} className={styles['activity-item']}>
+                          <Link href={`/games/${c.GameId}`} className={styles['activity-game-link']}>
                             <Image
                               src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${c.GameId}/header.jpg`}
                               alt={c.Game.name}
-                              className={styles.activityGameImage}
+                              className={styles['activity-game-image']}
                               width={460}
                               height={215}
                             />
-                            <span className={styles.activityGameName}>{c.Game.name}</span>
+                            <span className={styles['activity-game-name']}>{c.Game.name}</span>
                           </Link>
-                          <p className={styles.activityText}>{c.comment}</p>
+                          <p className={styles['activity-text']}>{c.comment}</p>
                         </div>
                       ))}
                     </div>
@@ -941,21 +941,21 @@ export default function ProfilePageClient({
                 )}
                 {reviews.length > 0 && (
                   <section className={styles.panel}>
-                    <h2 className={styles.panelTitle}>Reviews ({reviews.length})</h2>
-                    <div className={styles.activityList}>
+                    <h2 className={styles['panel-title']}>Reviews ({reviews.length})</h2>
+                    <div className={styles['activity-list']}>
                       {reviews.map((r) => (
-                        <div key={r.id} className={styles.activityItem}>
-                          <Link href={`/games/${r.GameId}`} className={styles.activityGameLink}>
+                        <div key={r.id} className={styles['activity-item']}>
+                          <Link href={`/games/${r.GameId}`} className={styles['activity-game-link']}>
                             <Image
                               src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${r.GameId}/header.jpg`}
                               alt={r.Game.name}
-                              className={styles.activityGameImage}
+                              className={styles['activity-game-image']}
                               width={460}
                               height={215}
                             />
-                            <div className={styles.activityGameInfo}>
-                              <span className={styles.activityGameName}>{r.Game.name}</span>
-                              <span className={`${styles.activityBadge} ${r.review ? styles.positive : styles.negative}`}>
+                            <div className={styles['activity-game-info']}>
+                              <span className={styles['activity-game-name']}>{r.Game.name}</span>
+                              <span className={`${styles['activity-badge']} ${r.review ? styles.positive : styles.negative}`}>
                                 {r.review ? "Recommended" : "Not Recommended"}
                               </span>
                             </div>
@@ -976,7 +976,7 @@ export default function ProfilePageClient({
         <>
           {/* Overlay backdrop */}
           <div
-            className={styles.statsPanelOverlay}
+            className={styles['stats-panel-overlay']}
             onClick={closePanel}
             aria-hidden="true"
           />
@@ -984,27 +984,27 @@ export default function ProfilePageClient({
           {/* Panel */}
           <div
             ref={panelRef}
-            className={styles.statsPanel}
+            className={styles['stats-panel']}
             role="dialog"
             aria-modal="true"
             aria-labelledby="stats-panel-title"
           >
             {/* Header */}
-            <div className={styles.statsPanelHeader}>
+            <div className={styles['stats-panel-header']}>
               <Image
                 src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${selectedGame.appid}/header.jpg`}
                 alt={selectedGame.name}
-                className={styles.statsPanelGameImage}
+                className={styles['stats-panel-game-image']}
                 width={460}
                 height={215}
               />
-              <div className={styles.statsPanelHeaderContent}>
-                <h2 id="stats-panel-title" className={styles.statsPanelTitle}>
+              <div className={styles['stats-panel-header-content']}>
+                <h2 id="stats-panel-title" className={styles['stats-panel-title']}>
                   {selectedGame.name}
                 </h2>
                 <button
                   type="button"
-                  className={styles.statsPanelCloseBtn}
+                  className={styles['stats-panel-close-btn']}
                   onClick={closePanel}
                   aria-label="Close panel"
                 >
@@ -1014,36 +1014,36 @@ export default function ProfilePageClient({
             </div>
 
             {/* Content */}
-            <div className={styles.statsPanelContent}>
+            <div className={styles['stats-panel-content']}>
               {loadingStats ? (
-                <div className={styles.statsPanelLoader}>
-                  <div className={styles.statsPanelSpinner} />
+                <div className={styles['stats-panel-loader']}>
+                  <div className={styles['stats-panel-spinner']} />
                   <span>Loading stats...</span>
                 </div>
               ) : gameStats ? (
                 <>
                   {/* Achievements Section */}
                   {gameStats.achievements.length > 0 ? (
-                    <div className={styles.statsPanelSection}>
-                      <h3 className={styles.statsPanelSectionTitle}>
+                    <div className={styles['stats-panel-section']}>
+                      <h3 className={styles['stats-panel-section-title']}>
                         Achievements
                       </h3>
 
                       {/* Progress summary */}
-                      <div className={styles.achievementSummary}>
-                        <span className={styles.achievementSummaryText}>
-                          <span className={styles.achievementSummaryCount}>
+                      <div className={styles['achievement-summary']}>
+                        <span className={styles['achievement-summary-text']}>
+                          <span className={styles['achievement-summary-count']}>
                             {gameStats.achievements.filter((a) => a.achieved).length}
                           </span>
                           {" / "}
-                          <span className={styles.achievementSummaryCount}>
+                          <span className={styles['achievement-summary-count']}>
                             {gameStats.achievements.length}
                           </span>
                           {" unlocked"}
                         </span>
-                        <div className={styles.achievementSummaryBar}>
+                        <div className={styles['achievement-summary-bar']}>
                           <div
-                            className={styles.achievementSummaryFill}
+                            className={styles['achievement-summary-fill']}
                             style={{
                               width: `${
                                 (gameStats.achievements.filter((a) => a.achieved).length /
@@ -1056,7 +1056,7 @@ export default function ProfilePageClient({
                       </div>
 
                       {/* Achievement list */}
-                      <div className={styles.achievementComparisonList}>
+                      <div className={styles['achievement-comparison-list']}>
                         {gameStats.achievements
                           .sort((a, b) => {
                             // Unlocked achievements surface first so the user sees their progress
@@ -1068,7 +1068,7 @@ export default function ProfilePageClient({
                           .map((ach) => (
                             <div
                               key={ach.apiname}
-                              className={`${styles.achievementComparisonRow} ${
+                              className={`${styles['achievement-comparison-row']} ${
                                 ach.achieved ? styles.achieved : styles.locked
                               }`}
                             >
@@ -1078,21 +1078,21 @@ export default function ProfilePageClient({
                                   alt=""
                                   width={40}
                                   height={40}
-                                  className={styles.achievementComparisonIcon}
+                                  className={styles['achievement-comparison-icon']}
                                 />
                               )}
-                              <div className={styles.achievementComparisonInfo}>
-                                <span className={styles.achievementComparisonName}>
+                              <div className={styles['achievement-comparison-info']}>
+                                <span className={styles['achievement-comparison-name']}>
                                   {ach.name}
                                 </span>
                                 {ach.description && (
-                                  <span className={styles.achievementComparisonDesc}>
+                                  <span className={styles['achievement-comparison-desc']}>
                                     {ach.description}
                                   </span>
                                 )}
                               </div>
                               {typeof ach.globalPercent === "number" && (
-                                <span className={styles.achievementComparisonGlobal}>
+                                <span className={styles['achievement-comparison-global']}>
                                   {ach.globalPercent.toFixed(1)}%
                                 </span>
                               )}
@@ -1101,31 +1101,31 @@ export default function ProfilePageClient({
                       </div>
                     </div>
                   ) : (
-                    <p className={styles.statsPanelEmpty}>
+                    <p className={styles['stats-panel-empty']}>
                       No achievements available for this game.
                     </p>
                   )}
 
                   {/* Friends Who Play Section */}
-                  <div className={styles.statsPanelSection}>
-                    <h3 className={styles.statsPanelSectionTitle}>
+                  <div className={styles['stats-panel-section']}>
+                    <h3 className={styles['stats-panel-section-title']}>
                       Friends Who Play {friendsWithGame.length > 0 && `(${friendsWithGame.length})`}
                     </h3>
                     {loadingFriendsWithGame ? (
-                      <div className={styles.friendsWithGameLoading}>
+                      <div className={styles['friends-with-game-loading']}>
                         <span>Checking friends...</span>
                       </div>
                     ) : friendsWithGame.length === 0 ? (
-                      <p className={styles.statsPanelNote}>
+                      <p className={styles['stats-panel-note']}>
                         No mutual friends play this game.
                       </p>
                     ) : (
-                      <div className={styles.friendsWithGameList}>
+                      <div className={styles['friends-with-game-list']}>
                         {friendsWithGame.slice(0, 10).map((friend) => (
                           <button
                             key={friend.steamid}
                             type="button"
-                            className={styles.friendWithGameCard}
+                            className={styles['friend-with-game-card']}
                             onClick={() => handleFriendCompare(friend)}
                           >
                             {friend.avatarfull ? (
@@ -1134,19 +1134,19 @@ export default function ProfilePageClient({
                                 alt=""
                                 width={40}
                                 height={40}
-                                className={styles.friendWithGameAvatar}
+                                className={styles['friend-with-game-avatar']}
                                 unoptimized
                               />
                             ) : (
-                              <div className={styles.friendWithGameAvatarPlaceholder}>
+                              <div className={styles['friend-with-game-avatar-placeholder']}>
                                 {friend.personaname.charAt(0).toUpperCase()}
                               </div>
                             )}
-                            <div className={styles.friendWithGameInfo}>
-                              <span className={styles.friendWithGameName}>
+                            <div className={styles['friend-with-game-info']}>
+                              <span className={styles['friend-with-game-name']}>
                                 {friend.personaname}
                               </span>
-                              <span className={styles.friendWithGamePlaytime}>
+                              <span className={styles['friend-with-game-playtime']}>
                                 {formatPlaytime(friend.playtimeMinutes)}
                               </span>
                             </div>
@@ -1157,17 +1157,17 @@ export default function ProfilePageClient({
                   </div>
                 </>
               ) : (
-                <p className={styles.statsPanelEmpty}>
+                <p className={styles['stats-panel-empty']}>
                   Could not load game stats. The profile may be private.
                 </p>
               )}
             </div>
 
             {/* Footer */}
-            <div className={styles.statsPanelFooter}>
+            <div className={styles['stats-panel-footer']}>
               <Link
                 href={`/games/${selectedGame.appid}`}
-                className={styles.statsPanelViewBtn}
+                className={styles['stats-panel-view-btn']}
               >
                 View Game Details
               </Link>
@@ -1181,7 +1181,7 @@ export default function ProfilePageClient({
         <>
           {/* Modal overlay */}
           <div
-            className={styles.comparisonModalOverlay}
+            className={styles['comparison-modal-overlay']}
             onClick={closeComparisonModal}
             aria-hidden="true"
           />
@@ -1189,19 +1189,19 @@ export default function ProfilePageClient({
           {/* Modal */}
           <div
             ref={comparisonModalRef}
-            className={styles.comparisonModal}
+            className={styles['comparison-modal']}
             role="dialog"
             aria-modal="true"
             aria-labelledby="comparison-modal-title"
           >
             {/* Header */}
-            <div className={styles.comparisonModalHeader}>
-              <h2 id="comparison-modal-title" className={styles.comparisonModalTitle}>
+            <div className={styles['comparison-modal-header']}>
+              <h2 id="comparison-modal-title" className={styles['comparison-modal-title']}>
                 Compare: {selectedGame.name}
               </h2>
               <button
                 type="button"
-                className={styles.comparisonModalCloseBtn}
+                className={styles['comparison-modal-close-btn']}
                 onClick={closeComparisonModal}
                 aria-label="Close comparison"
               >
@@ -1210,89 +1210,89 @@ export default function ProfilePageClient({
             </div>
 
             {/* User cards */}
-            <div className={styles.comparisonUserCards}>
-              <div className={styles.comparisonUserCard}>
+            <div className={styles['comparison-user-cards']}>
+              <div className={styles['comparison-user-card']}>
                 {user.profilePicture ? (
                   <Image
                     src={user.profilePicture}
                     alt=""
                     width={64}
                     height={64}
-                    className={styles.comparisonUserAvatar}
+                    className={styles['comparison-user-avatar']}
                     unoptimized
                   />
                 ) : (
-                  <div className={styles.comparisonUserAvatarPlaceholder}>
+                  <div className={styles['comparison-user-avatar-placeholder']}>
                     {user.username.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <span className={styles.comparisonUserName}>{user.username}</span>
-                <span className={styles.comparisonUserLabel}>You</span>
+                <span className={styles['comparison-user-name']}>{user.username}</span>
+                <span className={styles['comparison-user-label']}>You</span>
               </div>
 
-              <div className={styles.comparisonVs}>VS</div>
+              <div className={styles['comparison-vs']}>VS</div>
 
-              <div className={styles.comparisonUserCard}>
+              <div className={styles['comparison-user-card']}>
                 {compareFriend.avatarfull ? (
                   <Image
                     src={compareFriend.avatarfull}
                     alt=""
                     width={64}
                     height={64}
-                    className={styles.comparisonUserAvatar}
+                    className={styles['comparison-user-avatar']}
                     unoptimized
                   />
                 ) : (
-                  <div className={styles.comparisonUserAvatarPlaceholder}>
+                  <div className={styles['comparison-user-avatar-placeholder']}>
                     {compareFriend.personaname.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <span className={styles.comparisonUserName}>{compareFriend.personaname}</span>
-                <span className={styles.comparisonUserLabel}>Friend</span>
+                <span className={styles['comparison-user-name']}>{compareFriend.personaname}</span>
+                <span className={styles['comparison-user-label']}>Friend</span>
               </div>
             </div>
 
             {/* Content */}
-            <div className={styles.comparisonModalContent}>
+            <div className={styles['comparison-modal-content']}>
               {loadingFriendStats ? (
-                <div className={styles.comparisonModalLoader}>
-                  <div className={styles.statsPanelSpinner} />
+                <div className={styles['comparison-modal-loader']}>
+                  <div className={styles['stats-panel-spinner']} />
                   <span>Loading comparison...</span>
                 </div>
               ) : friendStats?.error ? (
-                <p className={styles.comparisonModalEmpty}>{friendStats.error}</p>
+                <p className={styles['comparison-modal-empty']}>{friendStats.error}</p>
               ) : friendStats && gameStats ? (
                 <>
                   {/* Achievements Comparison */}
                   {gameStats.achievements.length > 0 && (
-                    <div className={styles.comparisonSection}>
-                      <h3 className={styles.comparisonSectionTitle}>Achievements</h3>
-                      <div className={styles.comparisonSummaryRow}>
-                        <div className={styles.comparisonSummaryItem}>
-                          <span className={styles.comparisonSummaryValue}>
+                    <div className={styles['comparison-section']}>
+                      <h3 className={styles['comparison-section-title']}>Achievements</h3>
+                      <div className={styles['comparison-summary-row']}>
+                        <div className={styles['comparison-summary-item']}>
+                          <span className={styles['comparison-summary-value']}>
                             {gameStats.achievements.filter((a) => a.achieved).length}
                           </span>
-                          <span className={styles.comparisonSummaryLabel}>
+                          <span className={styles['comparison-summary-label']}>
                             / {gameStats.achievements.length}
                           </span>
                         </div>
-                        <span className={styles.comparisonSummaryVs}>vs</span>
-                        <div className={styles.comparisonSummaryItem}>
-                          <span className={styles.comparisonSummaryValue}>
+                        <span className={styles['comparison-summary-vs']}>vs</span>
+                        <div className={styles['comparison-summary-item']}>
+                          <span className={styles['comparison-summary-value']}>
                             {friendStats.achievements.filter((a) => a.achieved).length}
                           </span>
-                          <span className={styles.comparisonSummaryLabel}>
+                          <span className={styles['comparison-summary-label']}>
                             / {friendStats.achievements.length}
                           </span>
                         </div>
                       </div>
 
-                      <div className={styles.comparisonTable}>
-                        <div className={styles.comparisonTableHeader}>
-                          <span className={styles.comparisonTableHeaderCell}>Achievement</span>
-                          <span className={styles.comparisonTableHeaderCell}>You</span>
-                          <span className={styles.comparisonTableHeaderCell}>Friend</span>
-                          <span className={styles.comparisonTableHeaderCell}>Global</span>
+                      <div className={styles['comparison-table']}>
+                        <div className={styles['comparison-table-header']}>
+                          <span className={styles['comparison-table-header-cell']}>Achievement</span>
+                          <span className={styles['comparison-table-header-cell']}>You</span>
+                          <span className={styles['comparison-table-header-cell']}>Friend</span>
+                          <span className={styles['comparison-table-header-cell']}>Global</span>
                         </div>
                         {gameStats.achievements
                           .map((userAch) => ({
@@ -1314,8 +1314,8 @@ export default function ProfilePageClient({
                           })
                           .slice(0, showAllComparison ? undefined : 20)
                           .map(({ userAch, friendAch }) => (
-                              <div key={userAch.apiname} className={styles.comparisonTableRow}>
-                                <div className={styles.comparisonTableAchievement}>
+                              <div key={userAch.apiname} className={styles['comparison-table-row']}>
+                                <div className={styles['comparison-table-achievement']}>
                                   {(userAch.icon || userAch.icongray) && (
                                     <Image
                                       src={
@@ -1326,28 +1326,28 @@ export default function ProfilePageClient({
                                       alt=""
                                       width={32}
                                       height={32}
-                                      className={styles.comparisonTableIcon}
+                                      className={styles['comparison-table-icon']}
                                     />
                                   )}
-                                  <span className={styles.comparisonTableAchName}>
+                                  <span className={styles['comparison-table-ach-name']}>
                                     {userAch.name}
                                   </span>
                                 </div>
                                 <span
-                                  className={`${styles.comparisonTableCell} ${
-                                    userAch.achieved ? styles.achieved : styles.notAchieved
+                                  className={`${styles['comparison-table-cell']} ${
+                                    userAch.achieved ? styles.achieved : styles['not-achieved']
                                   }`}
                                 >
                                   {userAch.achieved ? "✓" : "✗"}
                                 </span>
                                 <span
-                                  className={`${styles.comparisonTableCell} ${
-                                    friendAch?.achieved ? styles.achieved : styles.notAchieved
+                                  className={`${styles['comparison-table-cell']} ${
+                                    friendAch?.achieved ? styles.achieved : styles['not-achieved']
                                   }`}
                                 >
                                   {friendAch?.achieved ? "✓" : "✗"}
                                 </span>
-                                <span className={styles.comparisonTableCell}>
+                                <span className={styles['comparison-table-cell']}>
                                   {typeof userAch.globalPercent === "number"
                                     ? `${userAch.globalPercent.toFixed(1)}%`
                                     : "-"}
@@ -1358,7 +1358,7 @@ export default function ProfilePageClient({
                       {gameStats.achievements.length > 20 && (
                         <button
                           type="button"
-                          className={styles.showMoreBtn}
+                          className={styles['show-more-btn']}
                           onClick={() => setShowAllComparison((prev) => !prev)}
                         >
                           {showAllComparison
@@ -1371,7 +1371,7 @@ export default function ProfilePageClient({
 
                 </>
               ) : (
-                <p className={styles.comparisonModalEmpty}>
+                <p className={styles['comparison-modal-empty']}>
                   Could not load comparison data.
                 </p>
               )}

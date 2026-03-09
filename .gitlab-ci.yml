@@ -6,7 +6,6 @@ stages:
 
 variables:
   NODE_ENV: production
-  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
   GIT_DEPTH: "1"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_AUDIT: "false"
@@ -65,12 +64,13 @@ lint:
     - npm ci
     - npx prisma generate
     - npm run lint
+    - npm run lint:css
   cache:
     key:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull-push
 
 test:
@@ -129,7 +129,7 @@ test:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 build_mr:
@@ -179,7 +179,7 @@ build_mr:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 # PIPELINE 2: Post-Merge Build & Deploy (on merge to staging/main)
@@ -212,7 +212,7 @@ unit_test:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 build:
@@ -246,7 +246,7 @@ build:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull-push
 
 release:
@@ -272,7 +272,7 @@ release:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 deploy_staging:

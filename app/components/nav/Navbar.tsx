@@ -48,7 +48,7 @@ export default function Navbar({
       <div className={styles.logo}>
         <Link href="/">
           {logoError ? (
-            <div className={styles.logoPlaceholder}>Logo</div>
+            <div className={styles['logo-placeholder']}>Logo</div>
           ) : (
             <Image
               src="/steamless_logo.jpg"

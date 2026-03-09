@@ -187,9 +187,9 @@ export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGen
   }, [data, hasMedian, theme]);
 
   return (
-    <div className={styles.chartWrapper} aria-label="Playtime by genre chart">
+    <div className={styles['chart-wrapper']} aria-label="Playtime by genre chart">
       <div ref={chartRef} style={{ width: "100%", height: "420px" }} />
-      <div className={styles.logoCover} aria-hidden />
+      <div className={styles['logo-cover']} aria-hidden />
     </div>
   );
 }

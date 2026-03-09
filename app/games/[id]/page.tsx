@@ -34,15 +34,15 @@ export default async function GamePage({ params }: PageProps) {
 
   return (
     <div
-      className={styles.pageWrapper}
+      className={styles['page-wrapper']}
       {...(game.libraryHeroImage && {
         style: { ["--library-hero-url" as string]: `url(${game.libraryHeroImage})` },
         "data-has-hero": true,
       })}
     >
       <main className={styles.main}>
-        <div className={styles.contentGrid}>
-          <div className={styles.mainContent}>
+        <div className={styles['content-grid']}>
+          <div className={styles['main-content']}>
             <GameDescription
               game={game}
               similarGames={similarGames}

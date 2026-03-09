@@ -11,7 +11,7 @@
   text-decoration: none;
   cursor: pointer;
   transition: background 0.2s, color 0.2s, transform 0.15s ease;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
 }
 
 .button:active {
@@ -23,7 +23,7 @@
   color: #fff;
 }
 
-.steamIcon {
+.steam-icon {
   width: 20px;
   height: 20px;
 }
@@ -34,7 +34,7 @@
   gap: 0.75rem;
 }
 
-.profileLink {
+.profile-link {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -45,8 +45,8 @@
   transition: background 0.2s, color 0.2s;
 }
 
-.profileLink:hover {
-  background: rgba(0, 102, 204, 0.1);
+.profile-link:hover {
+  background: rgb(0 102 204 / 10%);
   color: var(--accent-color);
 }
 
@@ -78,7 +78,7 @@
 }
 
 .logout:hover {
-  background: rgba(220, 38, 38, 0.1);
+  background: rgb(220 38 38 / 10%);
   color: #dc2626;
-  border-color: rgba(220, 38, 38, 0.3);
+  border-color: rgb(220 38 38 / 30%);
 }

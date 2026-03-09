@@ -1,7 +1,7 @@
 .sidebar {
   padding: 1rem;
   background: var(--panel-bg, #1e293b);
-  border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--panel-border, rgb(255 255 255 / 8%));
   border-radius: 8px;
   height: fit-content;
   position: sticky;
@@ -10,16 +10,16 @@
 
 .title {
   font-weight: 600;
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.75rem;
   color: var(--text, #e2e8f0);
 }
 
 .empty {
-  color: var(--muted, rgba(255, 255, 255, 0.55));
+  color: var(--muted, rgb(255 255 255 / 55%));
   margin: 0;
 }
 
-.friendList {
+.friend-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -28,11 +28,11 @@
   gap: 0.5rem;
 }
 
-.friendItem {
+.friend-item {
   margin: 0;
 }
 
-.friendLink {
+.friend-link {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -43,8 +43,8 @@
   transition: background 0.15s;
 }
 
-.friendLink:hover {
-  background: rgba(255, 255, 255, 0.06);
+.friend-link:hover {
+  background: rgb(255 255 255 / 6%);
 }
 
 .avatar {
@@ -54,11 +54,11 @@
   flex-shrink: 0;
 }
 
-.avatarPlaceholder {
+.avatar-placeholder {
   width: 32px;
   height: 32px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgb(255 255 255 / 10%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -66,7 +66,7 @@
   flex-shrink: 0;
 }
 
-.friendName {
+.friend-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -75,40 +75,46 @@
 }
 
 .playtime {
-  color: var(--muted, rgba(255, 255, 255, 0.55));
+  color: var(--muted, rgb(255 255 255 / 55%));
   flex-shrink: 0;
 }
 
 /* Light mode */
 @media (prefers-color-scheme: light) {
   html:not([data-theme="dark"]) .sidebar {
-    background: #ffffff;
-    border-color: rgba(0, 0, 0, 0.08);
+    background: #fff;
+    border-color: rgb(0 0 0 / 8%);
   }
+
   html:not([data-theme="dark"]) .title {
     color: #1e293b;
   }
+
   html:not([data-theme="dark"]) .empty {
-    color: rgba(0, 0, 0, 0.5);
+    color: rgb(0 0 0 / 50%);
   }
-  html:not([data-theme="dark"]) .friendLink {
+
+  html:not([data-theme="dark"]) .friend-link {
     color: #1e293b;
   }
-  html:not([data-theme="dark"]) .friendLink:hover {
-    background: rgba(0, 0, 0, 0.04);
+
+  html:not([data-theme="dark"]) .friend-link:hover {
+    background: rgb(0 0 0 / 4%);
   }
-  html:not([data-theme="dark"]) .avatarPlaceholder {
-    background: rgba(0, 0, 0, 0.08);
-    color: rgba(0, 0, 0, 0.5);
+
+  html:not([data-theme="dark"]) .avatar-placeholder {
+    background: rgb(0 0 0 / 8%);
+    color: rgb(0 0 0 / 50%);
   }
+
   html:not([data-theme="dark"]) .playtime {
-    color: rgba(0, 0, 0, 0.5);
+    color: rgb(0 0 0 / 50%);
   }
 }
 
 html[data-theme="light"] .sidebar {
-  background: #ffffff;
-  border-color: rgba(0, 0, 0, 0.08);
+  background: #fff;
+  border-color: rgb(0 0 0 / 8%);
 }
 
 html[data-theme="light"] .title {
@@ -116,22 +122,22 @@ html[data-theme="light"] .title {
 }
 
 html[data-theme="light"] .empty {
-  color: rgba(0, 0, 0, 0.5);
+  color: rgb(0 0 0 / 50%);
 }
 
-html[data-theme="light"] .friendLink {
+html[data-theme="light"] .friend-link {
   color: #1e293b;
 }
 
-html[data-theme="light"] .friendLink:hover {
-  background: rgba(0, 0, 0, 0.04);
+html[data-theme="light"] .friend-link:hover {
+  background: rgb(0 0 0 / 4%);
 }
 
-html[data-theme="light"] .avatarPlaceholder {
-  background: rgba(0, 0, 0, 0.08);
-  color: rgba(0, 0, 0, 0.5);
+html[data-theme="light"] .avatar-placeholder {
+  background: rgb(0 0 0 / 8%);
+  color: rgb(0 0 0 / 50%);
 }
 
 html[data-theme="light"] .playtime {
-  color: rgba(0, 0, 0, 0.5);
+  color: rgb(0 0 0 / 50%);
 }

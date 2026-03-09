@@ -1,5 +1,5 @@
 /* Import the design system with all variables */
-@import './design-system.css';
+@import url('./design-system.css');
 
 /* Color scheme settings */
 @media (prefers-color-scheme: dark) {

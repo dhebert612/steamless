@@ -87,10 +87,10 @@
   /* ─────────────────────────────────────────────────────────────────
    * SHADOWS (Subtle, no glows)
    * ───────────────────────────────────────────────────────────────── */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 8%);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 12%);
+  --shadow-xl: 0 16px 48px rgb(0 0 0 / 16%);
 
   /* ─────────────────────────────────────────────────────────────────
    * 12-COLUMN GRID SYSTEM
@@ -120,12 +120,12 @@
    * ───────────────────────────────────────────────────────────────── */
   
   /* Core colors */
-  --background: #ffffff;
+  --background: #fff;
   --foreground: #171717;
-  --primary-color: #0f0f0f;
+  --primary-color: #fff;
   
   /* Surface colors */
-  --surface-primary: #ffffff;
+  --surface-primary: #fff;
   --surface-secondary: #f5f5f5;
   --surface-tertiary: #ebebeb;
   
@@ -135,58 +135,55 @@
   
   /* Border colors */
   --border-color: #e0e0e0;
-  --border-subtle: rgba(0, 0, 0, 0.05);
-  --border-strong: rgba(0, 0, 0, 0.12);
+  --border-subtle: rgb(0 0 0 / 5%);
+  --border-strong: rgb(0 0 0 / 12%);
   
   /* Text colors */
   --text-color: #171717;
-  --text-secondary: #666666;
-  --text-muted: #999999;
-  --text-inverse: #ffffff;
+  --text-secondary: #666;
+  --text-muted: #999;
+  --text-inverse: #fff;
   
   /* Accent colors - Blue palette */
-  --accent-color: #0066cc;
+  --accent-color: #06c;
   --accent-hover: #0052a3;
   --accent-active: #003d7a;
-  --accent-subtle: rgba(0, 102, 204, 0.1);
-  --accent-muted: rgba(0, 102, 204, 0.15);
+  --accent-subtle: rgb(0 102 204 / 10%);
+  --accent-muted: rgb(0 102 204 / 15%);
   --highlight-color: #004a94;
   
   /* Status colors (replacing green with blue tones) */
-  --status-positive: #0066cc;       /* Blue instead of green for success */
+  --status-positive: #06c;       /* Blue instead of green for success */
   --status-positive-bg: #e6f0fa;    /* Light blue background */
   --status-positive-border: #b3d1f0;
   --status-positive-text: #004a94;
-  
   --status-negative: #dc2626;       /* Red for errors */
   --status-negative-bg: #fef2f2;
   --status-negative-border: #fecaca;
   --status-negative-text: #991b1b;
-  
   --status-warning: #d97706;        /* Amber for warnings */
   --status-warning-bg: #fffbeb;
   --status-warning-border: #fcd34d;
   --status-warning-text: #92400e;
-  
   --status-info: #0284c7;           /* Sky blue for info */
   --status-info-bg: #f0f9ff;
   --status-info-border: #bae6fd;
   --status-info-text: #075985;
   
   /* Online/Offline status (using blue instead of green) */
-  --status-online: #0066cc;
+  --status-online: #06c;
   --status-offline: #9ca3af;
   
   /* Badge colors */
-  --badge-default: rgba(0, 102, 204, 0.85);
-  --badge-featured: rgba(139, 92, 246, 0.85);    /* Purple */
-  --badge-sale: rgba(245, 158, 11, 0.85);        /* Amber */
-  --badge-new: rgba(99, 102, 241, 0.85);         /* Indigo */
+  --badge-default: rgb(0 102 204 / 85%);
+  --badge-featured: rgb(139 92 246 / 85%);    /* Purple */
+  --badge-sale: rgb(245 158 11 / 85%);        /* Amber */
+  --badge-new: rgb(99 102 241 / 85%);         /* Indigo */
   
   /* Interactive states */
-  --hover-overlay: rgba(0, 0, 0, 0.04);
-  --active-overlay: rgba(0, 0, 0, 0.08);
-  --focus-ring: rgba(0, 102, 204, 0.2);
+  --hover-overlay: rgb(0 0 0 / 4%);
+  --active-overlay: rgb(0 0 0 / 8%);
+  --focus-ring: rgb(0 102 204 / 20%);
 }
 
 /* ─────────────────────────────────────────────────────────────────
@@ -209,8 +206,8 @@
     
     /* Border colors */
     --border-color: #334155;
-    --border-subtle: rgba(255, 255, 255, 0.05);
-    --border-strong: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgb(255 255 255 / 5%);
+    --border-strong: rgb(255 255 255 / 12%);
     
     /* Text colors */
     --text-color: #e2e8f0;
@@ -222,29 +219,26 @@
     --accent-color: #3b82f6;
     --accent-hover: #60a5fa;
     --accent-active: #2563eb;
-    --accent-subtle: rgba(59, 130, 246, 0.15);
-    --accent-muted: rgba(59, 130, 246, 0.2);
+    --accent-subtle: rgb(59 130 246 / 15%);
+    --accent-muted: rgb(59 130 246 / 20%);
     --highlight-color: #1d4ed8;
     
     /* Status colors */
     --status-positive: #3b82f6;
-    --status-positive-bg: rgba(59, 130, 246, 0.15);
-    --status-positive-border: rgba(59, 130, 246, 0.3);
+    --status-positive-bg: rgb(59 130 246 / 15%);
+    --status-positive-border: rgb(59 130 246 / 30%);
     --status-positive-text: #93c5fd;
-    
     --status-negative: #ef4444;
-    --status-negative-bg: rgba(239, 68, 68, 0.15);
-    --status-negative-border: rgba(239, 68, 68, 0.3);
+    --status-negative-bg: rgb(239 68 68 / 15%);
+    --status-negative-border: rgb(239 68 68 / 30%);
     --status-negative-text: #fca5a5;
-    
     --status-warning: #f59e0b;
-    --status-warning-bg: rgba(245, 158, 11, 0.15);
-    --status-warning-border: rgba(245, 158, 11, 0.3);
+    --status-warning-bg: rgb(245 158 11 / 15%);
+    --status-warning-border: rgb(245 158 11 / 30%);
     --status-warning-text: #fcd34d;
-    
     --status-info: #0ea5e9;
-    --status-info-bg: rgba(14, 165, 233, 0.15);
-    --status-info-border: rgba(14, 165, 233, 0.3);
+    --status-info-bg: rgb(14 165 233 / 15%);
+    --status-info-border: rgb(14 165 233 / 30%);
     --status-info-text: #7dd3fc;
     
     /* Online/Offline status */
@@ -252,21 +246,21 @@
     --status-offline: #6b7280;
     
     /* Badge colors */
-    --badge-default: rgba(59, 130, 246, 0.85);
-    --badge-featured: rgba(139, 92, 246, 0.85);
-    --badge-sale: rgba(245, 158, 11, 0.85);
-    --badge-new: rgba(99, 102, 241, 0.85);
+    --badge-default: rgb(59 130 246 / 85%);
+    --badge-featured: rgb(139 92 246 / 85%);
+    --badge-sale: rgb(245 158 11 / 85%);
+    --badge-new: rgb(99 102 241 / 85%);
     
     /* Interactive states */
-    --hover-overlay: rgba(255, 255, 255, 0.04);
-    --active-overlay: rgba(255, 255, 255, 0.08);
-    --focus-ring: rgba(59, 130, 246, 0.3);
+    --hover-overlay: rgb(255 255 255 / 4%);
+    --active-overlay: rgb(255 255 255 / 8%);
+    --focus-ring: rgb(59 130 246 / 30%);
     
     /* Shadows - adjusted for dark mode */
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
-    --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 40%);
+    --shadow-lg: 0 8px 24px rgb(0 0 0 / 50%);
+    --shadow-xl: 0 16px 48px rgb(0 0 0 / 60%);
   }
 }
 
@@ -275,131 +269,105 @@ html[data-theme="dark"] {
   --background: #0a0a0a;
   --foreground: #ededed;
   --primary-color: #0f0f0f;
-  
   --surface-primary: #0f0f0f;
   --surface-secondary: #1e293b;
   --surface-tertiary: #0f172a;
-  
   --secondary-color: #1e293b;
   --tertiary-color: #0f172a;
-  
   --border-color: #334155;
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border-strong: rgba(255, 255, 255, 0.12);
-  
+  --border-subtle: rgb(255 255 255 / 5%);
+  --border-strong: rgb(255 255 255 / 12%);
   --text-color: #e2e8f0;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
   --text-inverse: #171717;
-  
   --accent-color: #3b82f6;
   --accent-hover: #60a5fa;
   --accent-active: #2563eb;
-  --accent-subtle: rgba(59, 130, 246, 0.15);
-  --accent-muted: rgba(59, 130, 246, 0.2);
+  --accent-subtle: rgb(59 130 246 / 15%);
+  --accent-muted: rgb(59 130 246 / 20%);
   --highlight-color: #1d4ed8;
-  
   --status-positive: #3b82f6;
-  --status-positive-bg: rgba(59, 130, 246, 0.15);
-  --status-positive-border: rgba(59, 130, 246, 0.3);
+  --status-positive-bg: rgb(59 130 246 / 15%);
+  --status-positive-border: rgb(59 130 246 / 30%);
   --status-positive-text: #93c5fd;
-  
   --status-negative: #ef4444;
-  --status-negative-bg: rgba(239, 68, 68, 0.15);
-  --status-negative-border: rgba(239, 68, 68, 0.3);
+  --status-negative-bg: rgb(239 68 68 / 15%);
+  --status-negative-border: rgb(239 68 68 / 30%);
   --status-negative-text: #fca5a5;
-  
   --status-warning: #f59e0b;
-  --status-warning-bg: rgba(245, 158, 11, 0.15);
-  --status-warning-border: rgba(245, 158, 11, 0.3);
+  --status-warning-bg: rgb(245 158 11 / 15%);
+  --status-warning-border: rgb(245 158 11 / 30%);
   --status-warning-text: #fcd34d;
-  
   --status-info: #0ea5e9;
-  --status-info-bg: rgba(14, 165, 233, 0.15);
-  --status-info-border: rgba(14, 165, 233, 0.3);
+  --status-info-bg: rgb(14 165 233 / 15%);
+  --status-info-border: rgb(14 165 233 / 30%);
   --status-info-text: #7dd3fc;
-  
   --status-online: #60a5fa;
   --status-offline: #6b7280;
-  
-  --badge-default: rgba(59, 130, 246, 0.85);
-  --badge-featured: rgba(139, 92, 246, 0.85);
-  --badge-sale: rgba(245, 158, 11, 0.85);
-  --badge-new: rgba(99, 102, 241, 0.85);
-  
-  --hover-overlay: rgba(255, 255, 255, 0.04);
-  --active-overlay: rgba(255, 255, 255, 0.08);
-  --focus-ring: rgba(59, 130, 246, 0.3);
-  
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.6);
+  --badge-default: rgb(59 130 246 / 85%);
+  --badge-featured: rgb(139 92 246 / 85%);
+  --badge-sale: rgb(245 158 11 / 85%);
+  --badge-new: rgb(99 102 241 / 85%);
+  --hover-overlay: rgb(255 255 255 / 4%);
+  --active-overlay: rgb(255 255 255 / 8%);
+  --focus-ring: rgb(59 130 246 / 30%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 40%);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 50%);
+  --shadow-xl: 0 16px 48px rgb(0 0 0 / 60%);
 }
 
 /* Manual light theme override */
 html[data-theme="light"] {
-  --background: #ffffff;
+  --background: #fff;
   --foreground: #171717;
   --primary-color: #0f0f0f;
-  
-  --surface-primary: #ffffff;
+  --surface-primary: #fff;
   --surface-secondary: #f5f5f5;
   --surface-tertiary: #ebebeb;
-  
   --secondary-color: #f5f5f5;
   --tertiary-color: #ebebeb;
-  
   --border-color: #e0e0e0;
-  --border-subtle: rgba(0, 0, 0, 0.05);
-  --border-strong: rgba(0, 0, 0, 0.12);
-  
+  --border-subtle: rgb(0 0 0 / 5%);
+  --border-strong: rgb(0 0 0 / 12%);
   --text-color: #171717;
-  --text-secondary: #666666;
-  --text-muted: #999999;
-  --text-inverse: #ffffff;
-  
-  --accent-color: #0066cc;
+  --text-secondary: #666;
+  --text-muted: #999;
+  --text-inverse: #fff;
+  --accent-color: #06c;
   --accent-hover: #0052a3;
   --accent-active: #003d7a;
-  --accent-subtle: rgba(0, 102, 204, 0.1);
-  --accent-muted: rgba(0, 102, 204, 0.15);
+  --accent-subtle: rgb(0 102 204 / 10%);
+  --accent-muted: rgb(0 102 204 / 15%);
   --highlight-color: #004a94;
-  
-  --status-positive: #0066cc;
+  --status-positive: #06c;
   --status-positive-bg: #e6f0fa;
   --status-positive-border: #b3d1f0;
   --status-positive-text: #004a94;
-  
   --status-negative: #dc2626;
   --status-negative-bg: #fef2f2;
   --status-negative-border: #fecaca;
   --status-negative-text: #991b1b;
-  
   --status-warning: #d97706;
   --status-warning-bg: #fffbeb;
   --status-warning-border: #fcd34d;
   --status-warning-text: #92400e;
-  
   --status-info: #0284c7;
   --status-info-bg: #f0f9ff;
   --status-info-border: #bae6fd;
   --status-info-text: #075985;
-  
-  --status-online: #0066cc;
+  --status-online: #06c;
   --status-offline: #9ca3af;
-  
-  --badge-default: rgba(0, 102, 204, 0.85);
-  --badge-featured: rgba(139, 92, 246, 0.85);
-  --badge-sale: rgba(245, 158, 11, 0.85);
-  --badge-new: rgba(99, 102, 241, 0.85);
-  
-  --hover-overlay: rgba(0, 0, 0, 0.04);
-  --active-overlay: rgba(0, 0, 0, 0.08);
-  --focus-ring: rgba(0, 102, 204, 0.2);
-  
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
+  --badge-default: rgb(0 102 204 / 85%);
+  --badge-featured: rgb(139 92 246 / 85%);
+  --badge-sale: rgb(245 158 11 / 85%);
+  --badge-new: rgb(99 102 241 / 85%);
+  --hover-overlay: rgb(0 0 0 / 4%);
+  --active-overlay: rgb(0 0 0 / 8%);
+  --focus-ring: rgb(0 102 204 / 20%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 8%);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 12%);
+  --shadow-xl: 0 16px 48px rgb(0 0 0 / 16%);
 }

@@ -198,13 +198,13 @@ export default function Following() {
     }, [hasMore, loading, page, fetchFeed]);
 
     return (
-        <div className={styles.pageWrapper}>
+        <div className={styles['page-wrapper']}>
             <div className={styles.container}>
                 <h1 className={styles.title}>Following Feed</h1>
 
-                <div ref={scrollAreaRef} className={styles.scrollArea}>
+                <div ref={scrollAreaRef} className={styles['scroll-area']}>
                 {initialLoad && (
-                    <div className={styles.loadingContainer}>
+                    <div className={styles['loading-container']}>
                         <div className={styles.spinner} />
                         <p>Loading feed...</p>
                     </div>
@@ -218,7 +218,7 @@ export default function Following() {
                     {feed.map((item, index) => (
                         <div key={`${item.type}-${item.id}-${index}`} className={styles.card}>
                             {/* Top row: avatar + user info */}
-                            <div className={styles.cardTop}>
+                            <div className={styles['card-top']}>
                                 <Image
                                     src={item.profilePicture || "/default-avatar.png"}
                                     alt={item.username}
@@ -227,8 +227,8 @@ export default function Following() {
                                     className={styles.avatar}
                                     unoptimized
                                 />
-                                <div className={styles.cardHeader}>
-                                    <div className={styles.userRow}>
+                                <div className={styles['card-header']}>
+                                    <div className={styles['user-row']}>
                                         <span className={styles.username}>{item.username}</span>
                                         <span className={styles.action}>
                                             {item.type === "review"
@@ -244,30 +244,30 @@ export default function Following() {
 
                             {/* Content area */}
                             {item.type === "review" && item.review !== undefined && (
-                                <span className={`${styles.reviewBadge} ${item.review ? styles.positive : styles.negative}`}>
+                                <span className={`${styles['review-badge']} ${item.review ? styles.positive : styles.negative}`}>
                                     {item.review ? "👍 Recommended" : "👎 Not Recommended"}
                                 </span>
                             )}
 
                             {item.type === "comment" && item.comment && (
-                                <p className={styles.commentText}>&ldquo;{item.comment}&rdquo;</p>
+                                <p className={styles['comment-text']}>&ldquo;{item.comment}&rdquo;</p>
                             )}
 
                             {item.type === "reaction" && item.emoji && (
-                                <span className={styles.reactionEmoji}>
+                                <span className={styles['reaction-emoji']}>
                                     {EMOJI_MAP[item.emoji as EmojiType] || item.emoji}
                                 </span>
                             )}
 
                             {/* Game preview image */}
                             {item.gameId && (
-                                <Link href={`/games/${item.gameId}`} className={styles.gamePreview}>
+                                <Link href={`/games/${item.gameId}`} className={styles['game-preview']}>
                                     <Image
                                         src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${item.gameId}/library_600x900.jpg`}
                                         alt={item.gameName || "Game"}
                                         width={460}
                                         height={15}
-                                        className={styles.gameImage}
+                                        className={styles['game-image']}
                                         unoptimized
                                     />
                                 </Link>
@@ -279,45 +279,45 @@ export default function Following() {
                 {/* Sentinel element for infinite scroll */}
                 <div ref={sentinelRef} className={styles.sentinel}>
                     {loading && !initialLoad && (
-                        <div className={styles.loadingContainer}>
+                        <div className={styles['loading-container']}>
                             <div className={styles.spinner} />
                         </div>
                     )}
                 </div>
 
                 {!hasMore && feed.length > 0 && (
-                    <p className={styles.endMessage}>You&apos;re all caught up!</p>
+                    <p className={styles['end-message']}>You&apos;re all caught up!</p>
                 )}
             </div>
             </div>
 
             {/* Friends Sidebar */}
             <aside className={styles.sidebar}>
-                <h2 className={styles.sidebarTitle}>Friends</h2>
-                <div className={styles.friendsList}>
+                <h2 className={styles['sidebar-title']}>Friends</h2>
+                <div className={styles['friends-list']}>
                     {friendsLoading ? (
-                        <div className={styles.sidebarLoading}>
+                        <div className={styles['sidebar-loading']}>
                             <div className={styles.spinner} />
                         </div>
                     ) : friends.length === 0 ? (
-                        <p className={styles.noFriends}>No friends found</p>
+                        <p className={styles['no-friends']}>No friends found</p>
                     ) : (
                         friends.map((friend) => (
-                            <div key={friend.steamid} className={styles.friendItem}>
-                                <div className={styles.friendAvatarWrapper}>
+                            <div key={friend.steamid} className={styles['friend-item']}>
+                                <div className={styles['friend-avatar-wrapper']}>
                                     <Image
                                         src={friend.avatarfull || "/default-avatar.png"}
                                         alt={friend.personaname || "Friend"}
                                         width={36}
                                         height={36}
-                                        className={styles.friendAvatar}
+                                        className={styles['friend-avatar']}
                                         unoptimized
                                     />
-                                    <span className={`${styles.statusDot} ${friend.personastate && friend.personastate > 0 ? styles.online : styles.offline}`} />
+                                    <span className={`${styles['status-dot']} ${friend.personastate && friend.personastate > 0 ? styles.online : styles.offline}`} />
                                 </div>
-                                <div className={styles.friendInfo}>
-                                    <span className={styles.friendName}>{friend.personaname || "Unknown"}</span>
-                                    <span className={styles.friendStatus}>{getStatusText(friend.personastate)}</span>
+                                <div className={styles['friend-info']}>
+                                    <span className={styles['friend-name']}>{friend.personaname || "Unknown"}</span>
+                                    <span className={styles['friend-status']}>{getStatusText(friend.personastate)}</span>
                                 </div>
                             </div>
                         ))

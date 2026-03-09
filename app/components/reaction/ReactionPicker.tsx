@@ -138,12 +138,12 @@ export function ReactionPicker({
   );
 
   return (
-    <div className={`${styles.reactionContainer} ${loading ? styles.loading : ''}`}>
+    <div className={`${styles['reaction-container']} ${loading ? styles.loading : ''}`}>
       {/* Display existing reactions */}
       {reactions.map((reaction) => (
         <button
           key={reaction.emoji}
-          className={`${styles.reactionBadge} ${reaction.userReacted ? styles.userReacted : ''}`}
+          className={`${styles['reaction-badge']} ${reaction.userReacted ? styles['user-reacted'] : ''}`}
           onClick={() => handleToggleReaction(reaction.emoji)}
           disabled={!userId}
           title={
@@ -161,9 +161,9 @@ export function ReactionPicker({
 
       {/* Add reaction button with picker */}
       { availableEmojis.length > 0 && 
-        <div className={styles.pickerWrapper} ref={pickerRef}>
+        <div className={styles['picker-wrapper']} ref={pickerRef}>
             <button
-              className={styles.addButton}
+              className={styles['add-button']}
               onClick={() => setShowPicker(!showPicker)}
               disabled={!userId || availableEmojis.length === 0}
               title={!userId ? 'Login to react' : 'Add reaction'}
@@ -171,11 +171,11 @@ export function ReactionPicker({
               +
             </button>        
             {showPicker &&(
-            <div className={styles.emojiPicker}>
+            <div className={styles['emoji-picker']}>
               {availableEmojis.map((emoji) => (
                 <button
                   key={emoji}
-                  className={styles.emojiOption}
+                  className={styles['emoji-option']}
                   onClick={() => handleToggleReaction(emoji)}
                   title={emoji}
                 >

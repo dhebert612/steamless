@@ -30,14 +30,14 @@ export default function FriendsPlayingSidebar({
       {friendsPlaying.length === 0 ? (
         <p className={styles.empty}>None of your friends play {gameName}</p>
       ) : (
-        <ul className={styles.friendList}>
+        <ul className={styles['friend-list']}>
           {friendsPlaying.map((friend) => (
-            <li key={friend.steamId} className={styles.friendItem}>
+            <li key={friend.steamId} className={styles['friend-item']}>
               <Link
                 href={`https://steamcommunity.com/profiles/${friend.steamId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={styles.friendLink}
+                className={styles['friend-link']}
               >
                 {friend.avatarUrl ? (
                   <Image
@@ -48,11 +48,11 @@ export default function FriendsPlayingSidebar({
                     height={32}
                   />
                 ) : (
-                  <span className={styles.avatarPlaceholder} aria-hidden>
+                  <span className={styles['avatar-placeholder']} aria-hidden>
                     ?
                   </span>
                 )}
-                <span className={styles.friendName}>{friend.personaName}</span>
+                <span className={styles['friend-name']}>{friend.personaName}</span>
                 {friend.playtimeMinutes != null && friend.playtimeMinutes > 0 && (
                   <span className={styles.playtime}>
                     {formatPlaytime(friend.playtimeMinutes)}

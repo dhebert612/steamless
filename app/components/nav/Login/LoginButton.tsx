@@ -38,7 +38,7 @@ export function LoginButton() {
   if (user) {
     return (
       <div className={styles.user}>
-        <Link href="/profile" className={styles.profileLink}>
+        <Link href="/profile" className={styles['profile-link']}>
           {user.avatar && (
             <Image
               src={user.avatar}
@@ -70,7 +70,7 @@ export function LoginButton() {
       rel="noopener noreferrer"
     >
       <svg
-        className={styles.steamIcon}
+        className={styles['steam-icon']}
         viewBox="0 0 24 24"
         fill="currentColor"
         aria-hidden

@@ -1,4 +1,4 @@
-.gameCard {
+.game-card {
   display: flex;
   flex-direction: column;
   background-color: var(--background);
@@ -13,36 +13,36 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .gameCard {
+  html:not([data-theme="light"]) .game-card {
     background-color: #1a1a1a;
     border-color: #333;
   }
 }
 
-html[data-theme="light"] .gameCard {
+html[data-theme="light"] .game-card {
   background-color: var(--background);
   border-color: var(--border-color);
 }
 
-.gameCard:hover {
+.game-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(0, 102, 204, 0.4);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+  border-color: rgb(0 102 204 / 40%);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 8%);
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .gameCard:hover {
+  html:not([data-theme="light"]) .game-card:hover {
     border-color: #555;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 40%);
   }
 }
 
-html[data-theme="light"] .gameCard:hover {
-  border-color: rgba(0, 102, 204, 0.4);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+html[data-theme="light"] .game-card:hover {
+  border-color: rgb(0 102 204 / 40%);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 8%);
 }
 
-.imageContainer {
+.image-container {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -51,22 +51,22 @@ html[data-theme="light"] .gameCard:hover {
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .imageContainer {
+  html:not([data-theme="light"]) .image-container {
     background-color: #0a0a0a;
   }
 }
 
-html[data-theme="light"] .imageContainer {
+html[data-theme="light"] .image-container {
   background-color: var(--tertiary-color);
 }
 
-.gameImage {
+.game-image {
   object-fit: cover;
   transition: transform 0.3s;
   z-index: 1;
 }
 
-.gameCard:hover .gameImage {
+.game-card:hover .game-image {
   transform: scale(1.05);
 }
 
@@ -95,7 +95,7 @@ html[data-theme="light"] .placeholder {
   color: var(--text-secondary);
 }
 
-.gameInfo {
+.game-info {
   padding: 1rem;
   flex-grow: 1;
   display: flex;
@@ -103,10 +103,10 @@ html[data-theme="light"] .placeholder {
   justify-content: space-between;
 }
 
-.gameName {
+.game-name {
   font-weight: 500;
   color: var(--text-color);
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -115,18 +115,18 @@ html[data-theme="light"] .placeholder {
   line-height: 1.4;
 }
 
-.gamePrice {
+.game-price {
   font-weight: 600;
   color: var(--accent-color);
   margin: 0;
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .gamePrice {
+  html:not([data-theme="light"]) .game-price {
     color: var(--accent-hover);
   }
 }
 
-html[data-theme="light"] .gamePrice {
+html[data-theme="light"] .game-price {
   color: var(--accent-color);
 }

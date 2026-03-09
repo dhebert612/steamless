@@ -6,14 +6,14 @@ import { useReviewContext } from './ReviewContext';
 
 // Filled thumbs up SVG icon
 const ThumbUpFilled = () => (
-    <svg className={styles.reviewIcon} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <svg className={styles['review-icon']} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
         <path d="M2 20h2c.55 0 1-.45 1-1v-9c0-.55-.45-1-1-1H2v11zm19.83-7.12c.11-.25.17-.52.17-.8V11c0-1.1-.9-2-2-2h-5.5l.92-4.65c.05-.22.02-.46-.08-.66-.23-.45-.52-.86-.88-1.22L14 2 7.59 8.41C7.21 8.79 7 9.3 7 9.83v7.84C7 18.95 8.05 20 9.34 20h8.11c.7 0 1.36-.37 1.72-.97l2.66-6.15z"/>
     </svg>
 );
 
 // Filled thumbs down SVG icon
 const ThumbDownFilled = () => (
-    <svg className={styles.reviewIcon} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+    <svg className={styles['review-icon']} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
         <path d="M22 4h-2c-.55 0-1 .45-1 1v9c0 .55.45 1 1 1h2V4zM2.17 11.12c-.11.25-.17.52-.17.8V13c0 1.1.9 2 2 2h5.5l-.92 4.65c-.05.22-.02.46.08.66.23.45.52.86.88 1.22L10 22l6.41-6.41c.38-.38.59-.89.59-1.42V6.34C17 5.05 15.95 4 14.66 4h-8.1c-.71 0-1.36.37-1.72.97l-2.67 6.15z"/>
     </svg>
 );
@@ -50,7 +50,7 @@ export function GameReview({ gameId, userId }: { gameId: number, userId: number 
     if (!userId) {
         return (
             <div>
-                <p className={styles.loginMessage}>Please log in to leave a review.</p>
+                <p className={styles['login-message']}>Please log in to leave a review.</p>
             </div>
         );
     }
@@ -140,12 +140,12 @@ export function GameReview({ gameId, userId }: { gameId: number, userId: number 
     const badReview = () => submitReview('bad');
 
     return (
-        <div className={styles.reviewContainer}>
-            <div className={styles.buttonContainer}>
+        <div className={styles['review-container']}>
+            <div className={styles['button-container']}>
                 <button
                     onClick={goodReview}
                     disabled={isSubmitting}
-                    className={`${styles.reviewButton} ${currentReview === true ? styles.reviewButtonSelected : ''}`}
+                    className={`${styles['review-button']} ${currentReview === true ? styles['review-button-selected'] : ''}`}
                     aria-label="Give a positive review"
                 >
                     <ThumbUpFilled />
@@ -153,7 +153,7 @@ export function GameReview({ gameId, userId }: { gameId: number, userId: number 
                 <button
                     onClick={badReview}
                     disabled={isSubmitting}
-                    className={`${styles.reviewButton} ${currentReview === false ? styles.reviewButtonSelected : ''}`}
+                    className={`${styles['review-button']} ${currentReview === false ? styles['review-button-selected'] : ''}`}
                     aria-label="Give a negative review"
                 >
                     <ThumbDownFilled />

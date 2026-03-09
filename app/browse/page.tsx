@@ -83,32 +83,32 @@ export default function Browse() {
   };
 
   return (
-    <div className={styles.browsePage}>
-      <div className={styles.searchBar}>
+    <div className={styles['browse-page']}>
+      <div className={styles['search-bar']}>
         <input
           type="text"
           placeholder="Search..."
           aria-label="Search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className={styles.searchInput}
+          className={styles['search-input']}
         />
       </div>
 
-      <div className={styles.contentWrapper}>
-        <div className={styles.filterSection}>
+      <div className={styles['content-wrapper']}>
+        <div className={styles['filter-section']}>
           <Filter onFilterChange={onFilterChange} />
         </div>
 
-        <div className={styles.mainContent}>
-          <div className={styles.sortSection}>
+        <div className={styles['main-content']}>
+          <div className={styles['sort-section']}>
             <Sort onSortChange={setSortBy} />
           </div>
 
-          {loading && <p className={styles.statusText}>Loading games...</p>}
-          {error && <p className={styles.errorText}>{error}</p>}
+          {loading && <p className={styles['status-text']}>Loading games...</p>}
+          {error && <p className={styles['error-text']}>{error}</p>}
 
-          <div className={styles.gameGrid}>
+          <div className={styles['game-grid']}>
             {games.map((game) => (
               <GameCard
                 key={game.id}
@@ -126,15 +126,15 @@ export default function Browse() {
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className={styles.pageButton}
+                className={styles['page-button']}
               >
                 Previous
               </button>
-              <span className={styles.pageInfo}>Page {page}</span>
+              <span className={styles['page-info']}>Page {page}</span>
               <button
                 onClick={() => setPage((p) => p + 1)}
                 disabled={games.length < pageSize}
-                className={styles.pageButton}
+                className={styles['page-button']}
               >
                 Next
               </button>

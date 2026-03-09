@@ -24,6 +24,17 @@ export default function GenreDistributionChart({ data }: GenreDistributionChartP
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
 
+    // Limit to top 8 slices, group rest as "Other" to prevent label overflow
+    const MAX_SLICES = 8;
+    let chartData: GenreCount[];
+    if (data.length > MAX_SLICES) {
+      const topSlices = data.slice(0, MAX_SLICES - 1);
+      const otherTotal = data.slice(MAX_SLICES - 1).reduce((sum, d) => sum + d.count, 0);
+      chartData = [...topSlices, { genre: "Other", count: otherTotal }];
+    } else {
+      chartData = data;
+    }
+
     const root = am5.Root.new(chartRef.current);
     root.setThemes([am5themes_Animated.new(root)]);
 
@@ -66,11 +77,13 @@ export default function GenreDistributionChart({ data }: GenreDistributionChartP
     series.labels.template.setAll({
       fill: am5.color(pieLabelFill(theme)),
       fontSize: 12,
+      oversizedBehavior: "hide",
+      text: "{category}: {valuePercentTotal.formatNumber('#.0')}%",
     });
     series.ticks.template.setAll({
       stroke: am5.color(pieTickStroke(theme)),
     });
-    series.data.setAll(data);
+    series.data.setAll(chartData);
 
     series.set(
       "colors",
@@ -92,13 +105,19 @@ export default function GenreDistributionChart({ data }: GenreDistributionChartP
       am5.Legend.new(root, {
         centerX: am5.percent(50),
         x: am5.percent(50),
-        layout: root.horizontalLayout,
+        layout: root.gridLayout,
+        marginTop: 10,
       })
     );
-    legend.labels.template.set("fill", am5.color(legendLabelFill(theme)));
-    legend.valueLabels.template.set("fill", am5.color(legendLabelFill(theme)));
-    // Only show top 4 genres in legend (data is pre-sorted)
-    legend.data.setAll(series.dataItems.slice(0, 4));
+    legend.labels.template.setAll({
+      fill: am5.color(legendLabelFill(theme)),
+      fontSize: 12,
+    });
+    legend.valueLabels.template.setAll({
+      fill: am5.color(legendLabelFill(theme)),
+      fontSize: 12,
+    });
+    legend.data.setAll(series.dataItems);
 
     return () => {
       root.dispose();

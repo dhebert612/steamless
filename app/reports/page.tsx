@@ -54,7 +54,7 @@ export default function ReportsPage() {
   }, []);
 
   return (
-    <div className={styles.reportsPage}>
+    <div className={styles['reports-page']}>
       <h1 className={styles.title}>Reports</h1>
       <p className={styles.subtitle}>
         Catalog-wide analytics from SteamSpy and our game database
@@ -66,11 +66,11 @@ export default function ReportsPage() {
       {!loading && !error && (
         <>
           {playtimeData.length > 0 && (
-            <section className={styles.chartSection}>
-              <h2 className={styles.sectionTitle}>
+            <section className={styles['chart-section']}>
+              <h2 className={styles['section-title']}>
                 Average vs median playtime by genre
               </h2>
-              <p className={styles.chartDesc}>
+              <p className={styles['chart-desc']}>
                 SteamSpy data. Median is typically lower than average (outliers
                 skew the mean up).
               </p>
@@ -78,11 +78,11 @@ export default function ReportsPage() {
             </section>
           )}
 
-          <section className={styles.chartSection}>
-            <h2 className={styles.sectionTitle}>
+          <section className={styles['chart-section']}>
+            <h2 className={styles['section-title']}>
               Genre distribution
             </h2>
-            <p className={styles.chartDesc}>
+            <p className={styles['chart-desc']}>
               How games in our database are distributed by genre.
             </p>
             {genreDistData.length > 0 ? (
@@ -92,11 +92,11 @@ export default function ReportsPage() {
             )}
           </section>
 
-          <section className={styles.chartSection}>
-            <h2 className={styles.sectionTitle}>
+          <section className={styles['chart-section']}>
+            <h2 className={styles['section-title']}>
               Top value games (hours per dollar)
             </h2>
-            <p className={styles.chartDesc}>
+            <p className={styles['chart-desc']}>
               SteamSpy data: top games by average playtime ÷ price. Higher = more
               bang for your buck.
             </p>

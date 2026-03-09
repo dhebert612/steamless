@@ -58,12 +58,12 @@ export default function Filter({ onFilterChange }: FilterProps) {
 
 
   return (
-    <aside className={styles.filterContainer}>
-      <h3 className={styles.filterTitle}>Filter</h3>
+    <aside className={styles['filter-container']}>
+      <h3 className={styles['filter-title']}>Filter</h3>
       
-      <div className={styles.filterSection}>
+      <div className={styles['filter-section']}>
         <h4>Genre</h4>
-        <div className={styles.filterOptions}>
+        <div className={styles['filter-options']}>
           <label>
             <input
               type="checkbox"
@@ -117,9 +117,9 @@ export default function Filter({ onFilterChange }: FilterProps) {
         </div>
       </div>
 
-      <div className={styles.filterSection}>
+      <div className={styles['filter-section']}>
         <h4>Price</h4>
-        <div className={styles.filterOptions}>
+        <div className={styles['filter-options']}>
           <label>
             <input
               type="radio"
@@ -173,9 +173,9 @@ export default function Filter({ onFilterChange }: FilterProps) {
         </div>
       </div>
 
-      <div className={styles.filterSection}>
+      <div className={styles['filter-section']}>
         <h4>Features</h4>
-        <div className={styles.filterOptions}>
+        <div className={styles['filter-options']}>
           <label>
             <input
               type="checkbox"
@@ -219,7 +219,7 @@ export default function Filter({ onFilterChange }: FilterProps) {
         </div>
       </div>
 
-      <button className={styles.clearButton} onClick={handleClearFilters}>
+      <button className={styles['clear-button']} onClick={handleClearFilters}>
         Clear Filters
       </button>
     </aside>
