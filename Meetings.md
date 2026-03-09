@@ -158,3 +158,18 @@ Redis caching (Fixed)
 ## What we're working on
 Finish tests and implementations on Stats page
 Implement CSS changes (UI)
+
+## 2026-03-09 
+
+David: 
+-Fix the scroll to the feed page 
+
+Andrew: 
+-Adding a table to the DB 
+
+Marco: 
+-Fixing the CSS bugs 
+
+Byron: 
+-Looking at ML algos 
+
