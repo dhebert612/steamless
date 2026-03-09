@@ -6,9 +6,14 @@
  * hydrated data on first render with no extra round-trip.
  * `isOwnProfile` is also resolved server-side so the client never has to
  * compare session state itself.
+ *
+ * Comments and reviews are fetched server-side (direct DB calls) instead of
+ * through an API endpoint because this data is non-live — it doesn't change
+ * while the user is viewing the profile page. This eliminates an unnecessary
+ * client-side fetch round-trip on mount.
  */
 import { getSession } from "@/lib/session";
-import { getUserById } from "@crud";
+import { getUserById, getCommentByUserId, getReviewByUserId } from "@crud";
 import { notFound } from "next/navigation";
 import ProfilePageClient from "../ProfilePageClient";
 
@@ -28,6 +33,14 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
   const session = await getSession();
   const isOwnProfile = session.userId === user.id;
 
+  // Direct DB calls for non-live data: comments and reviews are static for
+  // the duration of a profile page visit, so we fetch them server-side once
+  // rather than making the client do an extra API round-trip on mount.
+  const [comments, reviews] = await Promise.all([
+    getCommentByUserId(userId),
+    getReviewByUserId(userId),
+  ]);
+
   return (
     <ProfilePageClient
       user={{
@@ -38,6 +51,9 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
         bio: user.bio ?? undefined
       }}
       isOwnProfile={isOwnProfile}
+      /* Server-fetched non-live data passed as props to avoid client-side API call */
+      comments={comments}
+      reviews={reviews}
     />
   );
 }

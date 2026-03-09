@@ -106,10 +106,17 @@ type Tab = "overview" | "games" | "achievements" | "friends" | "activity";
 /**
  * Props passed from the server component (ProfilePage) to this client component.
  * isOwnProfile gates editing controls so visitors cannot modify another user's data.
+ *
+ * comments and reviews are fetched server-side via direct DB calls (non-live data)
+ * and passed as props, eliminating the need for a client-side API fetch on mount.
  */
 interface ProfilePageClientProps {
   user: ProfileUser;
   isOwnProfile: boolean;
+  /** User's comments, fetched server-side from the DB — non-live data */
+  comments: Comment[];
+  /** User's reviews, fetched server-side from the DB — non-live data */
+  reviews: Review[];
 }
 
 /** Condenses raw playtime minutes into a display-friendly string (e.g. "45m", "120h", "1.5k hrs"). */
@@ -150,6 +157,8 @@ function formatLastSeen(timestamp: number): string {
 export default function ProfilePageClient({
   user: initialUser,
   isOwnProfile,
+  comments: initialComments,
+  reviews: initialReviews,
 }: ProfilePageClientProps) {
   // Core data: Steam library, friends list, achievements, and local activity
   const [user, setUser] = useState(initialUser);
@@ -158,8 +167,11 @@ export default function ProfilePageClient({
   const [catalogValue, setCatalogValue] = useState<number | null>(null);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [achievements, setAchievements] = useState<GameAchievements[] | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  // Comments and reviews are initialized from server-fetched props (direct DB calls)
+  // instead of being fetched client-side via API. This is non-live data that doesn't
+  // change while viewing the profile, so server-side fetching avoids an extra round-trip.
+  const [comments, setComments] = useState<Comment[]>(initialComments);
+  const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [loading, setLoading] = useState(false);
 
   // Profile editing: bio text, in-flight save errors, and avatar upload state
@@ -195,17 +207,9 @@ export default function ProfilePageClient({
     [games]
   );
 
-  // Fetch local activity (comments/reviews) on mount. Kept separate from the Steam fetch
-  // below because this uses our own DB and should not be retried or delayed.
-  useEffect(() => {
-    fetch(`/api/profile/${user.id}`)
-      .then((r) => r.json())
-      .then((data) => {
-        setComments(data.comments ?? []);
-        setReviews(data.reviews ?? []);
-      })
-      .catch(() => {});
-  }, [user.id]);
+  // NOTE: Comments and reviews are no longer fetched client-side via /api/profile/[id].
+  // They are now passed as props from the server component (direct DB call, non-live data).
+  // The old useEffect that called fetch(`/api/profile/${user.id}`) has been removed.
 
   // Eagerly fetch Steam games and friends on mount so overview stats are available
   // before the user ever clicks those tabs. Separate from the tab-switch effect below
