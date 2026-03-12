@@ -33,7 +33,9 @@ Mutation Score of 52%, 24 killed, 22 survived.
 
 6. Prisma call arguments never verified: prisma.game.findMany is mocked, mutations to where, select, id: true, price: true all survived because no test asserted the mock was called with the correct arguments.
 
-## Link to MR Containing Test Improvement
+## Link to MR Containing Test Improvement 
+
+https://gitlab.com/dawson-cst-cohort-2026/620/section-3/team-1/steamless/-/merge_requests/64 
 
 ## Mutation Testing Result (After Improvement)
 
