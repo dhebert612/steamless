@@ -174,4 +174,22 @@ Byron:
 -Looking at ML algos 
 
 # Issues 
-- Production Images not showing
+- Production Images not showing 
+
+### 3/12/2026 
+
+## What we did and/or currently working on
+- CSS Styling 
+- Fix price issues 
+- Started the feed page fixes 
+- Looking at ML algorithms 
+- Did some mutation testing to our API routes
+
+## Issues 
+- Production bugs, images not showing 
+- Some of the CSS have not been applied correctly  
+
+## What are we going to do  
+- David will takeover API endpoints 
+- Get started to the ML algorithms and what we want to send to the AI or algo 
+- Byron am taking over the feed scrolling issue  
