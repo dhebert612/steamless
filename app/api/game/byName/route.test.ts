@@ -5,7 +5,12 @@ jest.mock("@/lib/crud", () => ({
   getGamesByName: jest.fn(),
 }));
 
+jest.mock("next/cache", () => ({
+  unstable_cache: jest.fn((fn, tags, options) => fn),
+}));
+
 import { getGamesByName } from "@/lib/crud";
+import { unstable_cache } from "next/cache";
 
 describe("GET /api/game/byName", () => {
   beforeEach(() => {
@@ -78,4 +83,80 @@ describe("GET /api/game/byName", () => {
     expect(json.message).toContain("Server Error");
     expect(json.message).toContain("Database connection failed");
   });
+
+  it("applies cache tag 'games-by-name' to cached requests", async () => {
+    const mockGames = [{ id: 1, name: "Test Game" }];
+    (getGamesByName as jest.Mock).mockResolvedValue(mockGames);
+
+    const request = new Request(
+      "http://localhost:3000/api/game/byName?name=Test"
+    ) as NextRequest;
+
+    const response = await GET(request);
+    const json = await response.json();
+    expect(json.cached).toBe(true);
+    expect(getGamesByName).toHaveBeenCalled();
+  });
+
+  it("trims whitespace from search name parameter", async () => {
+    const mockGames = [{ id: 1, name: "Test Game" }];
+    (getGamesByName as jest.Mock).mockResolvedValue(mockGames);
+
+    const request = new Request(
+      "http://localhost:3000/api/game/byName?name=%20%20Witcher%20%20"
+    ) as NextRequest;
+
+    const response = await GET(request);
+    expect(response.status).toBe(200);
+    expect(getGamesByName).toHaveBeenCalledWith("Witcher");
+  });
+
+  it("returns uncached response when name is empty", async () => {
+    const mockGames = [{ id: 1, name: "All Games" }];
+    (getGamesByName as jest.Mock).mockResolvedValue(mockGames);
+
+    const request = new Request(
+      "http://localhost:3000/api/game/byName?name="
+    ) as NextRequest;
+
+    const response = await GET(request);
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.cached).toBeUndefined();
+    expect(json.game).toEqual(mockGames);
+  });
+
+  it("adds cached flag only for non-empty search names", async () => {
+    const mockGames = [{ id: 1, name: "Test" }];
+    (getGamesByName as jest.Mock).mockResolvedValue(mockGames);
+
+    const request = new Request(
+      "http://localhost:3000/api/game/byName?name=Test"
+    ) as NextRequest;
+
+    const response = await GET(request);
+    const json = await response.json();
+    expect(json).toHaveProperty("cached");
+    expect(json.cached).toBe(true);
+  });
+
+  it("caches with 30 day revalidation time", async () => {
+    // Re-import the route to trigger unstable_cache call
+    jest.resetModules();
+    jest.doMock("@/lib/crud", () => ({
+      getGamesByName: jest.fn(),
+    }));
+    jest.doMock("next/cache", () => ({
+      unstable_cache: jest.fn((fn, tags, options) => fn),
+    }));
+
+    const { unstable_cache: mockCache } = require("next/cache");
+    await import("./route");
+
+    expect(mockCache).toHaveBeenCalledWith(
+      expect.any(Function),
+      ["games-by-name"],
+      { revalidate: 2592000 } // 30 * 24 * 60 * 60
+    );
+  });  
 });
