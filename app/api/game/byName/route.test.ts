@@ -150,7 +150,7 @@ describe("GET /api/game/byName", () => {
       unstable_cache: jest.fn((fn, tags, options) => fn),
     }));
 
-    const { unstable_cache: mockCache } = require("next/cache");
+    const { unstable_cache: mockCache } = await import("next/cache");
     await import("./route");
 
     expect(mockCache).toHaveBeenCalledWith(
