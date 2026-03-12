@@ -12,7 +12,7 @@
     "postbuild": "mkdir -p .next/cache/fetch-cache .next/cache/images || true",
     "start": "mkdir -p .next/cache/fetch-cache .next/cache/images && next start",
     "seed:blob": "npx tsx scripts/seed-blob.ts",
-    "lint": "eslint",    
+    "lint": "eslint",
     "lint:css": "stylelint '**/*.{css,scss}'",
     "azurite": "azurite --silent --location .azurite --debug .azurite/debug.log --skipApiVersionCheck",
     "test": "npm run test:unit && npm run test:e2e",
@@ -40,6 +40,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
+    "@stryker-mutator/core": "^9.6.0",
+    "@stryker-mutator/jest-runner": "^9.6.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

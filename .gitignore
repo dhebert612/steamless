@@ -181,3 +181,6 @@ temp/
 
 # Claude 
 .claude/
+
+# stryker temp files
+.stryker-tmp
