@@ -420,92 +420,64 @@ export interface TrendingGame {
 
 /** Get games with the most total activity (reviews + comments) */
 export async function getMostActiveGames(limit = 6): Promise<TrendingGame[]> {
-  const result = await prisma.$queryRawUnsafe<Array<{ GameId: number; activity: number }>>(
-    `SELECT TOP ${limit} g.id AS GameId,
-      (SELECT COUNT(*) FROM ReviewGame r WHERE r.GameId = g.id) +
-      (SELECT COUNT(*) FROM CommentGame c WHERE c.GameId = g.id) AS activity
-    FROM Game g
-    ORDER BY activity DESC, g.name ASC`
+  const result = await prisma.$queryRawUnsafe<Array<{ id: number; name: string; price: number; releaseDate: Date }>>(
+    `SELECT TOP ${limit} g.id, g.name, g.price, g.releaseDate,
+        COUNT(DISTINCT r.id) + COUNT(DISTINCT c.id) AS activity
+      FROM Game g
+      LEFT JOIN ReviewGame r ON r.GameId = g.id
+      LEFT JOIN CommentGame c ON c.GameId = g.id
+      GROUP BY g.id, g.name, g.price, g.releaseDate
+      ORDER BY activity DESC, g.name ASC`
   );
 
-  if (result.length === 0) return [];
-
-  const games = await prisma.game.findMany({
-    where: { id: { in: result.map(r => r.GameId) } },
-    select: { id: true, name: true, price: true, releaseDate: true }
-  });
-
-  return result.map(r => {
-    const game = games.find(g => g.id === r.GameId);
-    return game ? {
-      id: game.id,
-      name: game.name,
-      price: Number(game.price),
-      releaseDate: game.releaseDate
-    } : null;
-  }).filter((g): g is TrendingGame => g !== null);
+  return result.map(r => ({
+    id: r.id,
+    name: r.name,
+    price: Number(r.price),
+    releaseDate: r.releaseDate
+  }));
 }
 
 /** Get games with the most comments */
 export async function getMostDiscussedGames(limit = 6): Promise<TrendingGame[]> {
-  const result = await prisma.$queryRawUnsafe<Array<{ GameId: number; commentCount: number }>>(
-    `SELECT TOP ${limit} GameId, COUNT(*) AS commentCount
-    FROM CommentGame
-    GROUP BY GameId
+  const result = await prisma.$queryRawUnsafe<Array<{ id: number; name: string; price: number; releaseDate: Date; commentCount: number }>>(
+    `SELECT TOP ${limit} g.id, g.name, g.price, g.releaseDate, COUNT(c.id) AS commentCount
+    FROM Game g
+    INNER JOIN CommentGame c ON c.GameId = g.id
+    GROUP BY g.id, g.name, g.price, g.releaseDate
     ORDER BY commentCount DESC`
   );
 
-  if (result.length === 0) return [];
-
-  const games = await prisma.game.findMany({
-    where: { id: { in: result.map(r => r.GameId) } },
-    select: { id: true, name: true, price: true, releaseDate: true }
-  });
-
-  return result.map(r => {
-    const game = games.find(g => g.id === r.GameId);
-    if (!game) return null;
-    return {
-      id: game.id,
-      name: game.name,
-      price: Number(game.price),
-      releaseDate: game.releaseDate,
-      commentCount: Number(r.commentCount)
-    } as TrendingGame;
-  }).filter((g): g is TrendingGame => g !== null);
+  return result.map(r => ({
+    id: r.id,
+    name: r.name,
+    price: Number(r.price),
+    releaseDate: r.releaseDate,
+    commentCount: Number(r.commentCount)
+  }));
 }
 
 /** Get games with the best review ratio (most positive reviews) */
 export async function getBestReviewedGames(limit = 6): Promise<TrendingGame[]> {
-  const result = await prisma.$queryRawUnsafe<Array<{ GameId: number; positiveReviews: number; reviewCount: number }>>(
-    `SELECT TOP ${limit} GameId,
-      SUM(CAST(review AS INT)) AS positiveReviews,
-      COUNT(*) AS reviewCount
-    FROM ReviewGame
-    GROUP BY GameId
-    HAVING COUNT(*) >= 1
+  const result = await prisma.$queryRawUnsafe<Array<{ id: number; name: string; price: number; releaseDate: Date; positiveReviews: number; reviewCount: number }>>(
+    `SELECT TOP ${limit} g.id, g.name, g.price, g.releaseDate,
+      SUM(CAST(r.review AS INT)) AS positiveReviews,
+      COUNT(r.id) AS reviewCount
+    FROM Game g
+    INNER JOIN ReviewGame r ON r.GameId = g.id
+    GROUP BY g.id, g.name, g.price, g.releaseDate
+    HAVING COUNT(r.id) >= 1
     ORDER BY positiveReviews DESC, reviewCount DESC`
   );
 
-  if (result.length === 0) return [];
-
-  const games = await prisma.game.findMany({
-    where: { id: { in: result.map(r => r.GameId) } },
-    select: { id: true, name: true, price: true, releaseDate: true }
-  });
-
-  return result.map(r => {
-    const game = games.find(g => g.id === r.GameId);
-    if (!game) return null;
-    return {
-      id: game.id,
-      name: game.name,
-      price: Number(game.price),
-      releaseDate: game.releaseDate,
-      positiveReviews: Number(r.positiveReviews),
-      reviewCount: Number(r.reviewCount)
-    } as TrendingGame;
-  }).filter((g): g is TrendingGame => g !== null);
+  return result.map(r => ({
+    id: r.id,
+    name: r.name,
+    price: Number(r.price),
+    releaseDate: r.releaseDate,
+    positiveReviews: Number(r.positiveReviews),
+    reviewCount: Number(r.reviewCount)
+  }));
 }
 
 /** Get most recently released games */
@@ -718,23 +690,20 @@ function parseGenres(value: string): string[] {
 }
 
 export async function getGenreDistribution(): Promise<GenreCount[]> {
-  const games = await prisma.game.findMany({
-    select: { genres: true },
-  });
+  // Use SQL Server's OPENJSON to parse JSON array genres and aggregate in DB
+  // This avoids loading all games into memory
+  const result = await prisma.$queryRaw<Array<{ genre: string; count: bigint }>>`
+    SELECT TRIM(genre.value) AS genre, COUNT(*) AS count
+    FROM Game g
+    CROSS APPLY OPENJSON(g.genres) AS genre
+    WHERE TRIM(genre.value) <> ''
+    GROUP BY TRIM(genre.value)
+    ORDER BY count DESC
+  `;
 
-  const counts = new Map<string, number>();
-  for (const g of games) {
-    const genres = parseGenres(g.genres);
-    for (const genre of genres) {
-      const key = genre || "Unknown";
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-  }
-
-  return Array.from(counts.entries())
-    .map(([genre, count]) => ({ genre, count }))
-    .filter((g) => g.genre && g.count > 0)
-    .sort((a, b) => b.count - a.count);
+  return result
+    .filter((r) => r.genre && r.count > 0)
+    .map((r) => ({ genre: r.genre, count: Number(r.count) }));
 }
 
 /** Returns genres for each game id. Games not in DB are omitted. */
@@ -764,83 +733,130 @@ export async function getFeed(friendIds: number[], page: number, total: number):
   if (friendIds.length === 0) return { items: [], hasMore: false };
 
   const skip = (page - 1) * total;
-  // Fetch enough items from each table to cover pagination after combining
-  // We need skip + total + 1 items total, so fetch that many from each table
-  const fetchLimit = skip + total + 1;
+  const take = total + 1; // +1 to check if there are more items
 
-  const [reactions, comments, reviews] = await Promise.all([
-    prisma.reaction.findMany({
-      where: { UserId: { in: friendIds } },
-      include: {
-        User: { select: { username: true, profilePicture: true } },
-        Game: { select: { name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: fetchLimit,
-    }),
-    prisma.commentGame.findMany({
-      where: { UserId: { in: friendIds } },
-      include: {
-        User: { select: { username: true, profilePicture: true } },
-        Game: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: fetchLimit,
-    }),
-    prisma.reviewGame.findMany({
-      where: { UserId: { in: friendIds } },
-      include: {
-        User: { select: { username: true, profilePicture: true } },
-        Game: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: fetchLimit,
-    }),
-  ]);
+  // Build comma-separated list for SQL IN clause
+  const friendIdList = friendIds.join(",");
 
-  const feed: FeedItem[] = [
-    ...reactions.map((r) => ({
-      type: "reaction" as const,
-      id: r.id,
-      userId: r.UserId,
-      username: r.User.username,
-      profilePicture: r.User.profilePicture,
-      emoji: r.emoji,
-      gameId: r.GameId,
-      gameName: r.Game?.name ?? null,
-      commentId: r.CommentId,
-      createdAt: r.createdAt,
-    })),
-    ...comments.map((c) => ({
-      type: "comment" as const,
-      id: c.id,
-      userId: c.UserId,
-      username: c.User.username,
-      profilePicture: c.User.profilePicture,
-      comment: c.comment,
-      gameId: c.Game.id,
-      gameName: c.Game.name,
-      createdAt: c.createdAt,
-    })),
-    ...reviews.map((r) => ({
-      type: "review" as const,
-      id: r.id,
-      userId: r.UserId,
-      username: r.User.username,
-      profilePicture: r.User.profilePicture,
-      review: r.review,
-      gameId: r.Game.id,
-      gameName: r.Game.name,
-      createdAt: r.createdAt,
-    })),
-  ];
+  // Use UNION ALL with ORDER BY and OFFSET/FETCH to do pagination in SQL
+  const result = await prisma.$queryRawUnsafe<Array<{
+    type: string;
+    id: number;
+    userId: number;
+    username: string;
+    profilePicture: string | null;
+    emoji: string | null;
+    comment: string | null;
+    review: number | null;
+    gameId: number | null;
+    gameName: string | null;
+    commentId: number | null;
+    createdAt: Date;
+  }>>(
+    `SELECT * FROM (
+      SELECT 
+        'reaction' AS type,
+        r.id,
+        r.UserId AS userId,
+        u.username,
+        u.profilePicture,
+        r.emoji,
+        NULL AS comment,
+        NULL AS review,
+        r.GameId AS gameId,
+        g.name AS gameName,
+        r.CommentId AS commentId,
+        r.createdAt
+      FROM Reaction r
+      INNER JOIN [User] u ON u.id = r.UserId
+      LEFT JOIN Game g ON g.id = r.GameId
+      WHERE r.UserId IN (${friendIdList})
 
-  // Sort by createdAt descending (newest first)
-  feed.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      UNION ALL
 
-  // Apply pagination AFTER combining and sorting
-  const paginated = feed.slice(skip, skip + total + 1);
-  const hasMore = paginated.length > total;
+      SELECT 
+        'comment' AS type,
+        c.id,
+        c.UserId AS userId,
+        u.username,
+        u.profilePicture,
+        NULL AS emoji,
+        c.comment,
+        NULL AS review,
+        c.GameId AS gameId,
+        g.name AS gameName,
+        NULL AS commentId,
+        c.createdAt
+      FROM CommentGame c
+      INNER JOIN [User] u ON u.id = c.UserId
+      INNER JOIN Game g ON g.id = c.GameId
+      WHERE c.UserId IN (${friendIdList})
 
-  return { items: paginated.slice(0, total), hasMore };
+      UNION ALL
+
+      SELECT 
+        'review' AS type,
+        rv.id,
+        rv.UserId AS userId,
+        u.username,
+        u.profilePicture,
+        NULL AS emoji,
+        NULL AS comment,
+        CAST(rv.review AS INT) AS review,
+        rv.GameId AS gameId,
+        g.name AS gameName,
+        NULL AS commentId,
+        rv.createdAt
+      FROM ReviewGame rv
+      INNER JOIN [User] u ON u.id = rv.UserId
+      INNER JOIN Game g ON g.id = rv.GameId
+      WHERE rv.UserId IN (${friendIdList})
+    ) AS feed
+    ORDER BY createdAt DESC
+    OFFSET ${skip} ROWS FETCH NEXT ${take} ROWS ONLY`
+  );
+
+  const hasMore = result.length > total;
+  const items: FeedItem[] = result.slice(0, total).map((r) => {
+    if (r.type === "reaction") {
+      return {
+        type: "reaction" as const,
+        id: r.id,
+        userId: r.userId,
+        username: r.username,
+        profilePicture: r.profilePicture,
+        emoji: r.emoji!,
+        gameId: r.gameId,
+        gameName: r.gameName,
+        commentId: r.commentId,
+        createdAt: r.createdAt,
+      };
+    } else if (r.type === "comment") {
+      return {
+        type: "comment" as const,
+        id: r.id,
+        userId: r.userId,
+        username: r.username,
+        profilePicture: r.profilePicture,
+        comment: r.comment!,
+        gameId: r.gameId!,
+        gameName: r.gameName!,
+        createdAt: r.createdAt,
+      };
+    } else {
+      return {
+        type: "review" as const,
+        id: r.id,
+        userId: r.userId,
+        username: r.username,
+        profilePicture: r.profilePicture,
+        review: r.review === 1,
+        gameId: r.gameId!,
+        gameName: r.gameName!,
+        createdAt: r.createdAt,
+      };
+    }
+  });
+
+  return { items, hasMore };
 }
