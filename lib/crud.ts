@@ -422,12 +422,19 @@ export interface TrendingGame {
 export async function getMostActiveGames(limit = 6): Promise<TrendingGame[]> {
   const result = await prisma.$queryRawUnsafe<Array<{ id: number; name: string; price: number; releaseDate: Date }>>(
     `SELECT TOP ${limit} g.id, g.name, g.price, g.releaseDate,
-        COUNT(DISTINCT r.id) + COUNT(DISTINCT c.id) AS activity
-      FROM Game g
-      LEFT JOIN ReviewGame r ON r.GameId = g.id
-      LEFT JOIN CommentGame c ON c.GameId = g.id
-      GROUP BY g.id, g.name, g.price, g.releaseDate
-      ORDER BY activity DESC, g.name ASC`
+      COALESCE(r.reviewCount, 0) + COALESCE(c.commentCount, 0) AS activity
+    FROM Game g
+    LEFT JOIN (
+      SELECT GameId, COUNT(*) AS reviewCount
+      FROM ReviewGame
+      GROUP BY GameId
+    ) r ON r.GameId = g.id
+    LEFT JOIN (
+      SELECT GameId, COUNT(*) AS commentCount
+      FROM CommentGame
+      GROUP BY GameId
+    ) c ON c.GameId = g.id
+    ORDER BY activity DESC, g.name ASC`
   );
 
   return result.map(r => ({
