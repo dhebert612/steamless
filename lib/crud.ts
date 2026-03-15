@@ -695,7 +695,7 @@ export async function getGenreDistribution(): Promise<GenreCount[]> {
   const result = await prisma.$queryRaw<Array<{ genre: string; count: bigint }>>`
     SELECT TRIM(genre.value) AS genre, COUNT(*) AS count
     FROM Game g
-    CROSS APPLY OPENJSON(g.genres) AS genre
+    CROSS APPLY OPENJSON(CASE WHEN ISJSON(g.genres) = 1 THEN g.genres ELSE '[]' END) AS genre
     WHERE TRIM(genre.value) <> ''
     GROUP BY TRIM(genre.value)
     ORDER BY count DESC
