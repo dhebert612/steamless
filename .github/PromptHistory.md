@@ -166,3 +166,6 @@ can you help me create the fetch for good and bad reviews(David)
 
 - can you create a centralized session provider to avoid calling api/auth/me
 (David)
+
+- can you create a centralized session provider to avoid calling api/auth/me
+(David)
