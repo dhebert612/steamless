@@ -9,6 +9,7 @@ import { ReviewProvider, useReviewContext } from "./ReviewContext";
 import styles from "./GameDescription.module.css";
 import { GameReview } from "./GameReview";
 import { ReactionPicker } from "../reaction/ReactionPicker";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 
 const DESC_PREVIEW_WORDS = 50;
 
@@ -145,18 +146,11 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
   const [achievementsModalOpen, setAchievementsModalOpen] = useState(false);
   const { preview, full, hasMore } = truncateByWords(game.desc, DESC_PREVIEW_WORDS);
   const { stats } = useReviewContext();
-  const [userId, setUserId] = useState<number | null>(null);
+  const { user } = useSessionUser();
+  const userId = user?.userId ?? null;
   const viewAllBtnRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const hasOpenedModal = useRef(false);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((res) => res.json())
-      .then((data) => {
-        setUserId(data.user?.userId ?? null);
-      });
-  }, []);
 
   useEffect(() => {
     if (!achievementsModalOpen) {

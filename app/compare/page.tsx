@@ -8,6 +8,7 @@ import FriendsPlaytimeChart from "@/app/components/compare/FriendsPlaytimeChart"
 import MyPlaytimeByGenreChart from "@/app/components/compare/MyPlaytimeByGenreChart";
 import PricePlaytimeChart from "@/app/components/compare/PricePlaytimeChart";
 import BacklogAgeChart from "@/app/components/compare/BacklogAgeChart";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 import type { PersonalVsSteamSpyEntry } from "@/app/api/compare/personal-vs-steamspy/route";
 import type { GenreCount } from "@/lib/crud";
 import type { FriendsPlaytimeEntry } from "@/app/api/compare/friends-playtime/route";
@@ -37,12 +38,11 @@ export default function ComparePage() {
   const [friendsLoading, setFriendsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const { user } = useSessionUser();
 
   useEffect(() => {
     async function checkAuthAndFetchPersonal() {
-      const meRes = await fetch("/api/auth/me");
-      const me = await meRes.json();
-      const loggedIn = !!me?.user?.steamId;
+      const loggedIn = !!user?.steamId;
       setIsLoggedIn(loggedIn);
 
       if (!loggedIn) {
@@ -116,8 +116,7 @@ export default function ComparePage() {
       }
     }
     checkAuthAndFetchPersonal();
-  }, []);
-
+  }, [user?.steamId]);
   useEffect(() => {
     if (!isLoggedIn || selectedGameId === null) return;
 

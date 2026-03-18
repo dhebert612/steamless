@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -8,6 +8,7 @@ import { prefetchReportsPublic } from "@/lib/reports-prefetch";
 import { LoginButton } from "./Login/LoginButton";
 import { CurrencySelector } from "./CurrencySelector";
 import { ThemeToggle } from "./ThemeToggle";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 import styles from "./Navbar.module.css";
 
 const navLinks = [
@@ -19,29 +20,14 @@ const navLinks = [
   { href: "/compare", label: "Compare", requiresAuth: true },
 ] as const;
 
-interface User {
-  userId: number;
-  steamId?: string;
-  username?: string;
-  avatar?: string;
-}
-
 export default function Navbar({
   currentCurrency,
 }: {
   currentCurrency?: string;
 }) {
   const [logoError, setLogoError] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useSessionUser();
   const pathname = usePathname();
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((res) => res.json())
-      .then((data) => {
-        setUser(data.user ?? null);
-      });
-  }, []);
 
   return (
     <nav className={styles.nav}>

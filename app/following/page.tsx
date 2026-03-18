@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
 import { EMOJI_MAP, type EmojiType } from "@/lib/emojiConfig";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 
 interface FeedItem {
     type: "reaction" | "comment" | "review";
@@ -79,6 +80,7 @@ export default function Following() {
     const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const feedCacheRef = useRef<Map<number, FeedCache>>(new Map());
     const lastRefreshRef = useRef<number>(0);
+    const { user } = useSessionUser();
 
     const fetchFeed = useCallback(async (pageNum: number) => {
         if (loading) return;
@@ -109,13 +111,13 @@ export default function Following() {
     // Fetch friends list
     useEffect(() => {
         async function fetchFriends() {
-            try {
-                const meRes = await fetch('/api/auth/me');
-                if (!meRes.ok) return;
-                const meData = await meRes.json();
-                const steamId = meData.user?.steamId;
-                if (!steamId) return;
+            const steamId = user?.steamId;
+            if (!steamId) {
+                setFriendsLoading(false);
+                return;
+            }
 
+            try {
                 const friendsRes = await fetch(`/api/profile/steam/friends?steamId=${steamId}`);
                 if (!friendsRes.ok) return;
                 const friendsData = await friendsRes.json();
@@ -135,8 +137,7 @@ export default function Following() {
             }
         }
         fetchFriends();
-    }, []);
-
+    }, [user?.steamId]);
     // Initial load
     useEffect(() => {
         fetchFeed(1);

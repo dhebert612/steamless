@@ -4,6 +4,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ComparePage from "./page";
+import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
 
 const mockPlaytimeData = [
   { genre: "Action", averagePlaytimeMinutes: 1200, medianPlaytimeMinutes: 800 },
@@ -155,6 +156,20 @@ jest.mock("@/app/components/compare/BacklogAgeChart", () => ({
   default: () => <div data-testid="backlog-age-chart">Backlog Age</div>,
 }));
 
+const LOGGED_IN_USER: SessionUser = {
+  userId: 1,
+  steamId: "123",
+  username: "TestUser",
+};
+
+function renderComparePage(user: SessionUser | null = null) {
+  return render(
+    <SessionProvider initialUser={user}>
+      <ComparePage />
+    </SessionProvider>
+  );
+}
+
 describe("Compare page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -163,14 +178,14 @@ describe("Compare page", () => {
   it("shows loading state initially", () => {
     (global.fetch as jest.Mock) = createFetchMock();
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
   it("renders title and subtitle when loaded", async () => {
     (global.fetch as jest.Mock) = createFetchMock();
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Compare" })).toBeInTheDocument();
@@ -190,7 +205,7 @@ describe("Compare page", () => {
       myValueGames: mockMyValueGames,
     });
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
 
     await waitFor(() => {
       const genreCharts = screen.getAllByTestId("genre-dist-chart");
@@ -202,7 +217,7 @@ describe("Compare page", () => {
   it("shows sign-in prompts for auth-gated sections when not logged in", async () => {
     (global.fetch as jest.Mock) = createFetchMock({ me: { user: null } });
 
-    render(<ComparePage />);
+    renderComparePage();
 
     await waitFor(() => {
       expect(screen.getByText("Sign in with Steam to see your playtime by genre.")).toBeInTheDocument();
@@ -217,7 +232,7 @@ describe("Compare page", () => {
       friendsPlaytime: mockFriendsPlaytime,
     });
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
 
     await waitFor(() => {
       expect(screen.getByLabelText(/Select a game to compare playtime with friends/)).toBeInTheDocument();
@@ -241,7 +256,7 @@ describe("Compare page", () => {
     });
     (global.fetch as jest.Mock) = fetchMock;
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
 
     await waitFor(() => {
       expect(screen.getByLabelText(/Select a game to compare playtime with friends/)).toBeInTheDocument();
@@ -261,7 +276,7 @@ describe("Compare page", () => {
       owned: { games: [] },
     });
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
 
     await waitFor(() => {
       const friendsSection = screen.getByRole("heading", { name: "Friends' playtime" }).closest("section");
@@ -273,7 +288,7 @@ describe("Compare page", () => {
   it("shows sign-in prompt for value chart when not logged in", async () => {
     (global.fetch as jest.Mock) = createFetchMock({ me: { user: null } });
 
-    render(<ComparePage />);
+    renderComparePage();
 
     await waitFor(() => {
       expect(screen.getByText("Sign in with Steam to see your best value games.")).toBeInTheDocument();
@@ -283,7 +298,7 @@ describe("Compare page", () => {
   it("shows section titles for all chart sections", async () => {
     (global.fetch as jest.Mock) = createFetchMock();
 
-    render(<ComparePage />);
+    renderComparePage(LOGGED_IN_USER);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Genre distribution" })).toBeInTheDocument();

@@ -6,10 +6,15 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { GameDetails, GameBundle, PlayerProgress } from "@/lib/game-types";
 import GameDescription from "./GameDescription";
+import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
 
 /** Renders GameDescription and waits for GameComments async fetch to complete (avoids act() warnings). */
-async function renderAndWait(ui: React.ReactElement) {
-  const result = render(ui);
+async function renderAndWait(ui: React.ReactElement, user: SessionUser | null = null) {
+  const result = render(
+    <SessionProvider initialUser={user}>
+      {ui}
+    </SessionProvider>
+  );
   await waitFor(
     () => {
       const signInLink = screen.queryByRole("link", { name: /sign in through steam/i });
@@ -23,9 +28,6 @@ async function renderAndWait(ui: React.ReactElement) {
 
 beforeEach(() => {
   global.fetch = jest.fn((url: string) => {
-    if (url.includes("/api/auth/me")) {
-      return Promise.resolve({ json: () => Promise.resolve({ user: null }) } as Response);
-    }
     if (url.includes("/api/comment/game/")) {
       return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
     }
@@ -295,19 +297,10 @@ describe("GameDescription", () => {
     });
 
     it("shows comment input when user is logged in", async () => {
-      (global.fetch as jest.Mock).mockImplementation((url: string) => {
-        if (url.includes("/api/auth/me")) {
-          return Promise.resolve({ json: () => Promise.resolve({ user: { userId: 1 } }) } as Response);
-        }
-        if (url.includes("/api/comment/game/")) {
-          return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
-        }
-        if (url.includes("/api/review/game/")) {
-          return Promise.resolve({ json: () => Promise.resolve({ review: [] }) } as Response);
-        }
-        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
-      });
-      await renderAndWait(<GameDescription game={defaultGame} />);
+      await renderAndWait(
+        <GameDescription game={defaultGame} />,
+        { userId: 1, username: "TestUser" }
+      );
       await waitFor(() => {
         expect(screen.getByPlaceholderText(/Share your thoughts/i)).toBeInTheDocument();
       });

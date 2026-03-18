@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import styles from './ReactionPicker.module.css';
 import { EmojiType, EMOJI_MAP, EMOJI_LIST } from '../../../lib/emojiConfig';
+import { useSessionUser } from '@/app/components/providers/SessionProvider';
 
 interface ReactionData {
   emoji: EmojiType;
@@ -29,7 +30,8 @@ export function ReactionPicker({
   const [reactions, setReactions] = useState<ReactionData[]>(initialReactions ?? []);
   const [showPicker, setShowPicker] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [userId, setUserId] = useState<number | null>(null);
+  const { user } = useSessionUser();
+  const userId = user?.userId ?? null;
   const pickerRef = useRef<HTMLDivElement>(null);
 
   // Build query param based on target type
@@ -43,16 +45,6 @@ export function ReactionPicker({
         return `profileUserId=${targetId}`;
     }
   }, [targetType, targetId]);
-
-  // Fetch current user session
-  useEffect(() => {
-    fetch('/api/auth/me')
-      .then((res) => res.json())
-      .then((data) => {
-        setUserId(data.user?.userId ?? null);
-      })
-      .catch(() => setUserId(null));
-  }, []);
 
   // Fetch reactions if not provided
   useEffect(() => {

@@ -5,6 +5,7 @@ import styles from "./GameDescription.module.css";
 import { PostComment } from "./PostComment";
 import { Delete } from "./Delete";
 import { ReactionPicker } from "../reaction/ReactionPicker";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 
 interface Comment {
     id: number;
@@ -18,28 +19,9 @@ interface Comment {
 
 export function GameComments({ gameId }: { gameId: number }){
     const [comments, setComments] = useState<Comment[]>([]);
-    const [userId, setUserId] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        // Fetch current user session
-        fetch('/api/auth/me')
-            .then(res => res.json())
-            .then(data => {
-                setUserId(data.user?.userId ?? null);
-            })
-            .finally(() => setIsLoading(false));
-    }, []);
-
-    useEffect(() => {
-        // Fetch current user session
-        fetch('/api/auth/me')
-            .then(res => res.json())
-            .then(data => {
-                setUserId(data.user?.userId ?? null);
-            })
-            .finally(() => setIsLoading(false));
-    }, []);
+    const { user } = useSessionUser();
+    const userId = user?.userId ?? null;
 
     const fetchComments = useCallback(async () => {
         try {
