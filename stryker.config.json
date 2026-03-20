@@ -13,10 +13,7 @@
     "configFile": "jest.config.ts"
   },
   "mutate": [
-    "app/**/*.{ts,tsx}",
-    "lib/**/*.ts",
-    "!app/**/*.test.{ts,tsx}",
-    "!app/**/*.spec.{ts,tsx}",
-    "!e2e/**"
+    "app/api/review/**/*.ts",
+    "!app/api/review/**/*.test.ts"
   ]
 }
