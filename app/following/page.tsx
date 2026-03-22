@@ -208,8 +208,11 @@ export default function Following() {
             if (scrollArea.contains(e.target as Node)) return;
 
             // The wheel event landed on whitespace (body, page-wrapper gap, etc.)
-            // Forward it to the feed scroll area.
-            scrollArea.scrollTop += e.deltaY;
+            // Forward it to the feed scroll area using scrollBy with smooth
+            // behavior so it matches the native scroll feel. Direct scrollTop
+            // assignment causes jagged jumps because it bypasses the browser's
+            // scroll interpolation.
+            scrollArea.scrollBy({ top: e.deltaY, behavior: 'smooth' });
         };
 
         document.addEventListener('wheel', handleWheel, { passive: true });
