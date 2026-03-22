@@ -1,19 +1,24 @@
+/* FIX: Removed height: calc(100vh - 70px) which locked the wrapper to the
+   viewport and forced all scrolling into a nested .scroll-area container.
+   Without a fixed height, the page grows with its content and the browser's
+   native scroll handles the entire page surface — whitespace, sidebar,
+   margins, and content all respond to scroll events. */
 .page-wrapper {
   display: flex;
   gap: 2rem;
   max-width: 900px;
   margin: 0 auto;
   padding: 2rem 1rem 0;
-  height: calc(100vh - 70px);
   justify-content: center;
 }
 
+/* FIX: Removed height: 100% — the container no longer needs to fill a
+   fixed-height parent since .page-wrapper now grows with content. */
 .container {
   flex: 0 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
 
 .title {
@@ -23,21 +28,21 @@
   flex-shrink: 0;
 }
 
+/* FIX: Removed overflow-y: auto, flex: 1, and hidden scrollbar rules.
+   .scroll-area was previously the only scrollable element on the page, which
+   meant scroll events only fired when the cursor was directly over it.
+   Now the browser's native scroll handles everything — .scroll-area is just
+   a plain content wrapper with no scroll behavior of its own. */
 .scroll-area {
-  flex: 1;
-  overflow-y: auto;
   padding-bottom: 2rem;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
-.scroll-area::-webkit-scrollbar {
-  display: none;
-}
-
+/* FIX: Added align-items: center so feed cards remain visually centered.
+   Without this, the 550px-wide cards would align to the left of the container. */
 .feed {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 1rem;
 }
 
@@ -54,7 +59,9 @@
   padding: 1rem;
   transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
   box-shadow: 0 4px 20px rgb(0 0 0 / 6%);
-  height: 700px;
+  /* FIX: Removed fixed height: 700px which created large empty dead zones inside
+     each card where scroll events were swallowed by overflow: hidden. Cards now
+     size naturally to their content, eliminating unscrollable whitespace within cards. */
   width: 550px;
 }
 
@@ -253,8 +260,11 @@ html[data-theme="dark"] .game-preview:hover {
   height: fit-content;
   max-height: calc(100vh - 110px);
   overflow-y: auto;
+  /* FIX: Updated top from 2rem to calc(70px + 2rem) to account for the navbar
+     height. Previously the sticky offset was relative to the nested scroll
+     container; now it's relative to the viewport during native page scroll. */
   position: sticky;
-  top: 2rem;
+  top: calc(70px + 2rem);
 }
 
 @media (prefers-color-scheme: dark) {
