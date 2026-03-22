@@ -180,7 +180,7 @@ export default function Following() {
         };
     }, [loading, initialLoad, fetchFeed]);
 
-    // Infinite scroll via IntersectionObserver on the viewport
+    // Infinite scroll via IntersectionObserver on the scroll container
     useEffect(() => {
         if (!sentinelRef.current || !hasMore) return;
 
@@ -190,11 +190,7 @@ export default function Following() {
                     fetchFeed(page + 1);
                 }
             },
-            /* FIX: Changed root from scrollAreaRef to null (viewport). The page now
-               uses native browser scroll instead of a nested scroll container, so the
-               IntersectionObserver must observe against the viewport to detect when
-               the sentinel enters view. */
-            { root: null, rootMargin: "200px" }
+            { root: scrollAreaRef.current, rootMargin: "200px" }
         );
 
         observer.observe(sentinelRef.current);
