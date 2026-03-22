@@ -4,30 +4,31 @@ import { test, expect, type Page } from "@playwright/test";
  * E2E tests for feed page scroll behavior (issue #81).
  *
  * LAYOUT ARCHITECTURE:
- * The /following page uses two independent scroll zones:
- *   1. Feed scroll (.scroll-area) — scrolls feed cards when hovering over
- *      the feed OR any whitespace that isn't the sidebar/navbar.
- *   2. Friends scroll (.sidebar) — scrolls the friends list independently,
- *      only when hovering directly on the sidebar.
- * The navbar, "Following Feed" title, and "Friends" title are pinned and
- * never leave the viewport.
+ * The /following page has two independent scroll zones:
+ *   1. Feed scroll (.scroll-area, overflow-y: auto) — scrolls feed cards.
+ *   2. Friends scroll (.sidebar, overflow-y: auto) — scrolls friends list.
+ * The navbar, "Following Feed" title, and "Friends" title stay pinned.
  *
  * BUG:
- * .container used flex: 0 1 auto which shrank it to card width (~550px).
- * The whitespace between the feed and sidebar was outside .scroll-area,
- * so scroll events there did nothing. Cards also had a fixed 700px height
- * creating dead zones where overflow: hidden swallowed scroll events.
+ * Scrolling only worked when the cursor was directly over feed cards.
+ * Three types of whitespace did not trigger any scroll:
+ *   a) Body background on left/right of the 900px page-wrapper (~190px each
+ *      on a 1280px viewport) — completely outside .scroll-area in the DOM.
+ *   b) The 2rem flex gap between the feed container and sidebar.
+ *   c) Dead zones inside cards from a fixed height: 700px with overflow: hidden.
  *
- * FIX:
- * Expanded .container to fill available width (flex: 1) so .scroll-area
- * covers the full whitespace. Removed fixed card height. Centered cards
- * with align-items: center on .feed.
+ * FIX (CSS + JS):
+ *   - CSS: flex: 1 on .container expands .scroll-area to cover the flex gap (b).
+ *   - CSS: Removed height: 700px on .card to eliminate dead zones (c).
+ *   - CSS: align-items: center on .feed to keep cards centered.
+ *   - JS: A document-level wheel event listener in page.tsx forwards scroll
+ *     events from anywhere outside .scroll-area and .sidebar to .scroll-area,
+ *     making the body whitespace (a) scroll the feed.
  *
  * MOCK STRATEGY:
- * The page fetches /api/feed on mount. Without auth it returns 401 and
- * zero cards render. We mock only /api/feed with page.route() to provide
- * enough cards for the scroll area to overflow. Auth and friends endpoints
- * are NOT mocked — they fail gracefully and don't affect scroll layout.
+ * We mock only /api/feed with page.route() to provide enough cards for the
+ * scroll area to overflow. Auth and friends endpoints are NOT mocked — they
+ * fail gracefully and don't affect scroll layout.
  */
 
 /* ------------------------------------------------------------------ */
@@ -37,7 +38,6 @@ import { test, expect, type Page } from "@playwright/test";
 /**
  * Generates mock feed items. We need enough cards so their combined height
  * exceeds the scroll area's visible height, triggering overflow-y: auto.
- * Without overflow there is nothing to scroll regardless of CSS fixes.
  */
 function buildMockFeedItems(count: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -63,11 +63,7 @@ const MOCK_FEED_ITEMS = buildMockFeedItems(8);
 
 /**
  * Intercepts /api/feed so the page renders cards for scroll testing.
- *
- * page.route() intercepts at the network level — the React component
- * runs its normal fetch() but receives our mock response. We only mock
- * this one endpoint because it's the only one that determines whether
- * cards render. Auth and friends fail gracefully with no layout impact.
+ * We only mock this one endpoint — auth and friends fail gracefully.
  */
 async function mockFeedAPI(page: Page) {
   await page.route("**/api/feed*", (route) => {
@@ -78,13 +74,18 @@ async function mockFeedAPI(page: Page) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        /* Page 1 returns cards; subsequent pages return empty to stop
-           the IntersectionObserver from triggering infinite scroll. */
         items: pageNum === 1 ? MOCK_FEED_ITEMS : [],
         hasMore: pageNum === 1,
       }),
     });
   });
+}
+
+/**
+ * Helper: reads the feed scroll area's scrollTop value.
+ */
+async function getFeedScrollTop(page: Page): Promise<number> {
+  return page.locator("[class*='scroll-area']").first().evaluate((el) => el.scrollTop);
 }
 
 /* ------------------------------------------------------------------ */
@@ -94,119 +95,97 @@ async function mockFeedAPI(page: Page) {
 test.describe("Feed page scroll — whitespace coverage (#81)", () => {
 
   test.beforeEach(async ({ page }) => {
-    /* Mock /api/feed BEFORE navigating — the page fetches on mount,
-       so the route must be intercepted before the request fires. */
+    /* Mock /api/feed BEFORE navigating so the initial fetch is intercepted. */
     await mockFeedAPI(page);
-
     await page.goto("/following");
-
-    /* Wait for at least one card to confirm the feed rendered. */
     await page.waitForSelector("[class*='card']", { timeout: 10000 });
   });
 
   /**
-   * CORE LAYOUT TEST: The scroll area must span the full container width.
+   * CORE BUG TEST: Scrolling over the body whitespace (the dark area to
+   * the left of the page-wrapper) must scroll the feed.
    *
-   * Before the fix, .container shrank to ~550px (card width) via
-   * flex: 0 1 auto, so .scroll-area only covered that narrow column.
-   * After the fix (flex: 1), .container fills all available space and
-   * .scroll-area stretches with it — whitespace is now scrollable.
+   * On a 1280px viewport, the 900px page-wrapper is centered, leaving
+   * ~190px of body background on each side. Before the fix, wheel events
+   * there had nothing to scroll because no scrollable element existed at
+   * that position. The JS wheel forwarder in page.tsx now catches these
+   * events and applies them to .scroll-area.
    */
-  test("scroll area spans full container width, not just card width", async ({ page }) => {
-    const container = page.locator("[class*='container']").first();
-    const scrollArea = page.locator("[class*='scroll-area']").first();
+  test("scrolling over left body whitespace scrolls the feed", async ({ page }) => {
+    const pw = await page.locator("[class*='page-wrapper']").first().boundingBox();
+    expect(pw).not.toBeNull();
 
-    const containerBox = await container.boundingBox();
-    const scrollAreaBox = await scrollArea.boundingBox();
+    /* Target the center of the left body gap — halfway between x=0 and
+       the page-wrapper's left edge. This is pure body background. */
+    const bodyX = pw!.x / 2;
+    const bodyY = pw!.y + pw!.height / 2;
 
-    expect(containerBox).not.toBeNull();
-    expect(scrollAreaBox).not.toBeNull();
+    const scrollBefore = await getFeedScrollTop(page);
 
-    /* .scroll-area should match .container's full width. If it does,
-       every pixel of whitespace within the container is inside the
-       feed's scroll zone and will respond to scroll events. */
-    expect(scrollAreaBox!.width).toBeCloseTo(containerBox!.width, 0);
-  });
-
-  /**
-   * CORE BUG TEST: Scrolling over whitespace must scroll the feed.
-   *
-   * We position the mouse to the right of the feed cards but still
-   * inside the scroll area — this is the whitespace that was previously
-   * outside the scroll container and didn't respond to scroll events.
-   */
-  test("scrolling over whitespace scrolls the feed", async ({ page }) => {
-    const scrollArea = page.locator("[class*='scroll-area']").first();
-    const scrollAreaBox = await scrollArea.boundingBox();
-    expect(scrollAreaBox).not.toBeNull();
-
-    /* Target 20px from the right edge of the scroll area — safely in
-       the whitespace zone, well outside the 550px-wide centered cards. */
-    const whitespaceX = scrollAreaBox!.x + scrollAreaBox!.width - 20;
-    const whitespaceY = scrollAreaBox!.y + scrollAreaBox!.height / 2;
-
-    /* Read the feed scroll position before the wheel event. */
-    const scrollBefore = await scrollArea.evaluate((el) => el.scrollTop);
-
-    await page.mouse.move(whitespaceX, whitespaceY);
+    await page.mouse.move(bodyX, bodyY);
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(500);
 
-    const scrollAfter = await scrollArea.evaluate((el) => el.scrollTop);
-
-    /* If this fails, whitespace is still outside the scroll container. */
+    const scrollAfter = await getFeedScrollTop(page);
     expect(scrollAfter).toBeGreaterThan(scrollBefore);
   });
 
   /**
-   * ISOLATION TEST: Scrolling over whitespace must NOT scroll the sidebar.
-   *
-   * The page has two independent scroll zones. Scrolling the feed (even
-   * over whitespace) should never affect the friends sidebar scroll
-   * position. This verifies the zones don't bleed into each other.
+   * Same test for the right side body whitespace, to confirm both sides
+   * of the page-wrapper forward scroll events to the feed.
    */
-  test("scrolling over whitespace does not scroll the sidebar", async ({ page }) => {
-    const scrollArea = page.locator("[class*='scroll-area']").first();
-    const sidebar = page.locator("[class*='sidebar']").first();
-    const scrollAreaBox = await scrollArea.boundingBox();
-    const sidebarBox = await sidebar.boundingBox();
+  test("scrolling over right body whitespace scrolls the feed", async ({ page }) => {
+    const pw = await page.locator("[class*='page-wrapper']").first().boundingBox();
+    const vp = page.viewportSize()!;
+    expect(pw).not.toBeNull();
 
-    /* Sidebar is hidden on viewports <= 900px */
-    if (!sidebarBox) {
-      test.skip();
-      return;
-    }
+    /* Target the center of the right body gap. */
+    const rightEdge = pw!.x + pw!.width;
+    const bodyX = rightEdge + (vp.width - rightEdge) / 2;
+    const bodyY = pw!.y + pw!.height / 2;
 
-    expect(scrollAreaBox).not.toBeNull();
+    const scrollBefore = await getFeedScrollTop(page);
 
-    /* Read sidebar scroll position before scrolling the feed whitespace. */
-    const sidebarScrollBefore = await sidebar.evaluate((el) => el.scrollTop);
-
-    /* Scroll over whitespace in the feed zone. */
-    const whitespaceX = scrollAreaBox!.x + scrollAreaBox!.width - 20;
-    const whitespaceY = scrollAreaBox!.y + scrollAreaBox!.height / 2;
-    await page.mouse.move(whitespaceX, whitespaceY);
+    await page.mouse.move(bodyX, bodyY);
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(500);
 
-    /* Sidebar scroll position should be unchanged. */
+    const scrollAfter = await getFeedScrollTop(page);
+    expect(scrollAfter).toBeGreaterThan(scrollBefore);
+  });
+
+  /**
+   * ISOLATION TEST: Scrolling over body whitespace must NOT scroll the
+   * sidebar. The two scroll zones must remain independent.
+   */
+  test("scrolling over body whitespace does not scroll the sidebar", async ({ page }) => {
+    const pw = await page.locator("[class*='page-wrapper']").first().boundingBox();
+    const sidebar = page.locator("[class*='sidebar']").first();
+    const sidebarBox = await sidebar.boundingBox();
+    expect(pw).not.toBeNull();
+
+    if (!sidebarBox) { test.skip(); return; }
+
+    const sidebarScrollBefore = await sidebar.evaluate((el) => el.scrollTop);
+
+    /* Scroll over left body whitespace. */
+    await page.mouse.move(pw!.x / 2, pw!.y + pw!.height / 2);
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(500);
+
     const sidebarScrollAfter = await sidebar.evaluate((el) => el.scrollTop);
     expect(sidebarScrollAfter).toBe(sidebarScrollBefore);
   });
 
   /**
    * CARD HEIGHT TEST: Cards should size to their content, not fixed 700px.
-   *
-   * The old height: 700px created ~400px of dead space inside each card.
-   * With overflow: hidden on the card, scroll events in that dead zone
-   * were swallowed and never reached .scroll-area.
+   * The old height created dead zones where overflow: hidden swallowed
+   * scroll events before they could reach .scroll-area.
    */
   test("cards size to content instead of fixed 700px height", async ({ page }) => {
     const cards = page.locator("[class*='card']");
     const cardCount = await cards.count();
 
-    /* Check up to 3 cards — each should be well under the old 700px.
-       Content-sized cards are typically 200–500px depending on image size. */
     for (let i = 0; i < Math.min(cardCount, 3); i++) {
       const box = await cards.nth(i).boundingBox();
       if (box) {
@@ -217,20 +196,15 @@ test.describe("Feed page scroll — whitespace coverage (#81)", () => {
 
   /**
    * REGRESSION GUARD: Scrolling directly over a card must still work.
-   *
-   * The fix widens the container and removes fixed card heights, but
-   * scroll-over-content must remain functional. This ensures we didn't
-   * break the behavior that already worked before the fix.
+   * The fix must not break existing scroll-over-content behavior.
    */
   test("scrolling over card content still works", async ({ page }) => {
-    const scrollArea = page.locator("[class*='scroll-area']").first();
     const card = page.locator("[class*='card']").first();
     const cardBox = await card.boundingBox();
     expect(cardBox).not.toBeNull();
 
-    const scrollBefore = await scrollArea.evaluate((el) => el.scrollTop);
+    const scrollBefore = await getFeedScrollTop(page);
 
-    /* Scroll directly over the center of the first card. */
     await page.mouse.move(
       cardBox!.x + cardBox!.width / 2,
       cardBox!.y + cardBox!.height / 2
@@ -238,7 +212,7 @@ test.describe("Feed page scroll — whitespace coverage (#81)", () => {
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(500);
 
-    const scrollAfter = await scrollArea.evaluate((el) => el.scrollTop);
+    const scrollAfter = await getFeedScrollTop(page);
     expect(scrollAfter).toBeGreaterThan(scrollBefore);
   });
 });

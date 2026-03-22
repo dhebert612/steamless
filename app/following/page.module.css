@@ -8,13 +8,11 @@
   justify-content: center;
 }
 
-/* FIX (#81): Changed flex: 0 1 auto → flex: 1 so the container fills all
-   available width between the page edge and the friends sidebar. Previously
-   it shrank to the card width (~550px), leaving the whitespace between the
-   feed and sidebar outside of .scroll-area. Since .scroll-area is the feed's
-   scroll container (overflow-y: auto), any area outside it did not respond
-   to scroll events. Now the container — and its .scroll-area child — span
-   the full whitespace so scrolling works anywhere that isn't the sidebar. */
+/* FIX (#81): Changed flex: 0 1 auto → flex: 1 so the container fills the
+   available width between the page edge and the friends sidebar. This makes
+   .scroll-area wider so that the flex gap between the feed and sidebar falls
+   inside the feed's scroll zone. The larger body whitespace on either side
+   of .page-wrapper is handled by a wheel event forwarder in page.tsx. */
 .container {
   flex: 1;
   min-width: 0;

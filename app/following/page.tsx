@@ -75,6 +75,7 @@ export default function Following() {
     const [friendsLoading, setFriendsLoading] = useState(true);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
     const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+    const sidebarRef = useRef<HTMLElement | null>(null);
     const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const feedCacheRef = useRef<Map<number, FeedCache>>(new Map());
     const lastRefreshRef = useRef<number>(0);
@@ -179,6 +180,41 @@ export default function Following() {
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [loading, initialLoad, fetchFeed]);
+
+    // FIX (#81): Forward wheel events from whitespace to the feed scroll area.
+    //
+    // The page layout has .scroll-area (overflow-y: auto) as the feed's scroll
+    // container, but it only covers the feed column (~556px). The large whitespace
+    // areas — body background on the left/right of the 900px page-wrapper, and
+    // the flex gap between the feed and sidebar — are outside .scroll-area in the
+    // DOM, so wheel events there have nothing to scroll.
+    //
+    // This listener catches wheel events on the entire document and manually
+    // scrolls .scroll-area, UNLESS the cursor is over the sidebar (which has its
+    // own independent scroll). This makes whitespace behave as if it were part of
+    // the feed scroll zone without changing the two-scroll-zone architecture.
+    useEffect(() => {
+        const scrollArea = scrollAreaRef.current;
+        const sidebar = sidebarRef.current;
+        if (!scrollArea) return;
+
+        const handleWheel = (e: WheelEvent) => {
+            // Don't interfere if the user is scrolling over the sidebar —
+            // the sidebar has its own overflow-y: auto for the friends list.
+            if (sidebar && sidebar.contains(e.target as Node)) return;
+
+            // Don't interfere if already inside the scroll area — it handles
+            // its own scroll natively via overflow-y: auto.
+            if (scrollArea.contains(e.target as Node)) return;
+
+            // The wheel event landed on whitespace (body, page-wrapper gap, etc.)
+            // Forward it to the feed scroll area.
+            scrollArea.scrollTop += e.deltaY;
+        };
+
+        document.addEventListener('wheel', handleWheel, { passive: true });
+        return () => document.removeEventListener('wheel', handleWheel);
+    }, []);
 
     // Infinite scroll via IntersectionObserver on the scroll container
     useEffect(() => {
@@ -292,7 +328,7 @@ export default function Following() {
             </div>
 
             {/* Friends Sidebar */}
-            <aside className={styles.sidebar}>
+            <aside ref={sidebarRef} className={styles.sidebar}>
                 <h2 className={styles['sidebar-title']}>Friends</h2>
                 <div className={styles['friends-list']}>
                     {friendsLoading ? (
