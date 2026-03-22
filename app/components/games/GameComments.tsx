@@ -62,36 +62,36 @@ export function GameComments({ gameId }: { gameId: number }){
     };
 
     return (
-        <section className={styles.reviewsSection}>
-          <h2 className={styles.sectionTitle}>Reviews & Comments</h2>
-          <div className={styles.reviewsSkeleton}>
+        <section className={styles['reviews-section']}>
+          <h2 className={styles['section-title']}>Reviews & Comments</h2>
+          <div className={styles['reviews-skeleton']}>
             {isLoading ? (
               <>
                 {[1,2,3].map((i) => (
-                  <div key={i} className={styles.reviewCard}>
-                    <div className={styles.reviewAvatar} />
-                    <div className={styles.reviewBody}>
-                      <div className={styles.reviewHeader} />
-                      <div className={styles.reviewLine} />
-                      <div className={styles.reviewLine} />
-                      <div className={styles.reviewLineShort} />
+                  <div key={i} className={styles['review-card']}>
+                    <div className={styles['review-avatar']} />
+                    <div className={styles['review-body']}>
+                      <div className={styles['review-header']} />
+                      <div className={styles['review-line']} />
+                      <div className={styles['review-line']} />
+                      <div className={styles['review-line-short']} />
                     </div>
                   </div>
                 ))}
               </>
             ) : (
               comments.map((comment) => (
-                <div key={comment.id} className={styles.reviewCard}>
+                <div key={comment.id} className={styles['review-card']}>
                   <Image
                     src={comment.User.profilePicture}
                     alt={comment.User.username}
-                    className={styles.reviewAvatar}
+                    className={styles['review-avatar']}
                     width={40}
                     height={40}
                   />
-                  <div className={styles.reviewBody}>
-                    <h3 className={styles.commentUsername}>{comment.User.username}</h3>
-                    <p className={styles.commentText}>{comment.comment}</p>
+                  <div className={styles['review-body']}>
+                    <h3 className={styles['comment-username']}>{comment.User.username}</h3>
+                    <p className={styles['comment-text']}>{comment.comment}</p>
                     <ReactionPicker targetType="comment" targetId={comment.id} />
                   </div>
                   {comment.User.id === userId && <Delete onDelete={

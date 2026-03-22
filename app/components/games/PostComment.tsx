@@ -20,25 +20,25 @@ export function PostComment({ userId, gameId, onCommentPosted }: { userId: numbe
     };
     if (!userId) {
         return (
-            <div className={styles.loginPrompt}>
+            <div className={styles['login-prompt']}>
                 <p>Please <a href="/api/auth/steam">sign in through Steam</a> to leave a comment</p>
             </div>
         );
     }
     return(
-        <div className={styles.commentForm}>
-            <form onSubmit={onSubmit} className={styles.commentFormInner}>
+        <div className={styles['comment-form']}>
+            <form onSubmit={onSubmit} className={styles['comment-form-inner']}>
                 <input 
                     type="text"
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     placeholder="Share your thoughts about this game..."
-                    className={styles.commentInput}
+                    className={styles['comment-input']}
                     required
                 />
                 <button 
                     type="submit" 
-                    className={styles.commentSubmitBtn}
+                    className={styles['comment-submit-btn']}
                     disabled={!comment.trim()}
                 >
                     Post Comment
