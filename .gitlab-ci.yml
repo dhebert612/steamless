@@ -334,3 +334,8 @@ deploy_production:
       SESSION_SECRET=$SESSION_SECRET_PRODUCTION
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
