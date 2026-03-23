@@ -193,3 +193,21 @@ Byron:
 - David will takeover API endpoints 
 - Get started to the ML algorithms and what we want to send to the AI or algo 
 - Byron am taking over the feed scrolling issue  
+
+## 2026-03-23 
+
+### What we did 
+- Fix problems in production images not loading 
+- Optimize some queries 
+- Fixed CSS in the Game Page 
+- Refactored the Session Provider for logging in 
+- Fix whitespace scroll 
+
+### Issues 
+- Graph prediction (Dependent on ML)
+- Pros & Cons for API endpoints
+
+### What are we doing to do 
+- Predictions 
+- ML algorithmn 
+- e2e testing 
