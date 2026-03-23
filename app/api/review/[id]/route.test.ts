@@ -63,7 +63,7 @@ describe('/api/review/[id]', () => {
         });
 
         it('should return 401 if currentUser is null', async () => {
-            mockGetSession.mockResolvedValue(null as any);
+            mockGetSession.mockResolvedValue(null as unknown as SessionData);
 
             const request = new NextRequest(
                 new URL('http://localhost:3000/api/review/456?review=1'),
@@ -200,7 +200,7 @@ describe('/api/review/[id]', () => {
         });
 
         it('should return 401 if currentUser is null', async () => {
-            mockGetSession.mockResolvedValue(null as any);
+            mockGetSession.mockResolvedValue(null as unknown as SessionData);
 
             const request = new NextRequest(new URL('http://localhost:3000/api/review/456'), {
                 method: 'DELETE',
