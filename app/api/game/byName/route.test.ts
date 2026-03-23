@@ -6,11 +6,10 @@ jest.mock("@/lib/crud", () => ({
 }));
 
 jest.mock("next/cache", () => ({
-  unstable_cache: jest.fn((fn, tags, options) => fn),
+  unstable_cache: jest.fn((fn) => fn),
 }));
 
 import { getGamesByName } from "@/lib/crud";
-import { unstable_cache } from "next/cache";
 
 describe("GET /api/game/byName", () => {
   beforeEach(() => {
@@ -146,7 +145,7 @@ describe("GET /api/game/byName", () => {
       getGamesByName: jest.fn(),
     }));
     jest.doMock("next/cache", () => ({
-      unstable_cache: jest.fn((fn, tags, options) => fn),
+      unstable_cache: jest.fn((fn) => fn),
     }));
 
     const { unstable_cache: mockCache } = await import("next/cache");

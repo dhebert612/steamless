@@ -2,9 +2,14 @@
 
 import { useState } from 'react';
 import styles from './Filter.module.css';
+import { CC_TO_CURRENCY } from '@/lib/currency';
 
 interface FilterProps {
   onFilterChange?: (filters: FilterOptions) => void;
+  /** Steam region code (us, de, gb, etc.) for price labels */
+  currency?: string;
+  /** Exchange rates: units of each ISO currency per 1 USD */
+  rates?: Record<string, number>;
 }
 
 export interface FilterOptions {
@@ -13,9 +18,33 @@ export interface FilterOptions {
   tags?: string[];
 }
 
-export default function Filter({ onFilterChange }: FilterProps) {  
+/** Convert a USD amount to the selected currency and format it. */
+function convertAndFormat(usdAmount: number, cc: string | undefined, rates?: Record<string, number>): string {
+  const iso = cc ? CC_TO_CURRENCY[cc] : 'USD';
+  const rate = (iso ? rates?.[iso] : undefined) ?? 1;
+  const converted = Math.round(usdAmount * rate);
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: iso ?? 'USD',
+      maximumFractionDigits: 0,
+      currencyDisplay: 'narrowSymbol',
+    }).format(converted);
+  } catch {
+    return `$${usdAmount}`;
+  }
+}
+
+/** Get the converted numeric value (rounded) for a USD amount in the selected currency. */
+function convertAmount(usdAmount: number, cc: string | undefined, rates?: Record<string, number>): number {
+  const iso = cc ? CC_TO_CURRENCY[cc] : 'USD';
+  const rate = (iso ? rates?.[iso] : undefined) ?? 1;
+  return Math.round(usdAmount * rate);
+}
+
+export default function Filter({ onFilterChange, currency, rates }: FilterProps) {  
   const [genres, setGenres] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState<{ min: number; max: number }>({ min: 0, max: 1000 });
+  const [priceRange, setPriceRange] = useState<{ min: number; max: number } | undefined>(undefined);
   const [tags, setTags] = useState<string[]>([]);
 
   const handleGenreChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -27,15 +56,20 @@ export default function Filter({ onFilterChange }: FilterProps) {
     onFilterChange?.({ genres: updatedGenres, priceRange, tags });
   };
 
+  const c10 = convertAmount(10, currency, rates);
+  const c20 = convertAmount(20, currency, rates);
+  const c30 = convertAmount(30, currency, rates);
+
   const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { value } = e.target;
-    const priceMap: { [key: string]: { min: number; max: number } } = {
+    const priceMap: Record<string, { min: number; max: number } | undefined> = {
+      nopricefilter: undefined,
       free: { min: 0, max: 0 },
-      under10: { min: 0, max: 10 },
-      under20: { min: 0, max: 20 },
-      under30: { min: 0, max: 30 },
+      under10: { min: 0, max: c10 },
+      under20: { min: 0, max: c20 },
+      under30: { min: 0, max: c30 },
     };
-    const updatedPriceRange = priceMap[value] || { min: 0, max: 1000 };
+    const updatedPriceRange = priceMap[value];
     setPriceRange(updatedPriceRange);
     onFilterChange?.({ genres, priceRange: updatedPriceRange, tags });
   };
@@ -51,9 +85,9 @@ export default function Filter({ onFilterChange }: FilterProps) {
 
   const handleClearFilters = () => {
     setGenres([]);
-    setPriceRange({ min: 0, max: 1000 });
+    setPriceRange(undefined);
     setTags([]);
-    onFilterChange?.({ genres: [], priceRange: { min: 0, max: 1000 }, tags: [] });
+    onFilterChange?.({ genres: [], priceRange: undefined, tags: [] });
   };
 
 
@@ -123,9 +157,9 @@ export default function Filter({ onFilterChange }: FilterProps) {
           <label>
             <input
               type="radio"
-              name="price"              
-              value="nopricefiltere"
-              checked
+              name="price"
+              value="nopricefilter"
+              checked={priceRange == null}
               onChange={handlePriceChange}
             />
             No price filter
@@ -135,7 +169,7 @@ export default function Filter({ onFilterChange }: FilterProps) {
               type="radio"
               name="price"
               value="free"
-              checked={priceRange.min === 0 && priceRange.max === 0}
+              checked={priceRange?.min === 0 && priceRange?.max === 0}
               onChange={handlePriceChange}
             />
             Free to Play
@@ -145,30 +179,30 @@ export default function Filter({ onFilterChange }: FilterProps) {
               type="radio"
               name="price"
               value="under10"
-              checked={priceRange.min === 0 && priceRange.max === 10}
+              checked={priceRange?.min === 0 && priceRange?.max === c10}
               onChange={handlePriceChange}
             />
-            Under $10
+            Under {convertAndFormat(10, currency, rates)}
           </label>
           <label>
             <input
               type="radio"
               name="price"
               value="under20"
-              checked={priceRange.min === 0 && priceRange.max === 20}
+              checked={priceRange?.min === 0 && priceRange?.max === c20}
               onChange={handlePriceChange}
             />
-            Under $20
+            Under {convertAndFormat(20, currency, rates)}
           </label>
           <label>
             <input
               type="radio"
               name="price"
               value="under30"
-              checked={priceRange.min === 0 && priceRange.max === 30}
+              checked={priceRange?.min === 0 && priceRange?.max === c30}
               onChange={handlePriceChange}
             />
-            Under $30
+            Under {convertAndFormat(30, currency, rates)}
           </label>
         </div>
       </div>

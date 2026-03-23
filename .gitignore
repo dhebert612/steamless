@@ -185,4 +185,4 @@ temp/
 # stryker temp files
 .stryker-tmp
 
-reports/*
+reports/

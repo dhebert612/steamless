@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Filter, { FilterOptions } from '@/app/components/browse/Filter';
 import Sort from '@/app/components/browse/Sort';
 import GameCard from '@/app/components/browse/GameCard';
+import { useCurrencyRatesWithRates } from '@/app/hooks/useCurrencyRates';
 import styles from './page.module.css';
 
 interface Game {
@@ -18,49 +19,39 @@ interface Game {
 }
 
 export default function Browse() {
+  const { cc, rates } = useCurrencyRatesWithRates();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('relevance');
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterOptions>({
     genres: [],
-    priceRange: { min: 0, max: 1000 },
+    priceRange: undefined,
     tags: [],
   });
   const pageSize = 12;
 
-  // Read currency cookie on mount
   useEffect(() => {
-    const match = document.cookie.match(/(?:^|;\s*)currency=([^;]+)/);
-    setCurrency(match ? decodeURIComponent(match[1]) : 'us');
-  }, []);
-
-  // Re-fetch when currency changes via the selector
-  useEffect(() => {
-    const handler = (e: Event) => setCurrency((e as CustomEvent<string>).detail);
-    window.addEventListener('steamless:currency', handler);
-    return () => window.removeEventListener('steamless:currency', handler);
-  }, []);
-
-  useEffect(() => {
-    if (currency === null) return;
-
     async function fetchGames() {
       setLoading(true);
       setError(null);
       try {
-         const uri = `/api/game?page=${page}
-          &pageSize=${pageSize}
-          &searchQuery=${searchQuery}
-          &sortBy=${sortBy}
-          &genres=${JSON.stringify(filters.genres)}
-          &tags=${JSON.stringify(filters.tags)}
-          &priceMin=${filters.priceRange?.min}
-          &priceMax=${filters.priceRange?.max}`
-        console.log('Fetching games with URI:', uri);
+         const params = new URLSearchParams({
+           page: String(page),
+           pageSize: String(pageSize),
+           searchQuery,
+           sortBy,
+           genres: JSON.stringify(filters.genres),
+           tags: JSON.stringify(filters.tags),
+           currency: cc,
+         });
+         if (filters.priceRange) {
+           params.set('priceMin', String(filters.priceRange.min));
+           params.set('priceMax', String(filters.priceRange.max));
+         }
+         const uri = `/api/game?${params.toString()}`;
         const res = await fetch(uri);
 
         if (!res.ok) {
@@ -76,7 +67,7 @@ export default function Browse() {
     }
 
     fetchGames();
-  }, [currency, filters.genres, filters.priceRange?.max, filters.priceRange?.min, filters.tags, page, searchQuery, sortBy]);
+  }, [cc, filters.genres, filters.priceRange, filters.tags, page, searchQuery, sortBy]);
 
   const onFilterChange = (newFilters: FilterOptions) => {
     setFilters(newFilters);
@@ -97,7 +88,7 @@ export default function Browse() {
 
       <div className={styles['content-wrapper']}>
         <div className={styles['filter-section']}>
-          <Filter onFilterChange={onFilterChange} />
+          <Filter onFilterChange={onFilterChange} currency={cc} rates={rates} />
         </div>
 
         <div className={styles['main-content']}>

@@ -1,5 +1,8 @@
 import React from 'react';
 
+/* Feed avatars/post images may be arbitrary URLs (not all in next.config remotePatterns). */
+/* eslint-disable @next/next/no-img-element */
+
 interface PostCardProps {
     id: string;
     author: string;

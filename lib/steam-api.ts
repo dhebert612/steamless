@@ -16,10 +16,10 @@ const PRICE_CACHE_SECONDS = parseInt(
 /** Store region for pricing (e.g. 'us' USD, 'ca' CAD). Default: us */
 const STORE_CC = process.env.STEAM_STORE_CC ?? "us";
 
-/** In-memory cache: "appId:cc" -> { price, priceFormatted, discountPercent?, initialFormatted?, expiresAt } */
+/** In-memory cache: "appId:cc" -> { price, priceFormatted, currency?, discountPercent?, initialFormatted?, expiresAt } */
 const priceCache = new Map<
   string,
-  { price: number; priceFormatted: string; discountPercent?: number; initialFormatted?: string; expiresAt: number }
+  { price: number; priceFormatted: string; currency?: string; discountPercent?: number; initialFormatted?: string; expiresAt: number }
 >();
 const playerCache = new Map<
   number,
@@ -87,6 +87,8 @@ async function fetchPlayerCount(appId: number): Promise<number | null> {
 export interface SteamPriceResult {
   price: number;
   priceFormatted: string;
+  /** ISO 4217 currency code Steam actually used (e.g. "EUR", "USD"). */
+  currency?: string;
   /** Discount percentage (0–100). Present when on sale. */
   discountPercent?: number;
   /** Original price formatted (e.g. "$39.99"). Present when discounted. */
@@ -110,6 +112,7 @@ export async function getSteamPrice(
     return {
       price: cached.price,
       priceFormatted: cached.priceFormatted,
+      ...(cached.currency && { currency: cached.currency }),
       ...(cached.discountPercent != null && { discountPercent: cached.discountPercent }),
       ...(cached.initialFormatted && { initialFormatted: cached.initialFormatted }),
     };
@@ -128,6 +131,7 @@ export async function getSteamPrice(
       priceCache.set(cacheKey, {
         price: result.price,
         priceFormatted: result.priceFormatted,
+        ...(result.currency && { currency: result.currency }),
         ...(result.discountPercent != null && { discountPercent: result.discountPercent }),
         ...(result.initialFormatted && { initialFormatted: result.initialFormatted }),
         expiresAt: Date.now() + PRICE_CACHE_SECONDS * 1000,
@@ -161,6 +165,8 @@ async function fetchSteamPrice(
     const price = price_overview.final / 100;
     const priceFormatted =
       price_overview.final_formatted ?? `$${price.toFixed(2)}`;
+    const steamCurrency: string | undefined =
+      typeof price_overview.currency === "string" ? price_overview.currency : undefined;
     const discountPercent =
       typeof price_overview.discount_percent === "number" && price_overview.discount_percent > 0
         ? price_overview.discount_percent
@@ -172,6 +178,7 @@ async function fetchSteamPrice(
     return {
       price,
       priceFormatted,
+      ...(steamCurrency && { currency: steamCurrency }),
       ...(discountPercent != null && { discountPercent }),
       ...(initialFormatted && { initialFormatted }),
     };

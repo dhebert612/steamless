@@ -7,6 +7,7 @@ import styles from "./PlaytimeByGenreChart.module.css";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
 import { useTheme } from "@/app/hooks/useTheme";
+import { useCurrencyRates, formatPrice } from "@/app/hooks/useCurrencyRates";
 import {
   axisLabelFillSecondary,
   gridStroke,
@@ -28,6 +29,7 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const router = useRouter();
+  const { iso, rate } = useCurrencyRates();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
@@ -88,7 +90,7 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
     const tooltipLabelFill = am5.color(0xe2e8f0);
     const tooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{name}\n${priceLabel} · {playtimeLabel} hours",
+      labelText: "{name}\n{priceFormatted} · {playtimeLabel} hours",
       getFillFromSprite: false,
     });
     tooltip.get("background")?.setAll({ fill: am5.color(0x0ea5e9), strokeWidth: 0 });
@@ -126,7 +128,8 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
 
     const dataWithLabels = data.map((d) => ({
       ...d,
-      priceLabel: d.priceDollars.toFixed(2),
+      priceDollars: d.priceDollars * rate,
+      priceFormatted: formatPrice(d.priceDollars, iso, rate),
       playtimeLabel: d.playtimeHours.toFixed(1),
     }));
     series.data.setAll(dataWithLabels);
@@ -139,7 +142,7 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
     return () => {
       root.dispose();
     };
-  }, [data, theme, router]);
+  }, [data, theme, router, iso, rate]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Price vs playtime scatter">

@@ -5,7 +5,7 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { GameDetails, GameBundle, PlayerProgress } from "@/lib/game-types";
-import GameDescription from "./GameDescription";
+import GameDescription, { enjoymentEmoji } from "./GameDescription";
 import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
 
 /** Renders GameDescription and waits for GameComments async fetch to complete (avoids act() warnings). */
@@ -40,15 +40,11 @@ beforeEach(() => {
 
 describe('enjoymentEmoji helper', () => {
   test('returns No reviews for null or NaN', () => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { enjoymentEmoji } = require('./GameDescription');
     expect(enjoymentEmoji(null)).toEqual({ emoji: '😶', label: 'No reviews' });
     expect(enjoymentEmoji(Number.NaN)).toEqual({ emoji: '😶', label: 'No reviews' });
   });
 
   test('returns correct emoji and label for thresholds', () => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { enjoymentEmoji } = require('./GameDescription');
     expect(enjoymentEmoji(95)).toEqual({ emoji: '😁', label: 'Very positive' });
     expect(enjoymentEmoji(80)).toEqual({ emoji: '😁', label: 'Very positive' });
     expect(enjoymentEmoji(79.9)).toEqual({ emoji: '🙂', label: 'Mostly positive' });

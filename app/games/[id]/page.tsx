@@ -1,9 +1,9 @@
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import GameDescription from "@/app/components/games/GameDescription";
 import FriendsPlayingSidebar from "@/app/components/games/FriendsPlayingSidebar";
 import { getGame, getSimilarGames, getBundlesForGame, getPlayerProgress, getFriendsPlayingGame, getOwnPlaytime } from "@/lib/game-data";
 import { getSession } from "@/lib/session";
+import { getEffectiveCurrency } from "@/lib/currency-session";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +17,7 @@ export default async function GamePage({ params }: PageProps) {
   const gameId = parseInt(id, 10);
   if (isNaN(gameId)) notFound();
 
-  const cookieStore = await cookies();
-  const currency = cookieStore.get("currency")?.value;
+  const currency = await getEffectiveCurrency();
 
   const game = await getGame(gameId, currency);
   if (!game) notFound();

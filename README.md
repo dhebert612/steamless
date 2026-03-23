@@ -214,6 +214,42 @@ Set these environment variables:
 | `AZURE_STORAGE_ACCOUNT` | Production | Azure Storage account name |
 | `AZURE_SAS` | Production | Azure blob SAS token |
 | `AZURE_BLOB_CONTAINER` | Optional | Blob container name |
+| `CRON_SECRET` | Optional | Secret for `/api/cron/currency-rates` (recommended in production) |
+
+---
+
+## Currency Conversion Rates
+
+Price filters use daily exchange rates from [Frankfurter](https://www.frankfurter.app/). Rates are stored in the `CurrencyRate` table.
+
+### Setup
+
+1. **Create the table** (if not already applied):
+
+   ```bash
+   npx prisma db push
+   ```
+
+   If `db push` fails due to schema drift:
+
+   ```bash
+   npm run db:create-currency-table
+   ```
+
+2. **Seed initial rates** (no server needed):
+
+   ```bash
+   npx tsx scripts/seed-currency-rates.ts
+   ```
+
+   Or call `GET /api/cron/currency-rates` (with dev server running). If `CRON_SECRET` is set, include `Authorization: Bearer <CRON_SECRET>`.
+
+### Daily Updates
+
+Call the cron endpoint once per day (e.g. after 17:00 CET when Frankfurter updates):
+
+- **Azure:** Use a Timer-triggered Function or WebJob to call the endpoint
+- **External:** Use a cron service (e.g. cron-job.org) to call `https://your-domain/api/cron/currency-rates` with the auth header
 
 ---
 

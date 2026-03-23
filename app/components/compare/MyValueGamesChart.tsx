@@ -6,6 +6,7 @@ import styles from "./PlaytimeByGenreChart.module.css";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
 import { useTheme } from "@/app/hooks/useTheme";
+import { useCurrencyRates, formatPrice } from "@/app/hooks/useCurrencyRates";
 import {
   axisLabelFill,
   axisLabelFillSecondary,
@@ -28,6 +29,7 @@ interface MyValueGamesChartProps {
 export default function MyValueGamesChart({ data }: MyValueGamesChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
+  const { iso, rate } = useCurrencyRates();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
@@ -35,6 +37,8 @@ export default function MyValueGamesChart({ data }: MyValueGamesChartProps) {
     const chartData = data.map((d) => ({
       ...d,
       nameShort: d.name.length > 28 ? d.name.slice(0, 25) + "…" : d.name,
+      priceFormatted: formatPrice(d.priceDollars, iso, rate),
+      hpdLabel: d.hoursPerDollar.toFixed(2),
     }));
 
     const root = am5.Root.new(chartRef.current);
@@ -93,7 +97,7 @@ export default function MyValueGamesChart({ data }: MyValueGamesChartProps) {
     const tooltipLabelFill = am5.color(0xe2e8f0);
     const tooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{name}\n{valueX} h/$ · ${priceDollars}",
+      labelText: "{name}\n{hpdLabel} h/$ · {priceFormatted}",
       getFillFromSprite: false,
     });
     tooltip.get("background")?.setAll({ fill: am5.color(0x22c55e), strokeWidth: 0 });
@@ -131,7 +135,7 @@ export default function MyValueGamesChart({ data }: MyValueGamesChartProps) {
     return () => {
       root.dispose();
     };
-  }, [data, theme]);
+  }, [data, theme, iso, rate]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Your top games by value">

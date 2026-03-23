@@ -1,7 +1,8 @@
 import type { GameDetails, GameBundle, PlayerProgress, SimilarGame, FriendPlayingGame } from "./game-types";
 import { getSteamPlayerCount, getSteamPrice, getSteamPackageIds, getSteamPackageDetails, getSteamBundlesFromPage, getSteamPlayerAchievements, getSteamFriendList, getSteamOwnedGame, getSteamPlayerSummaries } from "./steam-api";
 import { getSteamSpyPlaytime } from "./steamspy";
-import { isValidCurrency, DEFAULT_CURRENCY, formatPriceByCc } from "./currency";
+import { isValidCurrency, DEFAULT_CURRENCY, CC_TO_CURRENCY, formatPriceByCc } from "./currency";
+import { getRateToUsd, convertCurrency } from "./currency-rates";
 import { getGameFromDb, getSimilarGamesFromDb } from "./crud";
 
 /** Steam CDN URL for game header image (landscape, ~460×215). */
@@ -43,10 +44,13 @@ export async function getGame(
     currency === "uk" ? "gb" : currency === "eu" ? "de" : currency;
   const cc = normalized && isValidCurrency(normalized) ? normalized : DEFAULT_CURRENCY;
 
-  const [activePlayerCount, steamPrice, steamSpyPlaytime] = await Promise.all([
+  const iso = CC_TO_CURRENCY[cc] ?? "USD";
+
+  const [activePlayerCount, steamPrice, steamSpyPlaytime, rate] = await Promise.all([
     getSteamPlayerCount(id),
     getSteamPrice(id, cc),
     getSteamSpyPlaytime(id),
+    iso !== "USD" ? getRateToUsd(iso) : Promise.resolve(1),
   ]);
 
   const positiveReviews = dbGame.reviewGame.filter((r: { review: boolean }) => r.review).length;
@@ -65,12 +69,41 @@ export async function getGame(
 
   const priceNum = Number(dbGame.price);
 
+  let finalPrice: number;
+  let finalPriceFormatted: string | undefined;
+  if (steamPrice && steamPrice.price === 0) {
+    finalPrice = 0;
+    finalPriceFormatted = "Free";
+  } else if (steamPrice) {
+    const steamIso = steamPrice.currency;
+    if (!steamIso || steamIso === iso) {
+      finalPrice = steamPrice.price;
+      finalPriceFormatted = steamPrice.priceFormatted;
+    } else {
+      const converted = await convertCurrency(steamPrice.price, steamIso, iso);
+      if (converted != null) {
+        finalPrice = converted;
+        finalPriceFormatted = formatPriceByCc(converted, cc);
+      } else {
+        finalPrice = steamPrice.price;
+        finalPriceFormatted = steamPrice.priceFormatted;
+      }
+    }
+  } else if (priceNum === 0) {
+    finalPrice = 0;
+    finalPriceFormatted = "Free";
+  } else {
+    const effectiveRate = rate ?? 1;
+    finalPrice = priceNum * effectiveRate;
+    finalPriceFormatted = formatPriceByCc(finalPrice, cc);
+  }
+
   return {
     id: dbGame.id,
     name: dbGame.name,
     releaseDate: releaseDateStr,
-    price: steamPrice?.price ?? priceNum,
-    priceFormatted: steamPrice?.priceFormatted,
+    price: finalPrice,
+    priceFormatted: finalPriceFormatted,
     discountPercent: steamPrice?.discountPercent,
     initialFormatted: steamPrice?.initialFormatted,
     desc: dbGame.description ?? "",

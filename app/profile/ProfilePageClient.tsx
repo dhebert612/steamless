@@ -23,6 +23,7 @@ import type { GameStatsResponse } from "@/app/api/profile/steam/game-stats/route
 import type { FriendWithGame } from "@/app/api/profile/steam/friends-with-game/route";
 import type { FriendGameStatsResponse } from "@/app/api/profile/steam/friend-game-stats/route";
 import { ReactionPicker } from "../components/reaction/ReactionPicker";
+import { useCurrencyRates, formatPrice } from "@/app/hooks/useCurrencyRates";
 
 /**
  * App-level user record sourced from the local database (not Steam).
@@ -160,6 +161,8 @@ export default function ProfilePageClient({
   comments: initialComments,
   reviews: initialReviews,
 }: ProfilePageClientProps) {
+  const { iso, rate } = useCurrencyRates();
+
   // Core data: Steam library, friends list, achievements, and local activity
   const [user, setUser] = useState(initialUser);
   const [activeTab, setActiveTab] = useState<Tab>("overview");
@@ -167,11 +170,9 @@ export default function ProfilePageClient({
   const [catalogValue, setCatalogValue] = useState<number | null>(null);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [achievements, setAchievements] = useState<GameAchievements[] | null>(null);
-  // Comments and reviews are initialized from server-fetched props (direct DB calls)
-  // instead of being fetched client-side via API. This is non-live data that doesn't
-  // change while viewing the profile, so server-side fetching avoids an extra round-trip.
-  const [comments, setComments] = useState<Comment[]>(initialComments);
-  const [reviews, setReviews] = useState<Review[]>(initialReviews);
+  // Comments and reviews come from server-fetched props (direct DB calls), not client API.
+  const comments = initialComments;
+  const reviews = initialReviews;
   const [loading, setLoading] = useState(false);
 
   // Profile editing: bio text, in-flight save errors, and avatar upload state
@@ -201,7 +202,6 @@ export default function ProfilePageClient({
   const [showAllComparison, setShowAllComparison] = useState(false);
   const comparisonModalRef = useRef<HTMLDivElement>(null);
 
-  // Fetch profile data (comments/reviews)
   const sortedGames = useMemo(
     () => (games ? [...games].sort((a, b) => b.playtime_forever - a.playtime_forever) : null),
     [games]
@@ -617,7 +617,7 @@ export default function ProfilePageClient({
                 <span className={styles['stat-value']}>
                   {catalogValue === 0
                     ? "Free"
-                    : `$${catalogValue.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+                    : formatPrice(catalogValue, iso, rate)}
                 </span>
                 <span className={styles['stat-label']}>Catalog Worth</span>
               </div>

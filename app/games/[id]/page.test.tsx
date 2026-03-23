@@ -18,8 +18,8 @@ const mockGame: GameDetails = {
   linux: false,
 };
 
-jest.mock("next/headers", () => ({
-  cookies: jest.fn(),
+jest.mock("@/lib/currency-session", () => ({
+  getEffectiveCurrency: jest.fn().mockResolvedValue("us"),
 }));
 
 jest.mock("@/lib/game-data", () => ({
@@ -42,13 +42,11 @@ jest.mock("next/navigation", () => ({
 }));
 
 const mockGetGame = jest.requireMock("@/lib/game-data").getGame as jest.Mock;
-const mockCookies = jest.requireMock("next/headers").cookies as jest.Mock;
+const mockGetEffectiveCurrency = jest.requireMock("@/lib/currency-session").getEffectiveCurrency as jest.Mock;
 const mockNotFound = jest.requireMock("next/navigation").notFound as jest.Mock;
 
 async function renderGamePage(id: string) {
-  mockCookies.mockResolvedValue({
-    get: jest.fn().mockReturnValue({ value: "us" }),
-  });
+  mockGetEffectiveCurrency.mockResolvedValue("us");
   mockGetGame.mockResolvedValue(mockGame);
 
   const GamePage = (await import("./page")).default;
@@ -69,6 +67,7 @@ async function renderGamePage(id: string) {
 describe("Game page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetEffectiveCurrency.mockResolvedValue("us");
     global.fetch = jest.fn((url: string) => {
       if (typeof url === "string" && url.includes("/api/auth/me")) {
         return Promise.resolve({ json: () => Promise.resolve({ user: null }) } as Response);
@@ -87,10 +86,8 @@ describe("Game page", () => {
     expect(mockGetGame).toHaveBeenCalledWith(1934300, "us");
   });
 
-  it("passes currency from cookie to getGame", async () => {
-    mockCookies.mockResolvedValue({
-      get: jest.fn().mockReturnValue({ value: "ca" }),
-    });
+  it("passes currency from session to getGame", async () => {
+    mockGetEffectiveCurrency.mockResolvedValue("ca");
     mockGetGame.mockResolvedValue(mockGame);
 
     const GamePage = (await import("./page")).default;
@@ -111,9 +108,7 @@ describe("Game page", () => {
   });
 
   it("calls notFound when game is null", async () => {
-    mockCookies.mockResolvedValue({
-      get: jest.fn().mockReturnValue(undefined),
-    });
+    mockGetEffectiveCurrency.mockResolvedValue("us");
     mockGetGame.mockResolvedValue(null);
 
     const GamePage = (await import("./page")).default;
@@ -124,9 +119,7 @@ describe("Game page", () => {
   });
 
   it("calls notFound when id is not a number", async () => {
-    mockCookies.mockResolvedValue({
-      get: jest.fn().mockReturnValue(undefined),
-    });
+    mockGetEffectiveCurrency.mockResolvedValue("us");
 
     const GamePage = (await import("./page")).default;
     await expect(

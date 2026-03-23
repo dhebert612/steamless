@@ -399,7 +399,6 @@ describe("ProfilePageClient – error handling", () => {
   it("shows an error message when avatar upload returns no URL", async () => {
     // Mock avatar upload to return an error — this is a mutation endpoint (still client-side).
     setupFetchMinimal({ "/api/profile/avatar": () => ok({ error: "Upload failed" }) });
-    const user = userEvent.setup();
     render(
       <ProfilePageClient
         user={MOCK_USER}

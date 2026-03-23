@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import GameCard from './GameCard';
+import { useCurrencyRates } from '@/app/hooks/useCurrencyRates';
 import styles from './GamesGrid.module.css';
 
 interface TrendingGame {
@@ -24,27 +25,12 @@ interface TrendingData {
 }
 
 export default function GamesGrid() {
+  const { cc } = useCurrencyRates();
   const [data, setData] = useState<TrendingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [currency, setCurrency] = useState<string | null>(null);
-
-  // Read currency cookie on mount
-  useEffect(() => {
-    const match = document.cookie.match(/(?:^|;\s*)currency=([^;]+)/);
-    setCurrency(match ? decodeURIComponent(match[1]) : 'us');
-  }, []);
-
-  // Re-fetch when currency changes via the selector
-  useEffect(() => {
-    const handler = (e: Event) => setCurrency((e as CustomEvent<string>).detail);
-    window.addEventListener('steamless:currency', handler);
-    return () => window.removeEventListener('steamless:currency', handler);
-  }, []);
 
   useEffect(() => {
-    if (currency === null) return;
-
     async function fetchTrending() {
       try {
         const response = await fetch('/api/game/trending');
@@ -60,7 +46,7 @@ export default function GamesGrid() {
     }
 
     fetchTrending();
-  }, [currency]);
+  }, [cc]);
 
   if (loading) {
     return (

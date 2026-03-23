@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { Geist, Geist_Mono, Outfit } from "next/font/google";
+import { getEffectiveCurrency } from "@/lib/currency-session";
+import { getAllRates } from "@/lib/currency-rates";
+import { getSession } from "@/lib/session";
 import "./globals.css";
 import Navbar from "./components/nav/Navbar";
 import { PageTransition } from "./components/PageTransition";
+import { CurrencyProvider } from "./components/CurrencyProvider";
 import { ReportsDataPrefetcher } from "./components/ReportsDataPrefetcher";
-import { getSession } from "@/lib/session";
 import { SessionProvider } from "./components/providers/SessionProvider";
+import { GeoLocationPopup } from "./components/GeoLocationPopup";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,9 +36,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const currency = cookieStore.get("currency")?.value;
-  const session = await getSession();
+  const [currency, rates, session] = await Promise.all([
+    getEffectiveCurrency(),
+    getAllRates(),
+    getSession(),
+  ]);
+
   const initialUser = session.userId
     ? {
         userId: session.userId,
@@ -54,11 +60,17 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable}`}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable}`}
+        suppressHydrationWarning
+      >
         <SessionProvider initialUser={initialUser}>
-          <ReportsDataPrefetcher />
-          <Navbar currentCurrency={currency} />
-          <PageTransition>{children}</PageTransition>
+          <CurrencyProvider initialCurrency={currency} initialRates={rates}>
+            <GeoLocationPopup />
+            <ReportsDataPrefetcher />
+            <Navbar currentCurrency={currency} />
+            <PageTransition>{children}</PageTransition>
+          </CurrencyProvider>
         </SessionProvider>
       </body>
     </html>
