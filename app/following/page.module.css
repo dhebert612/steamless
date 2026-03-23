@@ -63,6 +63,7 @@
   padding: 1rem;
   transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
   box-shadow: 0 4px 20px rgb(0 0 0 / 6%);
+
   /* FIX (#81): Removed fixed height: 700px. Cards only contain ~200-300px of
      actual content, so the remaining ~400px was empty space. Because .card has
      overflow: hidden, scroll events inside that dead zone were swallowed and
