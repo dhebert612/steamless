@@ -141,7 +141,6 @@ describe("GET /api/game/byName", () => {
   });
 
   it("caches with 30 day revalidation time", async () => {
-    // Re-import the route to trigger unstable_cache call
     jest.resetModules();
     jest.doMock("@/lib/crud", () => ({
       getGamesByName: jest.fn(),
@@ -156,7 +155,7 @@ describe("GET /api/game/byName", () => {
     expect(mockCache).toHaveBeenCalledWith(
       expect.any(Function),
       ["games-by-name"],
-      { revalidate: 2592000 } // 30 * 24 * 60 * 60
+      { revalidate: 2592000 }
     );
-  });  
+  });
 });
