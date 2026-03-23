@@ -38,6 +38,30 @@ beforeEach(() => {
   }) as jest.Mock;
 });
 
+describe('enjoymentEmoji helper', () => {
+  test('returns No reviews for null or NaN', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { enjoymentEmoji } = require('./GameDescription');
+    expect(enjoymentEmoji(null)).toEqual({ emoji: '😶', label: 'No reviews' });
+    expect(enjoymentEmoji(Number.NaN)).toEqual({ emoji: '😶', label: 'No reviews' });
+  });
+
+  test('returns correct emoji and label for thresholds', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { enjoymentEmoji } = require('./GameDescription');
+    expect(enjoymentEmoji(95)).toEqual({ emoji: '😁', label: 'Very positive' });
+    expect(enjoymentEmoji(80)).toEqual({ emoji: '😁', label: 'Very positive' });
+    expect(enjoymentEmoji(79.9)).toEqual({ emoji: '🙂', label: 'Mostly positive' });
+    expect(enjoymentEmoji(60)).toEqual({ emoji: '🙂', label: 'Mostly positive' });
+    expect(enjoymentEmoji(50)).toEqual({ emoji: '😐', label: 'Mixed' });
+    expect(enjoymentEmoji(40)).toEqual({ emoji: '😐', label: 'Mixed' });
+    expect(enjoymentEmoji(30)).toEqual({ emoji: '😕', label: 'Mostly negative' });
+    expect(enjoymentEmoji(20)).toEqual({ emoji: '😕', label: 'Mostly negative' });
+    expect(enjoymentEmoji(10)).toEqual({ emoji: '😠', label: 'Very negative' });
+    expect(enjoymentEmoji(0)).toEqual({ emoji: '😠', label: 'Very negative' });
+  });
+});
+
 const defaultGame: GameDetails = {
   id: 1934300,
   name: "Armored Brigade II",

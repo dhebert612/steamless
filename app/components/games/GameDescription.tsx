@@ -124,6 +124,15 @@ function formatPlaytime(minutes: number): string {
   return `${hours}h ${mins}m`;
 }
 
+export function enjoymentEmoji(pct?: number | null): { emoji: string; label: string } {
+  if (pct == null || Number.isNaN(pct)) return { emoji: "😶", label: "No reviews" };
+  if (pct >= 80) return { emoji: "😁", label: "Very positive" };
+  if (pct >= 60) return { emoji: "🙂", label: "Mostly positive" };
+  if (pct >= 40) return { emoji: "😐", label: "Mixed" };
+  if (pct >= 20) return { emoji: "😕", label: "Mostly negative" };
+  return { emoji: "😠", label: "Very negative" };
+}
+
 export default function GameDescription({ game, similarGames = [], bundles = [], playerProgress, ownPlaytimeMinutes }: GameDescriptionProps) {
   return (
     <ReviewProvider
@@ -250,7 +259,9 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
 
             <div className={styles.metrics}>
               <div className={styles['metric-card']}>
-                <span className={styles['metric-icon']} aria-hidden>😎</span>
+                <span className={styles['metric-icon']} aria-hidden>
+                  {enjoymentEmoji(stats.reviewEnjoyment).emoji}
+                </span>
                 <div className={styles['metric-value']}>
                   {stats.reviewEnjoyment != null ? (
                     <>
