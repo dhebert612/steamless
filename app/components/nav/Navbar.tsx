@@ -18,6 +18,7 @@ const navLinks = [
   { href: "/reports", label: "Reports" },
   // { href: "/upcoming", label: "Upcoming" }, // Hidden for now
   { href: "/compare", label: "Compare", requiresAuth: true },
+  { href: "/recommendations", label: "For You", requiresAuth: true },
 ] as const;
 
 export default function Navbar({

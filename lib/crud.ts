@@ -729,6 +729,88 @@ export async function getGenresForGames(
   return map;
 }
 
+// ============= QUIZ ANSWERS (Recommendation Engine) =============
+
+/**
+ * Upserts the user's recommendation quiz answers.
+ * One quiz per user — retaking the quiz overwrites previous answers.
+ * Genres are stored as a JSON array string to match Game.genres format.
+ */
+export async function upsertQuizAnswer(
+  userId: number,
+  data: { genres: string[]; priceRange: string; playStyle: string; sessionLength: string }
+) {
+  const dbData = {
+    genres: JSON.stringify(data.genres),
+    priceRange: data.priceRange,
+    playStyle: data.playStyle,
+    sessionLength: data.sessionLength,
+  };
+
+  return prisma.quizAnswer.upsert({
+    where: { UserId: userId },
+    create: { UserId: userId, ...dbData },
+    update: dbData,
+  });
+}
+
+/**
+ * Retrieves the user's quiz answers, or null if they haven't taken the quiz.
+ * Parses the genres JSON string back into a string[] using the existing parseGenres helper.
+ */
+export async function getQuizAnswer(
+  userId: number
+): Promise<{ genres: string[]; priceRange: string; playStyle: string; sessionLength: string } | null> {
+  const row = await prisma.quizAnswer.findUnique({ where: { UserId: userId } });
+  if (!row) return null;
+  return {
+    genres: parseGenres(row.genres),
+    priceRange: row.priceRange,
+    playStyle: row.playStyle,
+    sessionLength: row.sessionLength,
+  };
+}
+
+/**
+ * Fetches all game-targeted reactions a user has made.
+ * Used by the recommendation engine to determine which games the user
+ * has positively or negatively reacted to (activity signal).
+ * Only returns reactions on games (not comments or profiles).
+ */
+export async function getGameReactionsByUserId(
+  userId: number
+): Promise<{ GameId: number; emoji: string }[]> {
+  const reactions = await prisma.reaction.findMany({
+    where: { UserId: userId, GameId: { not: null } },
+    select: { GameId: true, emoji: true },
+  });
+  return reactions.filter(
+    (r): r is { GameId: number; emoji: string } => r.GameId !== null
+  );
+}
+
+/**
+ * Fetches all games with the fields needed for recommendation scoring.
+ * At 20 games this loads everything; at scale, the recommender can
+ * add genre-based WHERE clauses to pre-filter candidates.
+ */
+export async function getAllGamesForScoring() {
+  return prisma.game.findMany({
+    select: {
+      id: true,
+      name: true,
+      genres: true,
+      categories: true,
+      publisher: true,
+      developers: true,
+      price: true,
+      description: true,
+    },
+  });
+}
+
+// ============= FEED =============
+
 export type FeedItem =
   | { type: "reaction"; id: number; userId: number; username: string; profilePicture: string | null; emoji: string; gameId: number | null; gameName: string | null; commentId: number | null; createdAt: Date; }
   | { type: "comment"; id: number; userId: number; username: string; profilePicture: string | null; comment: string; gameId: number; gameName: string; createdAt: Date; }

@@ -16,6 +16,7 @@ model User {
   reviewGame       ReviewGame[]
   reactions        Reaction[]    // Reactions this user has made
   profileReactions Reaction[]    @relation("ProfileReactions") // Reactions on this user's profile
+  quizAnswer       QuizAnswer?   // User's recommendation quiz answers (one per user)
 }
 
 model Game {
@@ -53,6 +54,18 @@ model ReviewGame {
   createdAt DateTime @default(now())
   Game      Game     @relation(fields: [GameId], references: [id])
   User      User     @relation(fields: [UserId], references: [id])
+}
+
+model QuizAnswer {
+  id            Int      @id @default(autoincrement())
+  UserId        Int      @unique   // One quiz per user — retaking overwrites
+  genres        String              // JSON array: '["RPG","Action"]'
+  priceRange    String              // "free"|"under10"|"under30"|"under60"|"any"
+  playStyle     String              // "solo"|"coop"|"competitive"|"any"
+  sessionLength String              // "quick"|"medium"|"long"|"any"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  User          User     @relation(fields: [UserId], references: [id])
 }
 
 model CurrencyRate {
