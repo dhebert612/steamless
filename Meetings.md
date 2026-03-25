@@ -210,4 +210,22 @@ Byron:
 ### What are we doing to do 
 - Predictions 
 - ML algorithmn 
-- e2e testing 
+- e2e testing  
+
+## 2026-03-25 
+
+### What we did 
+- Predicting upcoming games 
+- Finished converting the metrics for min/hours/day and added vulnerability scannning 
+- Playtime prediction 
+- Suggestion List / Quiz 
+
+### Issues 
+- The SteamAPI doesn't have an endpoint for upcoming games, SteamSpy doesn't work either
+- SteamSpy doesn't have average session just average time played 
+- Working on friends prediction, does't work if friends profile is private 
+
+
+### What are we going to do 
+- Try to finish the friends prediction 
+- Optimizations 
