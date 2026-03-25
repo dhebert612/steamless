@@ -10,10 +10,13 @@ import type { GenreCount } from "@/lib/crud";
 import type { ValueScoreGame } from "@/lib/steamspy-top";
 import styles from "./page.module.css";
 
+type PlaytimeUnit = "minutes" | "hours" | "days";
+
 export default function ReportsPage() {
   const [playtimeData, setPlaytimeData] = useState<GenrePlaytimeFull[]>(() =>
     (getReportsPublicCache()?.playtimeData as GenrePlaytimeFull[]) ?? []
   );
+  const [playtimeUnit, setPlaytimeUnit] = useState<PlaytimeUnit>("hours");
   const [genreDistData, setGenreDistData] = useState<GenreCount[]>(() =>
     (getReportsPublicCache()?.genreDistData as GenreCount[]) ?? []
   );
@@ -74,7 +77,23 @@ export default function ReportsPage() {
                 SteamSpy data. Median is typically lower than average (outliers
                 skew the mean up).
               </p>
-              <PlaytimeByGenreChart data={playtimeData} showMedian />
+              <div className={styles['unit-selector']}>
+                <label htmlFor="playtime-unit-select" className={styles['game-selector-label']}>
+                  Display unit
+                </label>
+                <select
+                  id="playtime-unit-select"
+                  value={playtimeUnit}
+                  onChange={(e) => setPlaytimeUnit(e.target.value as PlaytimeUnit)}
+                  className={styles['game-select']}
+                  aria-label="Display playtime by genre values in"
+                >
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days">Days</option>
+                </select>
+              </div>
+              <PlaytimeByGenreChart data={playtimeData} showMedian unit={playtimeUnit} />
             </section>
           )}
 

@@ -18,6 +18,8 @@ import type { PricePlaytimeEntry } from "@/app/api/compare/price-playtime/route"
 import type { BacklogAgeEntry } from "@/app/api/compare/backlog-age/route";
 import styles from "./page.module.css";
 
+type PlaytimeUnit = "minutes" | "hours" | "days";
+
 export default function ComparePage() {
   const [personalData, setPersonalData] = useState<PersonalVsSteamSpyEntry[] | null>(null);
   const [friendsData, setFriendsData] = useState<{
@@ -39,6 +41,9 @@ export default function ComparePage() {
   const [loading, setLoading] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const { user } = useSessionUser();
+  const [myGenreUnit, setMyGenreUnit] = useState<PlaytimeUnit>("hours");
+  const [personalVsSteamSpyUnit, setPersonalVsSteamSpyUnit] = useState<PlaytimeUnit>("hours");
+  const [friendsPlaytimeUnit, setFriendsPlaytimeUnit] = useState<PlaytimeUnit>("hours");
 
   useEffect(() => {
     async function checkAuthAndFetchPersonal() {
@@ -233,12 +238,28 @@ export default function ComparePage() {
             <p className={styles['chart-desc']}>
               Where your playtime goes across genres. Games with multiple genres count toward each.
             </p>
+            <div className={styles['unit-selector']}>
+              <label htmlFor="my-genre-unit-select" className={styles['game-selector-label']}>
+                Display unit
+              </label>
+              <select
+                id="my-genre-unit-select"
+                value={myGenreUnit}
+                onChange={(e) => setMyGenreUnit(e.target.value as PlaytimeUnit)}
+                className={styles['game-select']}
+                aria-label="Display your playtime by genre values in"
+              >
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
             {isLoggedIn === false ? (
               <p className={styles['sign-in-prompt']}>
                 Sign in with Steam to see your playtime by genre.
               </p>
             ) : myPlaytimeByGenre !== null && myPlaytimeByGenre.length > 0 ? (
-              <MyPlaytimeByGenreChart data={myPlaytimeByGenre} />
+              <MyPlaytimeByGenreChart data={myPlaytimeByGenre} unit={myGenreUnit} />
             ) : myPlaytimeByGenre !== null ? (
               <p className={styles.status}>
                 No playtime data in your library, or games not in our catalog.
@@ -296,12 +317,28 @@ export default function ComparePage() {
             <h2 className={styles['section-title']}>
               Your playtime vs SteamSpy average
             </h2>
+            <div className={styles['unit-selector']}>
+              <label htmlFor="personal-vs-steamspy-unit-select" className={styles['game-selector-label']}>
+                Display unit
+              </label>
+              <select
+                id="personal-vs-steamspy-unit-select"
+                value={personalVsSteamSpyUnit}
+                onChange={(e) => setPersonalVsSteamSpyUnit(e.target.value as PlaytimeUnit)}
+                className={styles['game-select']}
+                aria-label="Display your playtime vs SteamSpy average values in"
+              >
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
             {isLoggedIn === false ? (
               <p className={styles['sign-in-prompt']}>
                 Sign in with Steam to compare your playtime with the average.
               </p>
             ) : personalData !== null && personalData.length > 0 ? (
-              <PersonalVsSteamSpyChart data={personalData} />
+              <PersonalVsSteamSpyChart data={personalData} unit={personalVsSteamSpyUnit} />
             ) : personalData !== null ? (
               <p className={styles.status}>
                 No games with playtime in your library.
@@ -318,6 +355,22 @@ export default function ComparePage() {
             <p className={styles['chart-desc']}>
               Compare your playtime with friends for any game in your library.
             </p>
+            <div className={styles['unit-selector']}>
+              <label htmlFor="friends-playtime-unit-select" className={styles['game-selector-label']}>
+                Display unit
+              </label>
+              <select
+                id="friends-playtime-unit-select"
+                value={friendsPlaytimeUnit}
+                onChange={(e) => setFriendsPlaytimeUnit(e.target.value as PlaytimeUnit)}
+                className={styles['game-select']}
+                aria-label="Display friends playtime values in"
+              >
+                <option value="minutes">Minutes</option>
+                <option value="hours">Hours</option>
+                <option value="days">Days</option>
+              </select>
+            </div>
             {isLoggedIn === false ? (
               <p className={styles['sign-in-prompt']}>
                 Sign in with Steam to see how you compare with friends.
@@ -354,6 +407,7 @@ export default function ComparePage() {
                   <FriendsPlaytimeChart
                     data={friendsData.entries}
                     gameName={friendsData.gameName}
+                    unit={friendsPlaytimeUnit}
                   />
                 ) : friendsData !== null ? (
                   <p className={styles.status}>

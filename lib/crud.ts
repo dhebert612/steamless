@@ -697,20 +697,18 @@ function parseGenres(value: string): string[] {
 }
 
 export async function getGenreDistribution(): Promise<GenreCount[]> {
-  // Use SQL Server's OPENJSON to parse JSON array genres and aggregate in DB
-  // This avoids loading all games into memory
-  const result = await prisma.$queryRaw<Array<{ genre: string; count: bigint }>>`
-    SELECT TRIM(genre.value) AS genre, COUNT(*) AS count
-    FROM Game g
-    CROSS APPLY OPENJSON(CASE WHEN ISJSON(g.genres) = 1 THEN g.genres ELSE '[]' END) AS genre
-    WHERE TRIM(genre.value) <> ''
-    GROUP BY TRIM(genre.value)
-    ORDER BY count DESC
-  `;
+  const games = await prisma.game.findMany({ select: { genres: true } });
 
-  return result
-    .filter((r) => r.genre && r.count > 0)
-    .map((r) => ({ genre: r.genre, count: Number(r.count) }));
+  const counts = new Map<string, number>();
+  for (const game of games) {
+    for (const genre of parseGenres(game.genres)) {
+      if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([genre, count]) => ({ genre, count }));
 }
 
 /** Returns genres for each game id. Games not in DB are omitted. */

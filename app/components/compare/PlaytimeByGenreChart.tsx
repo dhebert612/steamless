@@ -25,15 +25,38 @@ export interface GenrePlaytimeFull {
   medianPlaytimeMinutes: number;
 }
 
+type PlaytimeUnit = "minutes" | "hours" | "days";
+
+function convertMinutes(minutes: number, unit: PlaytimeUnit) {
+  if (unit === "hours") return minutes / 60;
+  if (unit === "days") return minutes / (60 * 24);
+  return minutes;
+}
+
+function getUnitLabel(unit: PlaytimeUnit) {
+  if (unit === "hours") return "h";
+  if (unit === "days") return "d";
+  return "min";
+}
+
 interface PlaytimeByGenreChartProps {
   data: GenrePlaytime[] | GenrePlaytimeFull[];
   showMedian?: boolean;
+  unit?: PlaytimeUnit;
 }
 
-export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGenreChartProps) {
+export default function PlaytimeByGenreChart({ data, showMedian, unit = "minutes" }: PlaytimeByGenreChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const hasMedian = showMedian && data.length > 0 && "medianPlaytimeMinutes" in data[0];
+  const unitLabel = getUnitLabel(unit);
+  const convertedData = data.map((d) => ({
+    ...d,
+    averagePlaytimeMinutes: convertMinutes(d.averagePlaytimeMinutes, unit),
+    ...("medianPlaytimeMinutes" in d
+      ? { medianPlaytimeMinutes: convertMinutes((d as GenrePlaytimeFull).medianPlaytimeMinutes, unit) }
+      : {}),
+  }));
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
@@ -77,7 +100,7 @@ export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGen
       fill: am5.color(axisLabelFill(theme)),
       fontSize: 13,
     });
-    yAxis.data.setAll(data);
+    yAxis.data.setAll(convertedData);
 
     const xAxis = chart.xAxes.push(
       am5xy.ValueAxis.new(root, {
@@ -98,7 +121,7 @@ export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGen
 
     const avgTooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{genre}: Avg {valueX} min",
+      labelText: `{genre}: Avg {valueX} ${unitLabel}`,
       getFillFromSprite: false,
     });
     avgTooltip.get("background")?.setAll({ fill: am5.color(0x0284c7), strokeWidth: 0 });
@@ -128,12 +151,12 @@ export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGen
         ],
       }),
     });
-    avgSeries.data.setAll(data);
+    avgSeries.data.setAll(convertedData);
 
     if (hasMedian) {
       const medTooltip = am5.Tooltip.new(root, {
         pointerOrientation: "horizontal",
-        labelText: "{genre}: Median {valueX} min",
+        labelText: `{genre}: Median {valueX} ${unitLabel}`,
         getFillFromSprite: false,
       });
       medTooltip.get("background")?.setAll({ fill: am5.color(0x7c3aed), strokeWidth: 0 });
@@ -163,7 +186,7 @@ export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGen
           ],
         }),
       });
-      medSeries.data.setAll(data);
+      medSeries.data.setAll(convertedData);
     }
 
     const cursor = am5xy.XYCursor.new(root, {});
@@ -184,7 +207,7 @@ export default function PlaytimeByGenreChart({ data, showMedian }: PlaytimeByGen
     return () => {
       root.dispose();
     };
-  }, [data, hasMedian, theme]);
+  }, [convertedData, hasMedian, theme, unitLabel]);
 
   return (
     <div className={styles['chart-wrapper']} aria-label="Playtime by genre chart">

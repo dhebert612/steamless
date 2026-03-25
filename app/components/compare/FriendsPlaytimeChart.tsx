@@ -19,17 +19,38 @@ export interface FriendsPlaytimeEntry {
   isYou?: boolean;
 }
 
+type PlaytimeUnit = "minutes" | "hours" | "days";
+
 interface FriendsPlaytimeChartProps {
   data: FriendsPlaytimeEntry[];
   gameName: string | null;
+  unit: PlaytimeUnit;
 }
 
-export default function FriendsPlaytimeChart({ data, gameName }: FriendsPlaytimeChartProps) {
+function convertMinutes(minutes: number, unit: PlaytimeUnit) {
+  if (unit === "hours") return minutes / 60;
+  if (unit === "days") return minutes / (60 * 24);
+  return minutes;
+}
+
+function getUnitLabel(unit: PlaytimeUnit) {
+  if (unit === "hours") return "h";
+  if (unit === "days") return "d";
+  return "min";
+}
+
+export default function FriendsPlaytimeChart({ data, gameName, unit }: FriendsPlaytimeChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
+
+    const convertedData = data.map((entry) => ({
+      ...entry,
+      playtimeValue: convertMinutes(entry.playtimeMinutes, unit),
+    }));
+    const unitLabel = getUnitLabel(unit);
 
     const root = am5.Root.new(chartRef.current);
     root.setThemes([am5themes_Animated.new(root)]);
@@ -67,7 +88,7 @@ export default function FriendsPlaytimeChart({ data, gameName }: FriendsPlaytime
       fill: am5.color(axisLabelFill(theme)),
       fontSize: 13,
     });
-    yAxis.data.setAll(data);
+    yAxis.data.setAll(convertedData);
 
     const xAxis = chart.xAxes.push(
       am5xy.ValueAxis.new(root, {
@@ -86,7 +107,7 @@ export default function FriendsPlaytimeChart({ data, gameName }: FriendsPlaytime
 
     const friendsTooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{label}: {valueX} min",
+      labelText: `{label}: {valueX.formatNumber('#,###.##')} ${unitLabel}`,
       background: am5.RoundedRectangle.new(root, {
         fill: am5.color(0x1e293b),
         strokeWidth: 0,
@@ -98,7 +119,7 @@ export default function FriendsPlaytimeChart({ data, gameName }: FriendsPlaytime
       am5xy.ColumnSeries.new(root, {
         xAxis,
         yAxis,
-        valueXField: "playtimeMinutes",
+        valueXField: "playtimeValue",
         categoryYField: "label",
         sequencedInterpolation: true,
         tooltip: friendsTooltip,
@@ -126,7 +147,7 @@ export default function FriendsPlaytimeChart({ data, gameName }: FriendsPlaytime
         stops: [{ color: am5.color(0x6366f1) }, { color: am5.color(0x4f46e5) }],
       });
     });
-    series.data.setAll(data);
+    series.data.setAll(convertedData);
 
     const cursor = am5xy.XYCursor.new(root, {});
     cursor.lineX.setAll({ stroke: am5.color(cursorStroke(theme)), strokeOpacity: 0.5, strokeDasharray: [4, 4] });
@@ -136,7 +157,7 @@ export default function FriendsPlaytimeChart({ data, gameName }: FriendsPlaytime
     return () => {
       root.dispose();
     };
-  }, [data, theme]);
+  }, [data, theme, unit]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Friends playtime comparison">
