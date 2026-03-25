@@ -5,9 +5,9 @@
  */
 
 const CACHE_SECONDS = parseInt(
-  process.env.STEAMSPY_CACHE_SECONDS ?? "3600",
+  process.env.STEAMSPY_CACHE_SECONDS ?? "86400",
   10
-); // 1 hour default
+); // 24 hour default
 
 const cache = new Map<
   number,
@@ -55,8 +55,8 @@ export async function getSteamSpyPlaytime(
 
     // SteamSpy returns playtime in seconds (displayed as "562:52" = minutes:seconds on their site)
     const result: SteamSpyPlaytime = {
-      averageForever: Math.round(avg / 60),
-      medianForever: Math.round(med / 60),
+      averageForever: avg,
+      medianForever: med,
     };
 
     cache.set(appId, {
