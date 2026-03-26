@@ -69,7 +69,7 @@ html[data-theme="dark"] .page-wrapper {
 
 .content-grid {
   display: grid;
-  grid-template-columns: 1fr 260px;
+  grid-template-columns: 1fr 320px;
   gap: 1.25rem;
   align-items: start;
 }

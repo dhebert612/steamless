@@ -539,7 +539,7 @@ export async function getRecommendations(params: {
     const matchPercent = Math.max(1, Math.min(99, rawPercent));
 
     // Add playtime context to reasons if we have Steam data
-    const enrichedReasons = enrichReasonsWithPlaytime(reasons, steamGames, game.genres);
+    const enrichedReasons = enrichReasonsWithPlaytime(reasons, steamGames);
 
     return {
       gameId: game.id,
@@ -561,8 +561,7 @@ export async function getRecommendations(params: {
  */
 function enrichReasonsWithPlaytime(
   reasons: string[],
-  steamGames: SteamOwnedGame[],
-  gameGenres: string
+  steamGames: SteamOwnedGame[]
 ): string[] {
   if (steamGames.length === 0) return reasons;
 

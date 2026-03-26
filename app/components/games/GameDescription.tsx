@@ -10,6 +10,7 @@ import styles from "./GameDescription.module.css";
 import { GameReview } from "./GameReview";
 import { ReactionPicker } from "../reaction/ReactionPicker";
 import { useSessionUser } from "@/app/components/providers/SessionProvider";
+import GamePlaytimeChart from "./GamePlaytimeChart";
 
 const DESC_PREVIEW_WORDS = 50;
 
@@ -559,12 +560,10 @@ function GameDescriptionInner({ game, similarGames = [], bundles = [], playerPro
           )}
         </div>
 
-        {/* Charts placeholder */}
+        {/* Playtime Charts */}
         <section className={styles['charts-section']}>
-          <h2 className={styles['section-title']}>Charts</h2>
-          <div className={styles['chart-placeholder']} aria-label="Chart placeholder">
-            Charts coming soon
-          </div>
+          <h2 className={styles['section-title']}>Playtime Prediction</h2>
+          <GamePlaytimeChart gameId={game.id} ownPlaytimeMinutes={ownPlaytimeMinutes} />
         </section>
 
         {/* Reviews & Comments */}

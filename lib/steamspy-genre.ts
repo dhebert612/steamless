@@ -3,8 +3,9 @@
  * @see https://steamspy.com/api.php (request=genre&genre=X)
  *
  * Response shape: { [appid: string]: { average_forever: number, ... } }
- * - average_forever and median_forever are in minutes.
- * - Rate limit: 1 request per second.
+ * - Keys are Steam app IDs as strings (e.g. "730", "1172470")
+ * - average_forever and median_forever are in minutes (same units as the SteamSpy site totals)
+ * - Rate limit: 1 request per second
  */
 
 interface SteamSpyGenreGame {
@@ -54,7 +55,7 @@ export interface GenrePlaytime {
 
 /**
  * Fetches average and median playtime for a genre from SteamSpy.
- * average_forever and median_forever are returned in minutes.
+ * SteamSpy returns average_forever and median_forever in minutes.
  */
 export async function getSteamSpyPlaytimeFullByGenre(
   genre: string

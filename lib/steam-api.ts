@@ -3,6 +3,8 @@
  * We use in-memory cache + fetch cache to stay well under the limit.
  */
 
+import { formatPriceByIso } from "./currency";
+
 const PLAYER_CACHE_SECONDS = parseInt(
   process.env.STEAM_PLAYER_COUNT_CACHE_SECONDS ?? "600",
   10
@@ -16,10 +18,28 @@ const PRICE_CACHE_SECONDS = parseInt(
 /** Store region for pricing (e.g. 'us' USD, 'ca' CAD). Default: us */
 const STORE_CC = process.env.STEAM_STORE_CC ?? "us";
 
-/** In-memory cache: "appId:cc" -> { price, priceFormatted, currency?, discountPercent?, initialFormatted?, expiresAt } */
+/** Steam sometimes sends `discount_percent` as a string; normalize for comparisons and spreads. */
+function parseSteamDiscountPercent(raw: unknown): number | undefined {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return Math.round(raw);
+  }
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return undefined;
+}
+
+function normalizeSteamCurrencyIso(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const t = raw.trim();
+  return t ? t.toUpperCase() : undefined;
+}
+
+/** In-memory cache: "appId:cc" -> { price, priceFormatted, currency?, discountPercent?, initialPrice?, initialFormatted?, expiresAt } */
 const priceCache = new Map<
   string,
-  { price: number; priceFormatted: string; currency?: string; discountPercent?: number; initialFormatted?: string; expiresAt: number }
+  { price: number; priceFormatted: string; currency?: string; discountPercent?: number; initialPrice?: number; initialFormatted?: string; expiresAt: number }
 >();
 const playerCache = new Map<
   number,
@@ -91,6 +111,8 @@ export interface SteamPriceResult {
   currency?: string;
   /** Discount percentage (0–100). Present when on sale. */
   discountPercent?: number;
+  /** Original price as a raw number (pre-discount). Used for currency conversion. */
+  initialPrice?: number;
   /** Original price formatted (e.g. "$39.99"). Present when discounted. */
   initialFormatted?: string;
 }
@@ -114,6 +136,7 @@ export async function getSteamPrice(
       priceFormatted: cached.priceFormatted,
       ...(cached.currency && { currency: cached.currency }),
       ...(cached.discountPercent != null && { discountPercent: cached.discountPercent }),
+      ...(cached.initialPrice != null && { initialPrice: cached.initialPrice }),
       ...(cached.initialFormatted && { initialFormatted: cached.initialFormatted }),
     };
   }
@@ -133,6 +156,7 @@ export async function getSteamPrice(
         priceFormatted: result.priceFormatted,
         ...(result.currency && { currency: result.currency }),
         ...(result.discountPercent != null && { discountPercent: result.discountPercent }),
+        ...(result.initialPrice != null && { initialPrice: result.initialPrice }),
         ...(result.initialFormatted && { initialFormatted: result.initialFormatted }),
         expiresAt: Date.now() + PRICE_CACHE_SECONDS * 1000,
       });
@@ -165,21 +189,28 @@ async function fetchSteamPrice(
     const price = price_overview.final / 100;
     const priceFormatted =
       price_overview.final_formatted ?? `$${price.toFixed(2)}`;
-    const steamCurrency: string | undefined =
-      typeof price_overview.currency === "string" ? price_overview.currency : undefined;
-    const discountPercent =
-      typeof price_overview.discount_percent === "number" && price_overview.discount_percent > 0
-        ? price_overview.discount_percent
+    const steamCurrency = normalizeSteamCurrencyIso(price_overview.currency);
+    const discountPercent = parseSteamDiscountPercent(price_overview.discount_percent);
+    const initialRaw =
+      typeof price_overview.initial === "number" && price_overview.initial > 0
+        ? price_overview.initial
         : undefined;
+    const initialPrice =
+      discountPercent != null && initialRaw != null ? initialRaw / 100 : undefined;
+    const rawInitialFormatted =
+      typeof price_overview.initial_formatted === "string"
+        ? price_overview.initial_formatted.trim()
+        : "";
     const initialFormatted =
-      discountPercent && price_overview.initial_formatted
-        ? price_overview.initial_formatted
+      discountPercent != null && initialPrice != null && steamCurrency
+        ? rawInitialFormatted || formatPriceByIso(initialPrice, steamCurrency)
         : undefined;
     return {
       price,
       priceFormatted,
       ...(steamCurrency && { currency: steamCurrency }),
       ...(discountPercent != null && { discountPercent }),
+      ...(initialPrice != null && { initialPrice }),
       ...(initialFormatted && { initialFormatted }),
     };
   } catch {
@@ -199,7 +230,7 @@ export interface SteamPackageDetails {
   price: number;
   /** Formatted price (e.g. "CDN$ 23.38") */
   priceFormatted: string;
-  /** Original price before discount, in dollars */
+  /** Original price before discount, as a raw number */
   initialPrice?: number;
   /** Formatted original price */
   initialFormatted?: string;
@@ -207,6 +238,8 @@ export interface SteamPackageDetails {
   discountPercent?: number;
   /** Bundle savings text (e.g. "Save 10% off all 2 items!") */
   saveText?: string;
+  /** ISO 4217 currency code Steam returned for this package (e.g. "USD", "EUR") */
+  currencyCode?: string;
 }
 
 const packageCache = new Map<
@@ -314,8 +347,8 @@ async function fetchPackageDetails(
 
     const initialCents = priceObj?.initial ?? 0;
     const finalCents = priceObj?.final ?? 0;
-    const discountPercent = priceObj?.discount_percent;
-    const currencyCode = priceObj?.currency ?? "USD";
+    const discountPercent = parseSteamDiscountPercent(priceObj?.discount_percent);
+    const currencyCode = normalizeSteamCurrencyIso(priceObj?.currency) ?? "USD";
     const initialPrice = initialCents / 100;
     const price = finalCents / 100;
 
@@ -340,12 +373,13 @@ async function fetchPackageDetails(
         d.page_image ??
         `https://cdn.cloudflare.steamstatic.com/steam/apps/${apps[0]?.id ?? 0}/header.jpg`,
       apps,
+      currencyCode,
       price,
       priceFormatted: formatPrice(finalCents),
       initialPrice: initialCents > 0 ? initialPrice : undefined,
       initialFormatted:
-        initialCents > 0 && discountPercent ? formatPrice(initialCents) : undefined,
-      discountPercent,
+        initialCents > 0 && discountPercent != null ? formatPrice(initialCents) : undefined,
+      ...(discountPercent != null && { discountPercent }),
       saveText: apps.length > 1 ? `Save on all ${apps.length} items!` : undefined,
     };
   } catch {

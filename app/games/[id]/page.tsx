@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import GameDescription from "@/app/components/games/GameDescription";
 import FriendsPlayingSidebar from "@/app/components/games/FriendsPlayingSidebar";
-import { getGame, getSimilarGames, getBundlesForGame, getPlayerProgress, getFriendsPlayingGame, getOwnPlaytime } from "@/lib/game-data";
+import { getGame, getSimilarGames, getBundlesForGame, getPlayerProgress, getOwnPlaytime } from "@/lib/game-data";
 import { getSession } from "@/lib/session";
 import { getEffectiveCurrency } from "@/lib/currency-session";
 import styles from "./page.module.css";
@@ -23,11 +23,10 @@ export default async function GamePage({ params }: PageProps) {
   if (!game) notFound();
 
   const session = await getSession();
-  const [similarGames, bundles, playerProgress, friendsPlaying, ownPlaytime] = await Promise.all([
+  const [similarGames, bundles, playerProgress, ownPlaytime] = await Promise.all([
     getSimilarGames(gameId, game.genres, game.categories, game.publisher, game.developers, 8, game.name),
     getBundlesForGame(gameId, currency),
     session.steamId ? getPlayerProgress(session.steamId, gameId) : Promise.resolve(null),
-    session.steamId ? getFriendsPlayingGame(session.steamId, gameId) : Promise.resolve([]),
     session.steamId ? getOwnPlaytime(session.steamId, gameId) : Promise.resolve(null),
   ]);
 
@@ -52,7 +51,7 @@ export default async function GamePage({ params }: PageProps) {
           </div>
           {session.steamId && (
             <aside className={styles.sidebar}>
-              <FriendsPlayingSidebar friendsPlaying={friendsPlaying} gameName={game.name} />
+              <FriendsPlayingSidebar gameId={game.id} gameName={game.name} />
             </aside>
           )}
         </div>

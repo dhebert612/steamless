@@ -59,7 +59,7 @@ export default function PlaytimeByGenreChart({ data, showMedian, unit = "minutes
   }));
 
   useLayoutEffect(() => {
-    if (!chartRef.current || data.length === 0) return;
+    if (!chartRef.current || convertedData.length === 0) return;
 
     const root = am5.Root.new(chartRef.current);
     root.setThemes([am5themes_Animated.new(root)]);

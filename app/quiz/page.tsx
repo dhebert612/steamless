@@ -152,6 +152,7 @@ export default function QuizPage() {
         {step > 0 ? (
           <button
             type="button"
+            data-testid="quiz-back"
             className={`${styles.btn} ${styles["btn-secondary"]}`}
             onClick={() => setStep(step - 1)}
           >
@@ -162,6 +163,7 @@ export default function QuizPage() {
         )}
         <button
           type="button"
+          data-testid="quiz-next"
           className={`${styles.btn} ${styles["btn-primary"]}`}
           onClick={handleNext}
           disabled={!canAdvance || submitting}

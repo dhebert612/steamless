@@ -9,7 +9,7 @@ async function enrichWithSteamPrices(
   games: TrendingGame[],
   cc: string,
   iso: string,
-  rate: number
+  rate: number | null
 ): Promise<(TrendingGame & { priceFormatted?: string })[]> {
   return Promise.all(
     games.map(async (game) => {
@@ -18,7 +18,7 @@ async function enrichWithSteamPrices(
         return { ...game, price: 0, priceFormatted: "Free" };
       }
       if (steamPrice) {
-        const steamIso = steamPrice.currency;
+        const steamIso = steamPrice.currency?.toUpperCase();
         if (!steamIso || steamIso === iso) {
           return {
             ...game,
@@ -37,6 +37,10 @@ async function enrichWithSteamPrices(
       }
       const dbPrice = Number(game.price);
       if (dbPrice === 0) return { ...game, price: 0, priceFormatted: "Free" };
+      if (rate == null) {
+        // Rate not available — show USD price rather than mislabel the currency
+        return { ...game, price: dbPrice, priceFormatted: formatPriceByCc(dbPrice, "us") };
+      }
       const converted = dbPrice * rate;
       return {
         ...game,
@@ -52,7 +56,7 @@ export async function GET() {
 
   try {
     const iso = CC_TO_CURRENCY[cc] ?? "USD";
-    const rate = iso !== "USD" ? (await getRateToUsd(iso)) ?? 1 : 1;
+    const rate = iso !== "USD" ? await getRateToUsd(iso) : 1;
 
     const trendingData = await getAllTrendingData();
     const [mostActive, mostDiscussed, bestReviewed, newReleases, budgetPicks] =

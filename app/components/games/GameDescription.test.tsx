@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import type { GameDetails, GameBundle, PlayerProgress } from "@/lib/game-types";
 import GameDescription, { enjoymentEmoji } from "./GameDescription";
 import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
+import { predictPlaytime } from "@/lib/playtime-prediction";
 
 /** Renders GameDescription and waits for GameComments async fetch to complete (avoids act() warnings). */
 async function renderAndWait(ui: React.ReactElement, user: SessionUser | null = null) {
@@ -222,10 +223,77 @@ describe("GameDescription", () => {
     expect(screen.getByText("Game artwork")).toBeInTheDocument();
   });
 
-  it("renders Charts placeholder", async () => {
+  it("renders Playtime Prediction section (chart shows unavailable when API fetch is not mocked)", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
-    expect(screen.getByRole("heading", { name: "Charts" })).toBeInTheDocument();
-    expect(screen.getByText("Charts coming soon")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Playtime Prediction" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Playtime data unavailable.")).toBeInTheDocument();
+    });
+  });
+
+  /**
+   * Mutation-hardened: UI must reflect the same `predictPlaytime` output as the API would return.
+   * Wrong trend thresholds, swapped axes, or dropping the fetch success path should fail here.
+   */
+  describe("Playtime Prediction with mocked API success", () => {
+    const AVERAGE_FOREVER = 6000;
+    const AVERAGE_2W = 6600;
+    const predictionPayload = {
+      averageForever: AVERAGE_FOREVER,
+      average2Weeks: AVERAGE_2W,
+      medianForever: 5800,
+      prediction: predictPlaytime(AVERAGE_FOREVER, AVERAGE_2W),
+    };
+
+    beforeEach(() => {
+      global.fetch = jest.fn((url: string) => {
+        if (url.includes(`/api/games/${defaultGame.id}/playtime-stats`)) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(predictionPayload),
+          } as Response);
+        }
+        if (url.includes("/api/comment/game/")) {
+          return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
+        }
+        if (url.includes("/api/review/game/")) {
+          return Promise.resolve({ json: () => Promise.resolve({ review: [] }) } as Response);
+        }
+        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+      }) as jest.Mock;
+    });
+
+    it("renders Rising trend and formatted stats aligned with predictPlaytime output", async () => {
+      expect(predictionPayload.prediction.trend).toBe("rising");
+
+      await renderAndWait(<GameDescription game={defaultGame} />);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Loading playtime data…")).not.toBeInTheDocument();
+      });
+      expect(screen.queryByText("Playtime data unavailable.")).not.toBeInTheDocument();
+
+      expect(screen.getAllByText("100h").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("110h").length).toBeGreaterThanOrEqual(1);
+
+      const trendBadge = document.querySelector('[data-trend="rising"]');
+      expect(trendBadge).not.toBeNull();
+      expect(trendBadge).toHaveTextContent("↑");
+      expect(trendBadge).toHaveTextContent("Rising");
+
+      const { confidence, predictedNextMonth } = predictionPayload.prediction;
+      const sub = screen.getByText(
+        new RegExp(`${confidence}% confidence · next`)
+      );
+      expect(sub).toBeInTheDocument();
+      expect(sub.textContent).toContain(
+        predictedNextMonth >= 60
+          ? predictedNextMonth % 60 === 0
+            ? `${Math.floor(predictedNextMonth / 60)}h`
+            : `${Math.floor(predictedNextMonth / 60)}h ${predictedNextMonth % 60}m`
+          : `${predictedNextMonth} min`
+      );
+    });
   });
 
   it("renders Play Now button with steam protocol to open game store page", async () => {

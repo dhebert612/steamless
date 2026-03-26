@@ -15,7 +15,6 @@
     "seed:currency-rates": "npx tsx scripts/seed-currency-rates.ts",
     "db:create-currency-table": "npx tsx scripts/create-currency-rate-table.ts",
     "lint": "eslint",
-    "lint": "eslint",
     "lint:css": "stylelint '**/*.{css,scss}'",
     "azurite": "azurite --silent --location .azurite --debug .azurite/debug.log --skipApiVersionCheck",
     "test": "npm run test:unit && npm run test:e2e",

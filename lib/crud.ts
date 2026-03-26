@@ -743,6 +743,26 @@ export async function getGenresForGames(
   return map;
 }
 
+/** Genres + Steam feature categories per game (for overlap scoring). */
+export async function getGenresAndCategoriesForGames(
+  appIds: number[]
+): Promise<Map<number, { genres: string[]; categories: string[] }>> {
+  if (appIds.length === 0) return new Map();
+  const ids = [...new Set(appIds)];
+  const games = await prisma.game.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, genres: true, categories: true },
+  });
+  const map = new Map<number, { genres: string[]; categories: string[] }>();
+  for (const g of games) {
+    map.set(g.id, {
+      genres: parseGenres(g.genres).filter(Boolean),
+      categories: parseGenres(g.categories).filter(Boolean),
+    });
+  }
+  return map;
+}
+
 // ============= QUIZ ANSWERS (Recommendation Engine) =============
 
 /**

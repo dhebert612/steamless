@@ -84,7 +84,7 @@ describe("GET /api/auth/steam/callback", () => {
 
   describe("verifySteamCallback", () => {
     it("uses getBaseUrl with the request to build redirect URLs", async () => {
-      mockVerifySteamCallback.mockResolvedValue(null);
+      mockVerifySteamCallback.mockResolvedValue({ ok: false, reason: "invalid_openid" });
       const request = createRequest(
         "https://example.com/api/auth/steam/callback?openid.mode=id_res"
       );
@@ -95,7 +95,7 @@ describe("GET /api/auth/steam/callback", () => {
     });
 
     it("passes correct callbackUrl and steamApiKey to verifySteamCallback", async () => {
-      mockVerifySteamCallback.mockResolvedValue(null);
+      mockVerifySteamCallback.mockResolvedValue({ ok: false, reason: "invalid_openid" });
       const request = createRequest(
         "https://example.com/api/auth/steam/callback?openid.mode=id_res&openid.claimed_id=foo"
       );
@@ -109,7 +109,7 @@ describe("GET /api/auth/steam/callback", () => {
     });
 
     it("builds callbackUrl from baseUrl + request pathname + request search", async () => {
-      mockVerifySteamCallback.mockResolvedValue(null);
+      mockVerifySteamCallback.mockResolvedValue({ ok: false, reason: "invalid_openid" });
       mockGetBaseUrl.mockReturnValue("https://app.example.com");
       const request = createRequest(
         "https://other.com/api/auth/steam/callback?openid.mode=id_res"
@@ -123,8 +123,8 @@ describe("GET /api/auth/steam/callback", () => {
       );
     });
 
-    it("redirects to /?error=auth_failed when verifySteamCallback returns null", async () => {
-      mockVerifySteamCallback.mockResolvedValue(null);
+    it("redirects to /?error=auth_failed when verifySteamCallback fails (invalid_openid)", async () => {
+      mockVerifySteamCallback.mockResolvedValue({ ok: false, reason: "invalid_openid" });
       const request = createRequest(
         "https://example.com/api/auth/steam/callback?openid.mode=id_res"
       );
@@ -135,6 +135,33 @@ describe("GET /api/auth/steam/callback", () => {
       const location = response.headers.get("location");
       expect(location).toBe(`${baseUrl}/?error=auth_failed`);
       expect(mockFindFirst).not.toHaveBeenCalled();
+    });
+
+    it("redirects to /?error=auth_failed when verifySteamCallback fails (no_player_summary)", async () => {
+      mockVerifySteamCallback.mockResolvedValue({ ok: false, reason: "no_player_summary" });
+      const response = await GET(
+        createRequest("https://example.com/api/auth/steam/callback?openid.mode=id_res")
+      );
+      expect(response.headers.get("location")).toBe(`${baseUrl}/?error=auth_failed`);
+    });
+
+    it("redirects to /?error=steam_profile_private when profile is not public", async () => {
+      mockVerifySteamCallback.mockResolvedValue({ ok: false, reason: "profile_not_public" });
+      const response = await GET(
+        createRequest("https://example.com/api/auth/steam/callback?openid.mode=id_res")
+      );
+      expect(response.headers.get("location")).toBe(`${baseUrl}/?error=steam_profile_private`);
+    });
+
+    it("redirects to /?error=steam_library_private when game details are not public", async () => {
+      mockVerifySteamCallback.mockResolvedValue({
+        ok: false,
+        reason: "game_details_not_public",
+      });
+      const response = await GET(
+        createRequest("https://example.com/api/auth/steam/callback?openid.mode=id_res")
+      );
+      expect(response.headers.get("location")).toBe(`${baseUrl}/?error=steam_library_private`);
     });
   });
 
@@ -147,7 +174,7 @@ describe("GET /api/auth/steam/callback", () => {
     };
 
     it("creates user when none exists and redirects to /", async () => {
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(null);
       mockFindUnique.mockResolvedValue(null);
       mockCreate.mockResolvedValue({
@@ -187,8 +214,11 @@ describe("GET /api/auth/steam/callback", () => {
 
     it("sanitizes username for new user (replaces invalid chars with underscore)", async () => {
       mockVerifySteamCallback.mockResolvedValue({
-        ...steamUser,
-        username: "User@Name!123",
+        ok: true,
+        user: {
+          ...steamUser,
+          username: "User@Name!123",
+        },
       });
       mockFindFirst.mockResolvedValue(null);
       mockFindUnique.mockResolvedValue(null);
@@ -214,7 +244,7 @@ describe("GET /api/auth/steam/callback", () => {
     });
 
     it("generates unique username when baseUsername exists", async () => {
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(null);
       mockFindUnique
         .mockResolvedValueOnce({ id: 1 })
@@ -247,8 +277,11 @@ describe("GET /api/auth/steam/callback", () => {
     it("truncates username to 50 chars for new user", async () => {
       const longName = "A".repeat(60);
       mockVerifySteamCallback.mockResolvedValue({
-        ...steamUser,
-        username: longName,
+        ok: true,
+        user: {
+          ...steamUser,
+          username: longName,
+        },
       });
       mockFindFirst.mockResolvedValue(null);
       mockFindUnique.mockResolvedValue(null);
@@ -289,7 +322,7 @@ describe("GET /api/auth/steam/callback", () => {
         steamId: steamUser.steamid,
         profilePicture: "https://blob.example.com/avatars/1-abc.png",
       };
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(existingUser);
 
       const session = { save: jest.fn().mockResolvedValue(undefined) };
@@ -322,7 +355,7 @@ describe("GET /api/auth/steam/callback", () => {
         steamId: steamUser.steamid,
         profilePicture: "https://blob.example.com/avatars/1-custom.png",
       };
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(existingUser);
       const session = { save: jest.fn().mockResolvedValue(undefined) };
       mockGetSession.mockResolvedValue(session);
@@ -342,7 +375,7 @@ describe("GET /api/auth/steam/callback", () => {
         steamId: steamUser.steamid,
         profilePicture: "https://steam.example.com/old-avatar.jpg",
       };
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(existingUser);
       mockUpdate.mockResolvedValue({
         ...existingUser,
@@ -369,7 +402,7 @@ describe("GET /api/auth/steam/callback", () => {
         steamId: steamUser.steamid,
         profilePicture: steamUser.avatar,
       };
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(existingUser);
       mockGetSession.mockResolvedValue({
         save: jest.fn().mockResolvedValue(undefined),
@@ -389,7 +422,7 @@ describe("GET /api/auth/steam/callback", () => {
         steamId: steamUser.steamid,
         profilePicture: null,
       };
-      mockVerifySteamCallback.mockResolvedValue(steamUser);
+      mockVerifySteamCallback.mockResolvedValue({ ok: true, user: steamUser });
       mockFindFirst.mockResolvedValue(existingUser);
       const session = { save: jest.fn().mockResolvedValue(undefined) };
       mockGetSession.mockResolvedValue(session);

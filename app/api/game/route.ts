@@ -19,7 +19,7 @@ const getCachedGamesWithPrices = unstable_cache(
         sortBy?: string
     ) => {
         const iso = CC_TO_CURRENCY[cc] ?? 'USD';
-        const rate = iso !== 'USD' ? (await getRateToUsd(iso)) ?? 1 : 1;
+        const rate = iso !== 'USD' ? await getRateToUsd(iso) : 1;
 
         const games = await getGames(page, pageSize, searchQuery, filters, sortBy);
         const enrichedGames = await Promise.all(
@@ -29,7 +29,7 @@ const getCachedGamesWithPrices = unstable_cache(
                     return { ...game, price: 0, priceFormatted: 'Free' };
                 }
                 if (steamPrice) {
-                    const steamIso = steamPrice.currency;
+                    const steamIso = steamPrice.currency?.toUpperCase();
                     if (!steamIso || steamIso === iso) {
                         return {
                             ...game,
@@ -49,6 +49,10 @@ const getCachedGamesWithPrices = unstable_cache(
                 const dbPrice = Number(game.price);
                 if (dbPrice === 0) {
                     return { ...game, price: 0, priceFormatted: 'Free' };
+                }
+                if (rate == null) {
+                    // Rate not available — show USD price rather than mislabel the currency
+                    return { ...game, price: dbPrice, priceFormatted: formatPriceByCc(dbPrice, 'us') };
                 }
                 const converted = dbPrice * rate;
                 return {

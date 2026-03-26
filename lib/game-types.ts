@@ -35,6 +35,8 @@ export interface GameDetails {
   activePlayerCount?: number;
   /** Average playtime in minutes (from SteamSpy, all players) */
   averagePlaytimeMinutes?: number;
+  /** Average playtime in minutes (from SteamSpy, last 2 weeks) */
+  average2WeeksMinutes?: number;
 }
 
 export interface SimilarGame {
@@ -80,4 +82,28 @@ export interface FriendPlayingGame {
   personaName: string;
   avatarUrl?: string;
   playtimeMinutes?: number;
+}
+
+export interface FriendPredictionResult {
+  steamId: string;
+  personaName: string;
+  avatarUrl?: string;
+  /** True when the friend's Steam library is private and no data could be fetched. */
+  isPrivate: boolean;
+  /**
+   * Expected playtime in minutes from genre-matched games in their Steam library only (weighted
+   * median by tag overlap on titles we have in our catalog). Null if their library is private or
+   * there are no matches.
+   */
+  predictedMinutes: number | null;
+  /** Actual playtime for this game in minutes. Null = private or doesn't own. */
+  actualMinutes: number | null;
+  ownsGame: boolean;
+  /**
+   * (actual − predicted) / predicted × 100.
+   * Only when they own the game, have recorded playtime, and we have a prediction (not for private / not owned).
+   */
+  exceedancePercent: number | null;
+  /** How many genre-matched games were used to compute the prediction. */
+  genreMatchCount: number;
 }

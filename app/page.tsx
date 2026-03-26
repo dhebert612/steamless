@@ -6,9 +6,10 @@
  * This is a client component because the search is fully interactive.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import GamesGrid from './components/home/GamesGrid';
+import { SteamLoginErrorBanner } from './components/auth/SteamLoginErrorBanner';
 import { Game } from '@prisma/client/edge';
 import Link from 'next/link';
 import styles from './page.module.css';
@@ -124,6 +125,9 @@ export default function Home() {
   return (
     <div className={styles['home-page']}>
       <main className={styles.main}>
+        <Suspense fallback={null}>
+          <SteamLoginErrorBanner />
+        </Suspense>
         <h1>Steamless</h1>
         <p className={styles.subtitle}>Discover your next adventure.</p>
 

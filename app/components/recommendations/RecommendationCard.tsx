@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import styles from "./RecommendationCard.module.css";
 
 interface RecommendationCardProps {
@@ -30,7 +31,7 @@ export default function RecommendationCard({
   return (
     <div className={styles.card}>
       <div className={styles["image-wrapper"]}>
-        <img src={imageUrl} alt={gameName} loading="lazy" />
+        <Image src={imageUrl} alt={gameName} fill sizes="(max-width: 768px) 100vw, 460px" style={{ objectFit: "cover" }} />
         <span className={`${styles["match-badge"]} ${badgeClass}`}>
           {matchPercent}% Match
         </span>

@@ -150,6 +150,14 @@ async function mockRecommendationsAPI(
   });
 }
 
+function quizNextButton(page: Page) {
+  return page.getByTestId("quiz-next");
+}
+
+function quizBackButton(page: Page) {
+  return page.getByTestId("quiz-back");
+}
+
 /* ------------------------------------------------------------------ */
 /*  Quiz Page                                                          */
 /* ------------------------------------------------------------------ */
@@ -180,12 +188,11 @@ test.describe("Quiz page (/quiz)", () => {
    * The Next button must be disabled on step 0 until at least one genre is selected.
    * canAdvance = genres.length > 0 — this tests that guard works in the real browser.
    *
-   * We target [class*='btn-primary'] (the quiz's primary action button) rather than
-   * getByRole("button", { name: "Next" }) because the navbar can render additional
-   * elements that also match the "Next" role+name in strict mode.
+   * We use data-testid on the quiz footer (not getByRole "Next") so we never collide
+   * with other primary buttons or dev overlays that match role+name in strict mode.
    */
   test("Next button is disabled until a genre is selected", async ({ page }) => {
-    const nextBtn = page.locator("[class*='btn-primary']");
+    const nextBtn = quizNextButton(page);
     await expect(nextBtn).toBeDisabled();
 
     // Click a genre — Next should become enabled
@@ -198,7 +205,7 @@ test.describe("Quiz page (/quiz)", () => {
    * Selecting then deselecting a genre re-disables Next.
    */
   test("genre buttons toggle selection and re-disable Next when deselected", async ({ page }) => {
-    const nextBtn = page.locator("[class*='btn-primary']");
+    const nextBtn = quizNextButton(page);
 
     await page.getByRole("button", { name: "Action" }).click();
     await expect(nextBtn).toBeEnabled();
@@ -214,7 +221,7 @@ test.describe("Quiz page (/quiz)", () => {
    */
   test("clicking Next advances from genre step to price range step", async ({ page }) => {
     await page.getByRole("button", { name: "RPG" }).click();
-    await page.locator("[class*='btn-primary']").click();
+    await quizNextButton(page).click();
 
     await expect(page.getByText("What's your price range?")).toBeVisible();
     await expect(page.getByText("What genres do you enjoy?")).not.toBeVisible();
@@ -227,11 +234,11 @@ test.describe("Quiz page (/quiz)", () => {
   test("Back button returns to previous step", async ({ page }) => {
     // Advance to step 1
     await page.getByRole("button", { name: "RPG" }).click();
-    await page.locator("[class*='btn-primary']").click();
+    await quizNextButton(page).click();
     await expect(page.getByText("What's your price range?")).toBeVisible();
 
     // Go back
-    await page.locator("[class*='btn-secondary']").click();
+    await quizBackButton(page).click();
     await expect(page.getByText("What genres do you enjoy?")).toBeVisible();
   });
 
@@ -240,7 +247,7 @@ test.describe("Quiz page (/quiz)", () => {
    * Proves all steps exist and are reachable.
    */
   test("all four steps are reachable via Next", async ({ page }) => {
-    const primaryBtn = page.locator("[class*='btn-primary']");
+    const primaryBtn = quizNextButton(page);
 
     // Step 0 → 1 (need a genre to advance)
     await page.getByRole("button", { name: "Action" }).click();
@@ -267,7 +274,7 @@ test.describe("Quiz page (/quiz)", () => {
     await mockQuizPost(page);
     await mockRecommendationsAPI(page);
 
-    const primaryBtn = page.locator("[class*='btn-primary']");
+    const primaryBtn = quizNextButton(page);
 
     // Navigate through all steps
     await page.getByRole("button", { name: "Action" }).click();
@@ -296,7 +303,7 @@ test.describe("Quiz page (/quiz)", () => {
     await page.waitForSelector("text=Game Taste Quiz", { timeout: 10000 });
 
     // RPG and Action were in the saved quiz — genres.length > 0 → Next is enabled
-    await expect(page.locator("[class*='btn-primary']")).toBeEnabled();
+    await expect(quizNextButton(page)).toBeEnabled();
   });
 
   /**
@@ -306,7 +313,7 @@ test.describe("Quiz page (/quiz)", () => {
   test("shows error message when submission fails", async ({ page }) => {
     await mockQuizBoth(page, 400);
 
-    const primaryBtn = page.locator("[class*='btn-primary']");
+    const primaryBtn = quizNextButton(page);
 
     // Navigate to last step
     await page.getByRole("button", { name: "Action" }).click();
@@ -511,7 +518,7 @@ test.describe("Full flow: fill quiz → submit → view recommendations", () => 
     await page.goto("/quiz");
     await page.waitForSelector("text=Game Taste Quiz", { timeout: 10000 });
 
-    const primaryBtn = page.locator("[class*='btn-primary']");
+    const primaryBtn = quizNextButton(page);
 
     // Step 2: select genres
     await page.getByRole("button", { name: "Action" }).click();
@@ -572,7 +579,7 @@ test.describe("Full flow: fill quiz → submit → view recommendations", () => 
     await page.goto("/quiz");
     await page.waitForSelector("text=Game Taste Quiz", { timeout: 10000 });
 
-    const primaryBtn = page.locator("[class*='btn-primary']");
+    const primaryBtn = quizNextButton(page);
 
     // Pre-filled: RPG and Action are already selected, Next should be enabled
     await expect(primaryBtn).toBeEnabled();

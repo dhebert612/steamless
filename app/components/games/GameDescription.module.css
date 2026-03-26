@@ -720,7 +720,6 @@ html[data-theme="light"] .achievement-card[data-achieved="true"] {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 8px;
-  display: none;
 }
 
 .chart-placeholder {

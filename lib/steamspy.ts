@@ -11,7 +11,7 @@ const CACHE_SECONDS = parseInt(
 
 const cache = new Map<
   number,
-  { averageForever: number; medianForever: number; expiresAt: number }
+  SteamSpyPlaytime & { expiresAt: number }
 >();
 
 function isCacheValid(entry: { expiresAt: number }): boolean {
@@ -23,6 +23,10 @@ export interface SteamSpyPlaytime {
   averageForever: number;
   /** Median playtime in minutes (all-time) */
   medianForever: number;
+  /** Average playtime in minutes (last 2 weeks) */
+  average2Weeks: number;
+  /** Median playtime in minutes (last 2 weeks) */
+  median2Weeks: number;
 }
 
 /**
@@ -45,6 +49,8 @@ export async function getSteamSpyPlaytime(
     const data = (await res.json()) as {
       average_forever?: number;
       median_forever?: number;
+      average_2weeks?: number;
+      median_2weeks?: number;
     };
 
     const avg = data?.average_forever;
@@ -53,16 +59,17 @@ export async function getSteamSpyPlaytime(
       return null;
     }
 
-    // SteamSpy returns playtime in seconds (displayed as "562:52" = minutes:seconds on their site)
+    // SteamSpy appdetails returns playtime in minutes (see live API: e.g. Elden Ring average_forever ~7800 ≈ 130 h).
     const result: SteamSpyPlaytime = {
-      averageForever: avg,
-      medianForever: med,
+      averageForever: Math.round(avg),
+      medianForever: Math.round(med),
+      average2Weeks:
+        typeof data.average_2weeks === "number" ? Math.round(data.average_2weeks) : 0,
+      median2Weeks:
+        typeof data.median_2weeks === "number" ? Math.round(data.median_2weeks) : 0,
     };
 
-    cache.set(appId, {
-      ...result,
-      expiresAt: Date.now() + CACHE_SECONDS * 1000,
-    });
+    cache.set(appId, { ...result, expiresAt: Date.now() + CACHE_SECONDS * 1000 });
 
     return result;
   } catch (e) {

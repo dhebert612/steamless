@@ -106,3 +106,17 @@ export function formatPriceByCc(price: number, cc: string): string {
     return `$${price.toFixed(2)}`;
   }
 }
+
+/** Format an amount in an ISO 4217 code (e.g. Steam's `price_overview.currency`). */
+export function formatPriceByIso(amount: number, iso: string): string {
+  if (amount === 0) return "Free";
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: iso,
+      currencyDisplay: "narrowSymbol",
+    }).format(amount);
+  } catch {
+    return `${iso} ${amount.toFixed(2)}`;
+  }
+}
