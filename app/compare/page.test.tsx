@@ -1,315 +1,193 @@
 /**
  * @jest-environment jsdom
+ *
+ * Tests for app/compare/page.tsx  (Server Component)
+ *
+ * ComparePage is now an async Server Component that:
+ *   1. Reads the session via getSession()
+ *   2. If no steamId → renders ComparePageClient with isLoggedIn=false
+ *   3. If steamId present → fetches yourLibraryGenreDist + friendsGenre
+ *      in parallel and passes them as initial props
+ *
+ * Mutation-resistant coverage:
+ *   - "no steamId → isLoggedIn=false" fails if `!steamId` is inverted
+ *   - "steamId present → isLoggedIn=true" fails if the boolean is hardcoded wrong
+ *   - "data passed correctly" fails if the Promise.all destructuring order swaps
+ *   - "error → empty arrays" fails if errors propagate instead of being caught
+ *   - "both fetches run in parallel" detects if one is dropped entirely
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+
+jest.mock("@/lib/session", () => ({ getSession: jest.fn() }));
+jest.mock("@/lib/steam-api", () => ({
+  getSteamOwnedGames: jest.fn(),
+  getSteamFriendList: jest.fn(),
+}));
+jest.mock("@/lib/crud", () => ({ getGenresForGames: jest.fn() }));
+jest.mock("./ComparePageClient", () => ({
+  __esModule: true,
+  default: jest.fn(() => null),
+}));
+
+import { render } from "@testing-library/react";
 import ComparePage from "./page";
-import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
+import ComparePageClient from "./ComparePageClient";
+import { getSession } from "@/lib/session";
+import { getSteamOwnedGames, getSteamFriendList } from "@/lib/steam-api";
+import { getGenresForGames } from "@/lib/crud";
 
-const mockPlaytimeData = [
-  { genre: "Action", averagePlaytimeMinutes: 1200, medianPlaytimeMinutes: 800 },
-  { genre: "RPG", averagePlaytimeMinutes: 2400, medianPlaytimeMinutes: 1500 },
-];
+const mockGetSession = getSession as jest.Mock;
+const mockGetOwnedGames = getSteamOwnedGames as jest.Mock;
+const mockGetFriendList = getSteamFriendList as jest.Mock;
+const mockGetGenres = getGenresForGames as jest.Mock;
+const MockClient = ComparePageClient as jest.Mock;
 
-const mockGenreDist = [
-  { genre: "Action", count: 500 },
-  { genre: "RPG", count: 300 },
-];
+const STEAM_ID = "76561198012345678";
 
-const mockValueData = [
-  { appId: 730, name: "Counter-Strike 2", priceDollars: 0, averagePlaytimeMinutes: 5000, hoursPerDollar: 100 },
-];
+// Helpers ----------------------------------------------------------------
 
-const mockOwnedGames = [
-  { appId: 730, name: "Counter-Strike 2", playtimeMinutes: 480 },
-  { appId: 570, name: "Dota 2", playtimeMinutes: 1200 },
-];
-
-const mockFriendsPlaytime = {
-  entries: [
-    { label: "You", playtimeMinutes: 480, isYou: true },
-    { label: "Friend1", playtimeMinutes: 675, isYou: false },
-  ],
-  gameId: 730,
-  gameName: "Counter-Strike 2",
-};
-
-const mockMyValueGames = [
-  { appId: 730, name: "Counter-Strike 2", priceDollars: 0, playtimeMinutes: 480, hoursPerDollar: 100 },
-  { appId: 570, name: "Dota 2", priceDollars: 9.99, playtimeMinutes: 1200, hoursPerDollar: 2 },
-];
-
-function createFetchMock(
-  overrides: Partial<{
-    playtime: unknown;
-    genre: unknown;
-    value: unknown;
-    me: unknown;
-    personal: unknown;
-    owned: unknown;
-    friendsPlaytime: unknown;
-    myValueGames: unknown;
-    yourLibraryGenreDist: unknown;
-    friendsGenre: unknown;
-  }> = {}
-) {
-  const defaults = {
-    playtime: mockPlaytimeData,
-    genre: mockGenreDist,
-    value: mockValueData,
-    me: { user: null },
-    personal: [],
-    owned: { games: [] },
-    friendsPlaytime: { entries: [], gameName: null },
-    myValueGames: [],
-    yourLibraryGenreDist: [],
-    friendsGenre: [],
-  };
-
-  const responses = { ...defaults, ...overrides };
-
-  return jest.fn((url: string | URL) => {
-    const urlStr = typeof url === "string" ? url : url.toString();
-    if (urlStr.includes("/api/compare/playtime-by-genre")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.playtime) } as Response);
-    }
-    if (urlStr.includes("/api/compare/genre-distribution")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.genre) } as Response);
-    }
-    if (urlStr.includes("/api/compare/value-score")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.value) } as Response);
-    }
-    if (urlStr.includes("/api/auth/me")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.me) } as Response);
-    }
-    if (urlStr.includes("/api/compare/personal-vs-steamspy")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.personal) } as Response);
-    }
-    if (urlStr.includes("/api/compare/owned-games")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.owned) } as Response);
-    }
-    if (urlStr.includes("/api/compare/friends-playtime")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.friendsPlaytime) } as Response);
-    }
-    if (urlStr.includes("/api/compare/my-value-games")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.myValueGames) } as Response);
-    }
-    if (urlStr.includes("/api/compare/your-library-genre-distribution")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.yourLibraryGenreDist ?? []) } as Response);
-    }
-    if (urlStr.includes("/api/compare/friends-genre")) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.friendsGenre ?? []) } as Response);
-    }
-    if (
-      urlStr.includes("/api/compare/my-playtime-by-genre") ||
-      urlStr.includes("/api/compare/price-playtime") ||
-      urlStr.includes("/api/compare/backlog-age")
-    ) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve([]) } as Response);
-    }
-    return Promise.reject(new Error(`Unexpected fetch: ${urlStr}`));
-  });
+function makeOwnedGames(n: number) {
+  return Array.from({ length: n }, (_, i) => ({
+    appid: 500 + i,
+    name: `Game ${i}`,
+    playtime_forever: 60,
+  }));
 }
 
-jest.mock("@/app/components/compare/PlaytimeByGenreChart", () => ({
-  __esModule: true,
-  default: ({ data }: { data: unknown[] }) => <div data-testid="playtime-chart">Playtime ({data.length} items)</div>,
-}));
-
-jest.mock("@/app/components/compare/GenreDistributionChart", () => ({
-  __esModule: true,
-  default: ({ data }: { data: unknown[] }) => <div data-testid="genre-dist-chart">GenreDist ({data.length} items)</div>,
-}));
-
-jest.mock("@/app/components/compare/ValueScoreChart", () => ({
-  __esModule: true,
-  default: ({ data }: { data: unknown[] }) => <div data-testid="value-chart">Value ({data.length} items)</div>,
-}));
-
-jest.mock("@/app/components/compare/PersonalVsSteamSpyChart", () => ({
-  __esModule: true,
-  default: () => <div data-testid="personal-chart">Personal vs SteamSpy</div>,
-}));
-
-jest.mock("@/app/components/compare/FriendsPlaytimeChart", () => ({
-  __esModule: true,
-  default: () => <div data-testid="friends-playtime-chart">Friends Playtime</div>,
-}));
-
-jest.mock("@/app/components/compare/MyPlaytimeByGenreChart", () => ({
-  __esModule: true,
-  default: () => <div data-testid="my-genre-chart">My Genre</div>,
-}));
-
-jest.mock("@/app/components/compare/FriendsGenreChart", () => ({
-  __esModule: true,
-  default: () => <div data-testid="friends-genre-chart">Friends Genre</div>,
-}));
-
-jest.mock("@/app/components/compare/PricePlaytimeChart", () => ({
-  __esModule: true,
-  default: () => <div data-testid="price-playtime-chart">Price Playtime</div>,
-}));
-
-jest.mock("@/app/components/compare/BacklogAgeChart", () => ({
-  __esModule: true,
-  default: () => <div data-testid="backlog-age-chart">Backlog Age</div>,
-}));
-
-const LOGGED_IN_USER: SessionUser = {
-  userId: 1,
-  steamId: "123",
-  username: "TestUser",
-};
-
-function renderComparePage(user: SessionUser | null = null) {
-  return render(
-    <SessionProvider initialUser={user}>
-      <ComparePage />
-    </SessionProvider>
-  );
+function makeGenreMap(appIds: number[], genres: string[]) {
+  return new Map(appIds.map((id) => [id, genres]));
 }
 
-describe("Compare page", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+beforeEach(() => {
+  jest.clearAllMocks();
+  MockClient.mockReturnValue(null);
+  // Default: no friends
+  mockGetFriendList.mockResolvedValue([]);
+  mockGetGenres.mockResolvedValue(new Map());
+});
 
-  it("shows loading state initially", () => {
-    (global.fetch as jest.Mock) = createFetchMock();
+// -----------------------------------------------------------------------
 
-    renderComparePage(LOGGED_IN_USER);
-    expect(screen.getByRole("heading", { name: "Compare" })).toBeInTheDocument();
-  });
+describe("ComparePage (Server Component)", () => {
+  describe("unauthenticated — no steamId in session", () => {
+    it("renders ComparePageClient with isLoggedIn=false when session is null", async () => {
+      mockGetSession.mockResolvedValue(null);
+      render(await ComparePage());
 
-  it("renders title and subtitle when loaded", async () => {
-    (global.fetch as jest.Mock) = createFetchMock();
-
-    renderComparePage(LOGGED_IN_USER);
-
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Compare" })).toBeInTheDocument();
-    });
-    expect(screen.getByText(/Compare your library, playtime, and friends/)).toBeInTheDocument();
-  });
-
-  it("shows genre and value charts when logged in with data", async () => {
-    const mockYourLibGenre = [{ genre: "Action", count: 15 }];
-    const mockFriendsGenre = [{ genre: "FPS", count: 8 }];
-    (global.fetch as jest.Mock) = createFetchMock({
-      me: { user: { steamId: "123" } },
-      owned: { games: mockOwnedGames },
-      friendsPlaytime: mockFriendsPlaytime,
-      yourLibraryGenreDist: mockYourLibGenre,
-      friendsGenre: mockFriendsGenre,
-      myValueGames: mockMyValueGames,
+      const [[props]] = MockClient.mock.calls;
+      expect(props.isLoggedIn).toBe(false);
     });
 
-    renderComparePage(LOGGED_IN_USER);
+    it("renders ComparePageClient with isLoggedIn=false when session has no steamId", async () => {
+      mockGetSession.mockResolvedValue({});
+      render(await ComparePage());
 
-    await waitFor(() => {
-      const genreCharts = screen.getAllByTestId("genre-dist-chart");
-      expect(genreCharts).toHaveLength(2); // Your library + Friends' genres
+      const [[props]] = MockClient.mock.calls;
+      expect(props.isLoggedIn).toBe(false);
     });
-    expect(screen.getByTestId("value-chart")).toBeInTheDocument();
-  });
 
-  it("shows sign-in prompts for auth-gated sections when not logged in", async () => {
-    (global.fetch as jest.Mock) = createFetchMock({ me: { user: null } });
+    it("passes empty arrays for both genre lists when not authenticated", async () => {
+      mockGetSession.mockResolvedValue(null);
+      render(await ComparePage());
 
-    renderComparePage();
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialYourLibGenre).toEqual([]);
+      expect(props.initialFriendsGenre).toEqual([]);
+    });
 
-    await waitFor(() => {
-      expect(screen.getByText("Sign in with Steam to see your playtime by genre.")).toBeInTheDocument();
-      expect(screen.getByText("Sign in with Steam to compare your playtime with the average.")).toBeInTheDocument();
+    it("does not call getSteamOwnedGames when not authenticated", async () => {
+      mockGetSession.mockResolvedValue(null);
+      render(await ComparePage());
+      expect(mockGetOwnedGames).not.toHaveBeenCalled();
     });
   });
 
-  it("shows game selector and fetches friends playtime when logged in with owned games", async () => {
-    (global.fetch as jest.Mock) = createFetchMock({
-      me: { user: { steamId: "123" } },
-      owned: { games: mockOwnedGames },
-      friendsPlaytime: mockFriendsPlaytime,
+  describe("authenticated — steamId present", () => {
+    beforeEach(() => {
+      mockGetSession.mockResolvedValue({ steamId: STEAM_ID });
     });
 
-    renderComparePage(LOGGED_IN_USER);
+    it("renders ComparePageClient with isLoggedIn=true", async () => {
+      mockGetOwnedGames.mockResolvedValue([]);
+      render(await ComparePage());
 
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Select a game to compare playtime with friends/)).toBeInTheDocument();
+      const [[props]] = MockClient.mock.calls;
+      expect(props.isLoggedIn).toBe(true);
     });
 
-    const select = screen.getByRole("combobox", { name: /Select a game to compare playtime with friends/i });
-    expect(select).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Counter-Strike 2" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Dota 2" })).toBeInTheDocument();
+    it("fetches and passes your library genre distribution", async () => {
+      const games = makeOwnedGames(2);
+      mockGetOwnedGames.mockResolvedValue(games);
+      mockGetGenres.mockResolvedValue(makeGenreMap([500, 501], ["Action", "RPG"]));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("friends-playtime-chart")).toBeInTheDocument();
-    });
-  });
+      render(await ComparePage());
 
-  it("fetches friends playtime when game selection changes", async () => {
-    const fetchMock = createFetchMock({
-      me: { user: { steamId: "123" } },
-      owned: { games: mockOwnedGames },
-      friendsPlaytime: mockFriendsPlaytime,
-    });
-    (global.fetch as jest.Mock) = fetchMock;
-
-    renderComparePage(LOGGED_IN_USER);
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Select a game to compare playtime with friends/)).toBeInTheDocument();
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialYourLibGenre.length).toBeGreaterThan(0);
+      // Each genre should have a count property
+      expect(props.initialYourLibGenre[0]).toHaveProperty("genre");
+      expect(props.initialYourLibGenre[0]).toHaveProperty("count");
     });
 
-    const select = screen.getByRole("combobox", { name: /Select a game to compare playtime with friends/i });
-    await userEvent.selectOptions(select, "570");
+    it("passes empty array for yourLibGenre when the library is empty", async () => {
+      mockGetOwnedGames.mockResolvedValue([]);
+      render(await ComparePage());
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/compare/friends-playtime?gameId=570"));
-    });
-  });
-
-  it("shows no games message when logged in but library has no playtime", async () => {
-    (global.fetch as jest.Mock) = createFetchMock({
-      me: { user: { steamId: "123" } },
-      owned: { games: [] },
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialYourLibGenre).toEqual([]);
     });
 
-    renderComparePage(LOGGED_IN_USER);
+    it("fetches and passes friends genre distribution", async () => {
+      mockGetOwnedGames
+        .mockResolvedValueOnce([]) // user's own library (yourLib fetch)
+        .mockResolvedValueOnce([
+          // friend's library
+          { appid: 730, name: "CS2", playtime_forever: 100 },
+        ]);
+      mockGetFriendList.mockResolvedValue([{ steamid: "friend1" }]);
+      mockGetGenres.mockResolvedValue(new Map([[730, ["Action"]]]));
 
-    await waitFor(() => {
-      const friendsSection = screen.getByRole("heading", { name: "Friends' playtime" }).closest("section");
-      expect(friendsSection).toBeInTheDocument();
-      expect(within(friendsSection!).getByText("No games with playtime in your library.")).toBeInTheDocument();
-    });
-  });
+      render(await ComparePage());
 
-  it("shows sign-in prompt for value chart when not logged in", async () => {
-    (global.fetch as jest.Mock) = createFetchMock({ me: { user: null } });
-
-    renderComparePage();
-
-    await waitFor(() => {
-      expect(screen.getByText("Sign in with Steam to see your best value games.")).toBeInTheDocument();
-    });
-  });
-
-  it("shows section titles for all chart sections", async () => {
-    (global.fetch as jest.Mock) = createFetchMock();
-
-    renderComparePage(LOGGED_IN_USER);
-
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Genre distribution" })).toBeInTheDocument();
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialFriendsGenre.length).toBeGreaterThan(0);
     });
 
-    expect(screen.getByRole("heading", { name: "Genre distribution" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Top value games (hours per dollar)" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Your playtime by genre" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Price vs playtime" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Catalog age" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Your playtime vs SteamSpy average" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Friends' playtime" })).toBeInTheDocument();
+    it("passes empty array for friendsGenre when the user has no friends", async () => {
+      mockGetOwnedGames.mockResolvedValue([]);
+      mockGetFriendList.mockResolvedValue([]);
+
+      render(await ComparePage());
+
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialFriendsGenre).toEqual([]);
+    });
+
+    it("passes empty array for yourLibGenre when getSteamOwnedGames throws", async () => {
+      mockGetOwnedGames.mockRejectedValue(new Error("Steam API error"));
+
+      render(await ComparePage());
+
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialYourLibGenre).toEqual([]);
+    });
+
+    it("passes empty array for friendsGenre when getSteamFriendList throws", async () => {
+      mockGetOwnedGames.mockResolvedValue([]);
+      mockGetFriendList.mockRejectedValue(new Error("Friends API error"));
+
+      render(await ComparePage());
+
+      const [[props]] = MockClient.mock.calls;
+      expect(props.initialFriendsGenre).toEqual([]);
+    });
+
+    it("calls both getSteamOwnedGames and getSteamFriendList (parallel Phase 1 fetches)", async () => {
+      mockGetOwnedGames.mockResolvedValue([]);
+
+      render(await ComparePage());
+
+      expect(mockGetOwnedGames).toHaveBeenCalled();
+      expect(mockGetFriendList).toHaveBeenCalledWith(STEAM_ID);
+    });
   });
 });

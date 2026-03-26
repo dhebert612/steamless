@@ -186,23 +186,44 @@ async function fetchSteamPrice(
     }
     if (!price_overview?.final) return null;
 
-    const price = price_overview.final / 100;
+    const finalRaw =
+      typeof price_overview.final === "number" ? price_overview.final : 0;
+    const price = finalRaw / 100;
     const priceFormatted =
       price_overview.final_formatted ?? `$${price.toFixed(2)}`;
     const steamCurrency = normalizeSteamCurrencyIso(price_overview.currency);
-    const discountPercent = parseSteamDiscountPercent(price_overview.discount_percent);
     const initialRaw =
       typeof price_overview.initial === "number" && price_overview.initial > 0
         ? price_overview.initial
         : undefined;
-    const initialPrice =
-      discountPercent != null && initialRaw != null ? initialRaw / 100 : undefined;
+    /** True when list price (cents) is above sale price — some regions omit or zero `discount_percent`. */
+    const onSaleByCents =
+      initialRaw != null && finalRaw > 0 && initialRaw > finalRaw;
+
+    let discountPercent = parseSteamDiscountPercent(price_overview.discount_percent);
+    if (discountPercent == null && onSaleByCents && initialRaw != null) {
+      const inferred = Math.round((1 - finalRaw / initialRaw) * 100);
+      if (inferred > 0 && inferred < 100) discountPercent = inferred;
+    }
+
+    let initialPrice =
+      onSaleByCents && initialRaw != null ? initialRaw / 100 : undefined;
+    if (
+      initialPrice == null &&
+      discountPercent != null &&
+      discountPercent > 0 &&
+      discountPercent < 100 &&
+      price > 0
+    ) {
+      const derived = price / (1 - discountPercent / 100);
+      if (derived > price * 1.001) initialPrice = derived;
+    }
     const rawInitialFormatted =
       typeof price_overview.initial_formatted === "string"
         ? price_overview.initial_formatted.trim()
         : "";
     const initialFormatted =
-      discountPercent != null && initialPrice != null && steamCurrency
+      initialPrice != null && steamCurrency
         ? rawInitialFormatted || formatPriceByIso(initialPrice, steamCurrency)
         : undefined;
     return {
@@ -347,9 +368,17 @@ async function fetchPackageDetails(
 
     const initialCents = priceObj?.initial ?? 0;
     const finalCents = priceObj?.final ?? 0;
-    const discountPercent = parseSteamDiscountPercent(priceObj?.discount_percent);
+    const onSaleByCents =
+      initialCents > 0 && finalCents > 0 && initialCents > finalCents;
+
+    let discountPercent = parseSteamDiscountPercent(priceObj?.discount_percent);
+    if (discountPercent == null && onSaleByCents) {
+      const inferred = Math.round((1 - finalCents / initialCents) * 100);
+      if (inferred > 0 && inferred < 100) discountPercent = inferred;
+    }
+
     const currencyCode = normalizeSteamCurrencyIso(priceObj?.currency) ?? "USD";
-    const initialPrice = initialCents / 100;
+    const initialPrice = onSaleByCents ? initialCents / 100 : undefined;
     const price = finalCents / 100;
 
     const formatPrice = (cents: number) => {
@@ -376,9 +405,11 @@ async function fetchPackageDetails(
       currencyCode,
       price,
       priceFormatted: formatPrice(finalCents),
-      initialPrice: initialCents > 0 ? initialPrice : undefined,
+      initialPrice,
       initialFormatted:
-        initialCents > 0 && discountPercent != null ? formatPrice(initialCents) : undefined,
+        initialPrice != null && discountPercent != null
+          ? formatPrice(initialCents)
+          : undefined,
       ...(discountPercent != null && { discountPercent }),
       saveText: apps.length > 1 ? `Save on all ${apps.length} items!` : undefined,
     };

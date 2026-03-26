@@ -185,4 +185,5 @@ temp/
 # stryker temp files
 .stryker-tmp
 
-reports/
+# Build/coverage output at repo root only — not Next.js app/reports routes
+/reports/

@@ -29,6 +29,12 @@ export interface SteamSpyPlaytime {
   median2Weeks: number;
 }
 
+/** Returns true if the appId result is already in the in-memory cache. */
+export function isSteamSpyPlaytimeCached(appId: number): boolean {
+  const entry = cache.get(appId);
+  return entry !== undefined && isCacheValid(entry);
+}
+
 /**
  * Fetches average and median playtime for a Steam app from SteamSpy.
  * Returns null if unavailable (app not in SteamSpy, API error, etc.).

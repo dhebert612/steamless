@@ -90,9 +90,7 @@ export async function getGame(
       finalPriceFormatted = steamPrice.priceFormatted;
       finalInitialFormatted =
         steamPrice.initialFormatted ??
-        (steamPrice.discountPercent != null &&
-        steamPrice.initialPrice != null &&
-        steamIso
+        (steamPrice.initialPrice != null && steamIso
           ? formatPriceByIso(steamPrice.initialPrice, steamIso)
           : undefined);
     } else {
@@ -105,13 +103,21 @@ export async function getGame(
           const convertedInitial = await convertCurrency(steamPrice.initialPrice, steamIso, iso);
           if (convertedInitial != null) {
             finalInitialFormatted = formatPriceByCc(convertedInitial, cc);
+          } else {
+            finalInitialFormatted =
+              steamPrice.initialFormatted ??
+              formatPriceByIso(steamPrice.initialPrice, steamIso);
           }
         }
       } else {
         // Conversion failed (rate missing) — fall back to whatever Steam returned
         finalPrice = steamPrice.price;
         finalPriceFormatted = steamPrice.priceFormatted;
-        finalInitialFormatted = steamPrice.initialFormatted;
+        finalInitialFormatted =
+          steamPrice.initialFormatted ??
+          (steamPrice.initialPrice != null
+            ? formatPriceByIso(steamPrice.initialPrice, steamIso)
+            : undefined);
       }
     }
   } else if (priceNum === 0) {
@@ -333,6 +339,9 @@ export async function getBundlesForGame(
           const convertedInitial = await convertCurrency(d.initialPrice, bundleIso, iso);
           if (convertedInitial != null) {
             bundleInitialFormatted = formatPriceByCc(convertedInitial, cc);
+          } else {
+            bundleInitialFormatted =
+              d.initialFormatted ?? formatPriceByIso(d.initialPrice, bundleIso);
           }
         }
       }
