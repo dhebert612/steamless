@@ -55,7 +55,30 @@ export default function RecommendationsPage() {
   }, []);
 
   if (loading) {
-    return <div className={styles.loading}>Finding games for you...</div>;
+    return (
+      <div className={styles["page-wrapper"]}>
+        <div className={styles["header-row"]}>
+          <div>
+            <h1 className={styles.heading}>Recommended For You</h1>
+            <p className={styles.subheading}>Games picked based on your taste profile</p>
+          </div>
+        </div>
+        <div className={styles["game-grid"]}>
+          {[...Array(9)].map((_, i) => (
+            <div key={i} className={styles["skeleton-card"]}>
+              <div className={styles["skeleton-image"]} />
+              <div className={styles["skeleton-body"]}>
+                <div className={styles["skeleton-name"]} />
+                <div className={styles["skeleton-price"]} />
+                <div className={styles["skeleton-reason"]} style={{ width: "90%" }} />
+                <div className={styles["skeleton-reason"]} style={{ width: "75%" }} />
+                <div className={styles["skeleton-reason"]} style={{ width: "80%" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (error) {

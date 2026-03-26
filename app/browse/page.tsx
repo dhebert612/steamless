@@ -96,11 +96,19 @@ export default function Browse() {
             <Sort onSortChange={setSortBy} />
           </div>
 
-          {loading && <p className={styles['status-text']}>Loading games...</p>}
           {error && <p className={styles['error-text']}>{error}</p>}
 
           <div className={styles['game-grid']}>
-            {games.map((game) => (
+            {loading ? [...Array(12)].map((_, i) => (
+              <div key={i} className={styles['skeleton-card']}>
+                <div className={styles['skeleton-image']} />
+                <div className={styles['skeleton-info']}>
+                  <div className={styles['skeleton-name']} />
+                  <div className={styles['skeleton-name-short']} />
+                  <div className={styles['skeleton-price']} />
+                </div>
+              </div>
+            )) : games.map((game) => (
               <GameCard
                 key={game.id}
                 id={game.id}

@@ -63,8 +63,19 @@ export default function ReportsPage() {
         Catalog-wide analytics from SteamSpy and our game database
       </p>
 
-      {loading && <p className={styles.status}>Loading chart data...</p>}
       {error && <p className={styles.error}>{error}</p>}
+
+      {loading && (
+        <>
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className={styles['skeleton-section']}>
+              <div className={styles['skeleton-heading']} />
+              <div className={styles['skeleton-desc']} />
+              <div className={styles['skeleton-chart']} />
+            </div>
+          ))}
+        </>
+      )}
 
       {!loading && !error && (
         <>

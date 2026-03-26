@@ -11,7 +11,7 @@ export function LoginButton() {
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    window.location.reload();
+    window.location.href = "/";
   };
 
   if (user) {

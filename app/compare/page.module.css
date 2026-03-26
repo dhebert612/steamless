@@ -181,3 +181,68 @@ html[data-theme="light"] .chart-section {
 .error {
   color: var(--status-negative);
 }
+
+/* ── Skeleton loader ── */
+@keyframes shimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton-section {
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  margin-bottom: var(--space-8);
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+.skeleton-heading {
+  height: 22px;
+  width: 50%;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 8%);
+  margin-bottom: var(--space-2);
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-desc {
+  height: 14px;
+  width: 65%;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 5%);
+  margin-bottom: var(--space-4);
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-chart {
+  height: 320px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 4%);
+  position: relative;
+  overflow: hidden;
+}
+
+html[data-theme="light"] .skeleton-heading {
+  background: rgb(0 0 0 / 8%);
+}
+
+html[data-theme="light"] .skeleton-desc {
+  background: rgb(0 0 0 / 5%);
+}
+
+html[data-theme="light"] .skeleton-chart {
+  background: rgb(0 0 0 / 4%);
+}
+
+.skeleton-heading::after,
+.skeleton-desc::after,
+.skeleton-chart::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 6%) 50%, transparent 100%);
+  animation: shimmer 1.4s infinite;
+}

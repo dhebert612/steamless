@@ -179,7 +179,7 @@ describe("Compare page", () => {
     (global.fetch as jest.Mock) = createFetchMock();
 
     renderComparePage(LOGGED_IN_USER);
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Compare" })).toBeInTheDocument();
   });
 
   it("renders title and subtitle when loaded", async () => {
@@ -308,7 +308,7 @@ describe("Compare page", () => {
     expect(screen.getByRole("heading", { name: "Top value games (hours per dollar)" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your playtime by genre" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Price vs playtime" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Backlog age" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Catalog age" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your playtime vs SteamSpy average" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Friends' playtime" })).toBeInTheDocument();
   });

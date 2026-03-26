@@ -158,7 +158,17 @@ export default function ComparePage() {
         Compare your library, playtime, and friends with Steam data
       </p>
 
-      {loading && <p className={styles.status}>Loading...</p>}
+      {loading && (
+        <>
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className={styles['skeleton-section']}>
+              <div className={styles['skeleton-heading']} />
+              <div className={styles['skeleton-desc']} />
+              <div className={styles['skeleton-chart']} />
+            </div>
+          ))}
+        </>
+      )}
 
       {!loading && (
         <>
@@ -293,7 +303,7 @@ export default function ComparePage() {
 
           <section className={styles['chart-section']}>
             <h2 className={styles['section-title']}>
-              Backlog age
+              Catalog age
             </h2>
             <p className={styles['chart-desc']}>
               Games in your library by release year. See how your backlog is distributed over time.
