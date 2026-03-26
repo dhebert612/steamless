@@ -978,6 +978,65 @@ export interface SteamGameSchema {
   stats: SteamStatSchema[];
 }
 
+/**
+ * Fetches game details (genres, developers, publisher) from Steam appdetails endpoint.
+ * Cached for 1 day. No API key required.
+ * @param appId Steam App ID
+ * @returns Object with genres, developers, and publisher arrays, or null if unavailable
+ */
+export async function getSteamAppDetails(
+  appId: number
+): Promise<{
+  genres: string[];
+  developers: string[];
+  publisher: string | null;
+} | null> {
+  try {
+    const res = await fetch(
+      `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`,
+      { next: { revalidate: PRICE_CACHE_SECONDS } }
+    );
+    const data = await res.json();
+    const app = data?.[String(appId)];
+    if (!app?.success || !app.data) return null;
+
+    const appData = app.data;
+    
+    // Extract genres
+    const genres: string[] = [];
+    if (Array.isArray(appData.genres)) {
+      for (const g of appData.genres) {
+        if (typeof g.description === "string") {
+          genres.push(g.description);
+        }
+      }
+    }
+
+    // Extract developers
+    const developers: string[] = [];
+    if (Array.isArray(appData.developers)) {
+      for (const d of appData.developers) {
+        if (typeof d === "string") {
+          developers.push(d);
+        }
+      }
+    }
+
+    // Extract publisher
+    let publisher: string | null = null;
+    if (Array.isArray(appData.publishers) && appData.publishers.length > 0) {
+      const pub = appData.publishers[0];
+      if (typeof pub === "string") {
+        publisher = pub;
+      }
+    }
+
+    return { genres, developers, publisher };
+  } catch {
+    return null;
+  }
+}
+
 const gameSchemaCache = new Map<
   string,
   { data: SteamGameSchema; expiresAt: number }

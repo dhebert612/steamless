@@ -710,6 +710,93 @@ function parseGenres(value: string): string[] {
   }
 }
 
+function parseStringList(value: string): string[] {
+  return parseGenres(value);
+}
+
+function normalizeToken(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export async function getGameIdsByDeveloper(
+  developer: string,
+  excludeId?: number,
+  limit = 50
+): Promise<number[]> {
+  const trimmed = developer?.trim();
+  if (!trimmed) return [];
+  const games = await prisma.game.findMany({
+    where: {
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+      developers: { contains: trimmed },
+    },
+    select: { id: true, developers: true },
+    take: limit,
+  });
+
+  const target = normalizeToken(trimmed);
+  return games
+    .filter((g) =>
+      parseStringList(g.developers)
+        .map(normalizeToken)
+        .includes(target)
+    )
+    .map((g) => g.id);
+}
+
+export async function getGameIdsByPublisher(
+  publisher: string,
+  excludeId?: number,
+  limit = 50
+): Promise<number[]> {
+  const trimmed = publisher?.trim();
+  if (!trimmed) return [];
+  const games = await prisma.game.findMany({
+    where: {
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+      publisher: { contains: trimmed },
+    },
+    select: { id: true, publisher: true },
+    take: limit,
+  });
+
+  const target = normalizeToken(trimmed);
+  return games
+    .filter((g) =>
+      parseStringList(g.publisher)
+        .map(normalizeToken)
+        .includes(target)
+    )
+    .map((g) => g.id);
+}
+
+export async function getGameIdsByGenres(
+  genres: string[],
+  excludeId?: number,
+  limit = 80
+): Promise<number[]> {
+  const cleaned = genres.map((g) => g.trim()).filter(Boolean);
+  if (cleaned.length === 0) return [];
+
+  const games = await prisma.game.findMany({
+    where: {
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+      OR: cleaned.map((genre) => ({ genres: { contains: genre } })),
+    },
+    select: { id: true, genres: true },
+    take: limit,
+  });
+
+  const targetSet = new Set(cleaned.map(normalizeToken));
+  return games
+    .filter((g) =>
+      parseGenres(g.genres)
+        .map(normalizeToken)
+        .some((genre) => targetSet.has(genre))
+    )
+    .map((g) => g.id);
+}
+
 export async function getGenreDistribution(): Promise<GenreCount[]> {
   const games = await prisma.game.findMany({ select: { genres: true } });
 

@@ -22,7 +22,7 @@ export function getSteamLibraryHeroUrl(appId: number): string {
 }
 
 /** Parse stored string (JSON array or comma-separated) into string[]. */
-function parseStringArray(value: string): string[] {
+export function parseStringArray(value: string): string[] {
   const trimmed = value?.trim();
   if (!trimmed) return [];
   try {

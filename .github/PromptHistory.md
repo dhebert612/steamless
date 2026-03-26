@@ -266,3 +266,22 @@ can you help me create the fetch for good and bad reviews(David)
 
 - **Jest + React 19 `act` (`jest.env-setup.js`, `jest.config.ts`):** Jest was running with `NODE_ENV=production`, so `react` resolved to the production bundle, which does not export `React.act`; `@testing-library/react` then threw `TypeError: React.act is not a function`. Added root **`jest.env-setup.js`** that sets `process.env.NODE_ENV = "test"` and registered it in **`setupFiles`** (before `setupFilesAfterEnv`) so the development React build loads and RTL works across component tests. (Andrew)
 
+- I want to add a page to the website. I want it to show a list of games that are coming out on steam. I believe the steam api can provide games that are coming out. I want this new page to include predictions on the player count over the first 2 weeks of release, and maybe also the first 2 months of release. The prediction algorith can consider the performance of other similar games based on genre, publisher, Developer and other available metric. I imagine the layout to be like our other pages, a grid of the games with some basic numerical predictions. Clicking the game expands it showing graphs and more detailed predictions. (Marco)
+
+- Add a toggle on the Upcoming page to hide all prediction UI (badges, values, charts), persist the preference in localStorage, and default to hidden when no preference exists. (Marco)
+
+- Improve the toggle button’s text contrast so it stays readable in dark mode. (Marco)
+
+- Include RAWG’s `description_raw` for upcoming games and show it under the title/date in the expanded modal header, with a clean multiline clamp. (Marco)
+
+- Prevent image flicker on the Upcoming page during interactions by reducing unnecessary re-renders of game cards. (Marco)
+
+- Replace Upcoming predictions with playtime-based estimates from SteamSpy on related games only: compute avg/median playtime, estimate player peak as predicted2WeekPeak × (avg/median), and surface avg/median playtime + estimated peak in the expanded card. (Marco)
+
+- Swap the expanded charts so Playtime Trend comes first and Estimated Player Count second, with proper value formatting (minutes/hours vs player counts). (Marco)
+
+- Use release-date-based x-axis labels in MM-DD format, starting at release day (no pre-release days), and show actual dates instead of +Nd labels. (Marco)
+
+- Shape the prediction curve to peak one day after release, hold briefly, then drop quickly, while keeping the peak equal to the computed value. (Marco)
+
+- Prevent 0 estimated player counts by ignoring zero playtime samples and falling back to the weighted peak when playtime stats are missing. (Marco)

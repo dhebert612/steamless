@@ -61,6 +61,7 @@ html[data-theme="light"] .search-input:focus {
 
 .search-input::placeholder {
   color: var(--text-secondary);
+  font-size: var(--font-size-base);
 }
 
 .content-wrapper {
@@ -135,12 +136,14 @@ html[data-theme="light"] .search-input:focus {
   color: var(--text-secondary);
   text-align: center;
   padding: 2rem;
+  font-size: var(--font-size-md);
 }
 
 .error-text {
   color: #ef4444;
   text-align: center;
   padding: 2rem;
+  font-size: var(--font-size-md);
 }
 
 /* ── Skeleton loader ── */
@@ -245,6 +248,7 @@ html[data-theme="light"] .skeleton-price {
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.2s, border-color 0.2s;
+  font-size: var(--font-size-sm);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -283,4 +287,5 @@ html[data-theme="light"] .page-button:hover:not(:disabled) {
 
 .page-info {
   color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }

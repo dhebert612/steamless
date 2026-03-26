@@ -25,19 +25,22 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
-    "test:ci": "npm run test:unit:coverage && playwright test --reporter=html"
+    "test:ci": "npm run test:unit:coverage && playwright test --reporter=html",
+    "find-dead-code": "knip"
   },
   "dependencies": {
     "@amcharts/amcharts5": "^5.16.0",
     "@azure/storage-blob": "^12.30.0",
     "@prisma/adapter-mssql": "^7.3.0",
     "@prisma/client": "7.3.0",
+    "chart.js": "^4.5.1",
     "dotenv": "^17.2.3",
     "event-target-shim": "^6.0.2",
     "iron-session": "^8.0.4",
     "mssql": "^12.2.0",
     "next": "16.1.6",
     "react": "19.2.3",
+    "react-chartjs-2": "^5.3.1",
     "react-dom": "19.2.3"
   },
   "devDependencies": {
@@ -60,6 +63,7 @@
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
     "jest-junit": "^16.0.0",
+    "knip": "^6.0.5",
     "msw": "^2.12.7",
     "prisma": "^7.4.0",
     "stylelint": "^17.4.0",

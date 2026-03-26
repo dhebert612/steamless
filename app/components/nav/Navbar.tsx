@@ -14,9 +14,9 @@ import styles from "./Navbar.module.css";
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/browse", label: "Browse" },
+  { href: "/upcoming", label: "Upcoming" },
   { href: "/following", label: "Following", requiresAuth: true },
   { href: "/reports", label: "Reports" },
-  // { href: "/upcoming", label: "Upcoming" }, // Hidden for now
   { href: "/compare", label: "Compare", requiresAuth: true },
   { href: "/recommendations", label: "For You", requiresAuth: true },
 ] as const;

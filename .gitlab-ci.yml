@@ -298,6 +298,8 @@ deploy_staging:
       STEAM_API_KEY=$STEAM_API_KEY
       SESSION_SECRET=$SESSION_SECRET
       APP_URL="$APP_URL"
+      RAWG_API_KEY="$RAWG_API_KEY"
+      GAMES_POPULARITY="$GAMES_POPULARITY"
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 
@@ -332,6 +334,8 @@ deploy_production:
       AZURE_SAS="$AZURE_SAS_PRODUCTION"
       STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
       SESSION_SECRET=$SESSION_SECRET_PRODUCTION
+      RAWG_API_KEY="$RAWG_API_KEY_PRODUCTION"
+      GAMES_POPULARITY="$GAMES_POPULARITY_PRODUCTION"
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
 
