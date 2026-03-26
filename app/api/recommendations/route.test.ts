@@ -34,6 +34,14 @@ jest.mock("@/lib/recommender", () => ({
   getRecommendations: jest.fn(),
 }));
 
+jest.mock("@/lib/prisma", () => ({
+  prisma: {
+    user: {
+      update: jest.fn().mockResolvedValue({}),
+    },
+  },
+}));
+
 import { getSession } from "@/lib/session";
 import { getRecommendations } from "@/lib/recommender";
 

@@ -17,6 +17,7 @@ model User {
   reactions        Reaction[]    // Reactions this user has made
   profileReactions Reaction[]    @relation("ProfileReactions") // Reactions on this user's profile
   quizAnswer       QuizAnswer?   // User's recommendation quiz answers (one per user)
+  recommendedGames String?       // JSON array of steamAppIds recommended to user e.g. '["123","456"]'
 }
 
 model Game {

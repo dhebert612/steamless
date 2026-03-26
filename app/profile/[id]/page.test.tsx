@@ -37,6 +37,14 @@ jest.mock("@crud", () => ({
   getReviewByUserId: jest.fn(),
 }));
 
+jest.mock("@/lib/prisma", () => ({
+  prisma: {
+    game: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+  },
+}));
+
 jest.mock("@/lib/session", () => ({
   getSession: jest.fn(),
 }));

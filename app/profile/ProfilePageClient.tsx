@@ -102,7 +102,7 @@ interface Review {
   };
 }
 
-type Tab = "overview" | "games" | "achievements" | "friends" | "activity";
+type Tab = "overview" | "games" | "achievements" | "friends" | "activity" | "recommended";
 
 /**
  * Props passed from the server component (ProfilePage) to this client component.
@@ -118,6 +118,8 @@ interface ProfilePageClientProps {
   comments: Comment[];
   /** User's reviews, fetched server-side from the DB — non-live data */
   reviews: Review[];
+  /** Games recommended by Steamless for this user, fetched server-side */
+  recommendedGames: { id: number; name: string }[];
 }
 
 /** Condenses raw playtime minutes into a display-friendly string (e.g. "45m", "120h", "1.5k hrs"). */
@@ -160,6 +162,7 @@ export default function ProfilePageClient({
   isOwnProfile,
   comments: initialComments,
   reviews: initialReviews,
+  recommendedGames,
 }: ProfilePageClientProps) {
   const { iso, rate } = useCurrencyRates();
 
@@ -169,6 +172,7 @@ export default function ProfilePageClient({
   const [games, setGames] = useState<OwnedGame[] | null>(null);
   const [catalogValue, setCatalogValue] = useState<number | null>(null);
   const [friends, setFriends] = useState<Friend[] | null>(null);
+  const [friendSteamlessIds, setFriendSteamlessIds] = useState<Record<string, number>>({});
   const [achievements, setAchievements] = useState<GameAchievements[] | null>(null);
   // Comments and reviews come from server-fetched props (direct DB calls), not client API.
   const comments = initialComments;
@@ -201,6 +205,7 @@ export default function ProfilePageClient({
   // or expanded to show every achievement in the game
   const [showAllComparison, setShowAllComparison] = useState(false);
   const comparisonModalRef = useRef<HTMLDivElement>(null);
+  const [noAccountFriend, setNoAccountFriend] = useState<Friend | null>(null);
 
   const sortedGames = useMemo(
     () => (games ? [...games].sort((a, b) => b.playtime_forever - a.playtime_forever) : null),
@@ -275,6 +280,16 @@ export default function ProfilePageClient({
 
     return () => clearTimeout(friendsTimeout);
   }, [user.steamId]);
+
+  // When friends are loaded, look up which ones have Steamless accounts
+  useEffect(() => {
+    if (!friends || friends.length === 0) return;
+    const ids = friends.map((f) => f.steamid).join(",");
+    fetch(`/api/users/by-steam-ids?ids=${ids}`)
+      .then((r) => r.json())
+      .then((data: Record<string, number>) => setFriendSteamlessIds(data))
+      .catch(() => {});
+  }, [friends]);
 
   // Fetch tab-specific data on demand when the user switches tabs.
   // Separate from the mount effect above so we don't block initial render with
@@ -480,6 +495,7 @@ export default function ProfilePageClient({
     { key: "achievements", label: "Achievements" },
     { key: "friends", label: "Friends" },
     { key: "activity", label: "Activity" },
+    { key: "recommended", label: "Recommended" },
   ];
 
   return (
@@ -535,7 +551,18 @@ export default function ProfilePageClient({
               <div className={styles['user-info']}>
                 <h1 className={styles.username}>{user.username}</h1>
                 {user.steamId && (
-                  <span className={styles['steam-id']}>Steam ID: {user.steamId}</span>
+                  isOwnProfile ? (
+                    <span className={styles['steam-id']}>Steam ID: {user.steamId}</span>
+                  ) : (
+                    <a
+                      href={`https://steamcommunity.com/profiles/${user.steamId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles['steam-id']}
+                    >
+                      View Steam Profile
+                    </a>
+                  )
                 )}
                 <div className={styles['bio-section']}>
                   {editingBio ? (
@@ -859,13 +886,14 @@ export default function ProfilePageClient({
                   // Any value ≥ 1 means the user is reachable / shown as online.
                   const isOnline = typeof f.personastate === "number" && f.personastate >= 1;
 
+                  const steamlessId = friendSteamlessIds[f.steamid];
                   return (
                     <a
                       key={f.steamid}
-                      href={`https://steamcommunity.com/profiles/${f.steamid}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={steamlessId ? `/profile/${steamlessId}` : undefined}
+                      onClick={!steamlessId ? (e) => { e.preventDefault(); setNoAccountFriend(f); } : undefined}
                       className={styles['friend-card']}
+                      style={!steamlessId ? { cursor: "pointer" } : undefined}
                     >
                       {/* Avatar container with status indicator */}
                       <div className={styles['friend-avatar-container']}>
@@ -970,6 +998,36 @@ export default function ProfilePageClient({
                   </section>
                 )}
               </>
+            )}
+          </div>
+        )}
+
+        {/* Recommended Tab */}
+        {activeTab === "recommended" && (
+          <div className={styles['games-tab']}>
+            {recommendedGames.length === 0 ? (
+              <p className={styles['empty-state']}>This user has no recommendations.</p>
+            ) : (
+            <div className={styles['game-grid']}>
+              {recommendedGames.map((g) => (
+                <Link
+                  key={g.id}
+                  href={`/games/${g.id}`}
+                  className={styles['game-card']}
+                >
+                  <Image
+                    src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.id}/header.jpg`}
+                    alt={g.name}
+                    className={styles['game-image']}
+                    width={460}
+                    height={215}
+                  />
+                  <div className={styles['game-info']}>
+                    <span className={styles['game-name']}>{g.name}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
             )}
           </div>
         )}
@@ -1175,6 +1233,52 @@ export default function ProfilePageClient({
               >
                 View Game Details
               </Link>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* No Account Modal */}
+      {noAccountFriend && (
+        <>
+          <div
+            className={styles['comparison-modal-overlay']}
+            onClick={() => setNoAccountFriend(null)}
+            aria-hidden="true"
+          />
+          <div className={styles['no-account-modal']} role="dialog" aria-modal="true">
+            <div className={styles['comparison-modal-header']}>
+              <span className={styles['comparison-modal-title']}>Not on Steamless</span>
+              <button
+                className={styles['comparison-modal-close-btn']}
+                onClick={() => setNoAccountFriend(null)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <div className={styles['no-account-modal-body']}>
+              {noAccountFriend.avatarfull && (
+                <Image
+                  src={noAccountFriend.avatarfull}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className={styles['no-account-avatar']}
+                  unoptimized
+                />
+              )}
+              <p className={styles['no-account-message']}>
+                <strong>{noAccountFriend.personaname ?? noAccountFriend.steamid}</strong> doesn&apos;t have a Steamless account yet.
+              </p>
+              <a
+                href={`https://steamcommunity.com/profiles/${noAccountFriend.steamid}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles['no-account-steam-link']}
+              >
+                View Steam Profile
+              </a>
             </div>
           </div>
         </>

@@ -112,6 +112,15 @@
   font-family: var(--font-geist-mono), monospace;
 }
 
+a.steam-id {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.steam-id:hover {
+  color: var(--text-color);
+}
+
 /* ── Bio ── */
 .bio-section {
   margin-top: 0.75rem;
@@ -1111,6 +1120,55 @@
 
 .friend-with-game-playtime {
   color: var(--text-secondary);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NO ACCOUNT MODAL
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.no-account-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1101;
+  background: var(--secondary-color);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: min(420px, 90vw);
+  animation: modal-slide-in 0.25s ease-out;
+}
+
+.no-account-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.no-account-avatar {
+  border-radius: 50%;
+}
+
+.no-account-message {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.no-account-steam-link {
+  display: inline-block;
+  padding: 0.5rem 1.25rem;
+  background: var(--accent-color);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.no-account-steam-link:hover {
+  opacity: 0.85;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

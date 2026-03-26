@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getRecommendations } from "@/lib/recommender";
+import { prisma } from "@/lib/prisma";
 
 /**
  * GET /api/recommendations — Get personalized game recommendations.
@@ -21,6 +22,14 @@ export async function GET() {
       userId: session.userId,
       steamId: session.steamId,
     });
+
+    if (recommendations.length > 0) {
+      const appIds = recommendations.slice(0, 10).map((r) => String(r.gameId));
+      await prisma.user.update({
+        where: { id: session.userId },
+        data: { recommendedGames: JSON.stringify(appIds) },
+      });
+    }
 
     return NextResponse.json(
       { recommendations, signals },

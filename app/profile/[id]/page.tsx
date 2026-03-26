@@ -15,6 +15,7 @@
 import { getSession } from "@/lib/session";
 import { getUserById, getCommentByUserId, getReviewByUserId } from "@crud";
 import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import ProfilePageClient from "../ProfilePageClient";
 
 interface ProfilePageProps {
@@ -36,9 +37,24 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
   // Direct DB calls for non-live data: comments and reviews are static for
   // the duration of a profile page visit, so we fetch them server-side once
   // rather than making the client do an extra API round-trip on mount.
-  const [comments, reviews] = await Promise.all([
+  const recommendedAppIds: number[] = (() => {
+    try {
+      const parsed = JSON.parse(user.recommendedGames ?? "[]");
+      return Array.isArray(parsed) ? parsed.map(Number).filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  const [comments, reviews, recommendedGames] = await Promise.all([
     getCommentByUserId(userId),
     getReviewByUserId(userId),
+    recommendedAppIds.length > 0
+      ? prisma.game.findMany({
+          where: { id: { in: recommendedAppIds } },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -54,6 +70,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
       /* Server-fetched non-live data passed as props to avoid client-side API call */
       comments={comments}
       reviews={reviews}
+      recommendedGames={recommendedGames}
     />
   );
 }

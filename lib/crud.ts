@@ -179,6 +179,20 @@ export async function getUserById(id: number): Promise<User | null> {
   return prisma.user.findUnique({ where: { id } });
 }
 
+/** Returns a map of steamId → userId for any steam IDs that have a Steamless account. */
+export async function getUserIdsBySteamIds(steamIds: string[]): Promise<Map<string, number>> {
+  if (steamIds.length === 0) return new Map();
+  const users = await prisma.user.findMany({
+    where: { steamId: { in: steamIds } },
+    select: { id: true, steamId: true },
+  });
+  const map = new Map<string, number>();
+  for (const u of users) {
+    if (u.steamId) map.set(u.steamId, u.id);
+  }
+  return map;
+}
+
 export async function updateUserProfile(
   id: number,
   data: { bio?: string; username?: string }
