@@ -823,6 +823,72 @@ export async function getAllGamesForScoring() {
   });
 }
 
+/**
+ * Fetches candidate games pre-filtered by the user's top tags.
+ * Instead of loading all 122K games, this uses WHERE clauses to
+ * return only games matching at least one of the user's preferred
+ * genres/categories/developers — typically ~1-3K candidates.
+ *
+ * Follows the same pattern as getSimilarGamesFromDb (lines 100-137).
+ */
+export async function getCandidateGames(params: {
+  genres: string[];
+  categories?: string[];
+  developers?: string[];
+  priceMax?: number;
+  excludeIds?: number[];
+  limit?: number;
+}) {
+  const { genres, categories, developers, priceMax, excludeIds, limit = 2000 } = params;
+
+  // Build OR conditions for tag matching (same pattern as getSimilarGamesFromDb)
+  const orConditions: object[] = [];
+  for (const g of genres) {
+    orConditions.push({ genres: { contains: g } });
+  }
+  if (categories && categories.length > 0) {
+    for (const c of categories) {
+      orConditions.push({ categories: { contains: c } });
+    }
+  }
+  if (developers && developers.length > 0) {
+    for (const d of developers) {
+      orConditions.push({ developers: { contains: d } });
+    }
+  }
+
+  if (orConditions.length === 0) return [];
+
+  // Build AND conditions
+  const andConditions: object[] = [{ OR: orConditions }];
+  if (priceMax !== undefined) {
+    andConditions.push({ price: { lte: priceMax } });
+  }
+  if (excludeIds && excludeIds.length > 0) {
+    andConditions.push({ id: { notIn: excludeIds } });
+  }
+
+  try {
+    return await prisma.game.findMany({
+      where: { AND: andConditions },
+      select: {
+        id: true,
+        name: true,
+        genres: true,
+        categories: true,
+        publisher: true,
+        developers: true,
+        price: true,
+        description: true,
+      },
+      take: limit,
+    });
+  } catch (e) {
+    console.error("getCandidateGames failed:", e);
+    return [];
+  }
+}
+
 // ============= FEED =============
 
 export type FeedItem =

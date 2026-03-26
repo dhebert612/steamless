@@ -30,7 +30,6 @@ import {
   mergeProfiles,
   scoreGame,
   getRecommendations,
-  clearGameCache,
   type TagProfile,
   type QuizAnswers,
 } from "./recommender";
@@ -52,7 +51,7 @@ jest.mock("./crud", () => ({
   getGenresForGames: jest.fn(),
   getQuizAnswer: jest.fn(),
   getReviewByUserId: jest.fn(),
-  getAllGamesForScoring: jest.fn(),
+  getCandidateGames: jest.fn(),
 }));
 
 import { getSteamOwnedGames } from "./steam-api";
@@ -60,19 +59,18 @@ import {
   getGenresForGames,
   getQuizAnswer,
   getReviewByUserId,
-  getAllGamesForScoring,
+  getCandidateGames,
 } from "./crud";
 
 const mockGetSteamOwnedGames = getSteamOwnedGames as jest.Mock;
 const mockGetGenresForGames = getGenresForGames as jest.Mock;
 const mockGetQuizAnswer = getQuizAnswer as jest.Mock;
 const mockGetReviewByUserId = getReviewByUserId as jest.Mock;
-const mockGetAllGamesForScoring = getAllGamesForScoring as jest.Mock;
+const mockGetCandidateGames = getCandidateGames as jest.Mock;
 
-// Reset all mocks and cached state between tests so no state leaks
+// Reset all mocks between tests so no state leaks
 beforeEach(() => {
   jest.clearAllMocks();
-  clearGameCache();
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -543,7 +541,7 @@ describe("getRecommendations", () => {
       sessionLength: "any",
     });
     mockGetReviewByUserId.mockResolvedValue([]);
-    mockGetAllGamesForScoring.mockResolvedValue(mockGames);
+    mockGetCandidateGames.mockResolvedValue(mockGames);
 
     const { signals } = await getRecommendations({ userId: 1 });
     expect(signals).toEqual({
@@ -564,7 +562,7 @@ describe("getRecommendations", () => {
       sessionLength: "any",
     });
     mockGetReviewByUserId.mockResolvedValue([]);
-    mockGetAllGamesForScoring.mockResolvedValue(mockGames);
+    mockGetCandidateGames.mockResolvedValue(mockGames);
 
     const { recommendations } = await getRecommendations({ userId: 1 });
     expect(recommendations.length).toBeGreaterThan(0);
@@ -584,7 +582,7 @@ describe("getRecommendations", () => {
     mockGetGenresForGames.mockResolvedValue(new Map([[10, ["RPG"]]]));
     mockGetQuizAnswer.mockResolvedValue(null);
     mockGetReviewByUserId.mockResolvedValue([]);
-    mockGetAllGamesForScoring.mockResolvedValue(mockGames);
+    mockGetCandidateGames.mockResolvedValue(mockGames);
 
     const { recommendations } = await getRecommendations({ userId: 1, steamId: "12345" });
     const ids = recommendations.map((r) => r.gameId);
@@ -601,7 +599,7 @@ describe("getRecommendations", () => {
       sessionLength: "any",
     });
     mockGetReviewByUserId.mockResolvedValue([]);
-    mockGetAllGamesForScoring.mockResolvedValue(mockGames);
+    mockGetCandidateGames.mockResolvedValue(mockGames);
 
     const { recommendations } = await getRecommendations({ userId: 1 });
     for (let i = 1; i < recommendations.length; i++) {
@@ -619,7 +617,7 @@ describe("getRecommendations", () => {
       sessionLength: "any",
     });
     mockGetReviewByUserId.mockResolvedValue([]);
-    mockGetAllGamesForScoring.mockResolvedValue(mockGames);
+    mockGetCandidateGames.mockResolvedValue(mockGames);
 
     const { recommendations } = await getRecommendations({ userId: 1 });
     for (const r of recommendations) {
@@ -657,7 +655,7 @@ describe("getRecommendations", () => {
       .mockResolvedValueOnce(new Map([[999, ["RPG"]]]))   // called by buildSteamProfile
       .mockResolvedValueOnce(new Map([[10, ["RPG"]]]));    // called by buildActivityProfile
 
-    mockGetAllGamesForScoring.mockResolvedValue(mockGames);
+    mockGetCandidateGames.mockResolvedValue(mockGames);
 
     const { recommendations } = await getRecommendations({ userId: 1, steamId: "12345" });
     expect(recommendations.length).toBeGreaterThan(0);

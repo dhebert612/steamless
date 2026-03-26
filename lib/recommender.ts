@@ -16,27 +16,8 @@ import {
   getGenresForGames,
   getQuizAnswer,
   getReviewByUserId,
-  getAllGamesForScoring,
+  getCandidateGames,
 } from "./crud";
-
-// ─────────────────────────────────────────────────────────────
-// IN-MEMORY CACHE FOR STATIC GAME DATA
-// ─────────────────────────────────────────────────────────────
-
-// Games are seeded data and never change — cache once, keep forever.
-let cachedGames: Awaited<ReturnType<typeof getAllGamesForScoring>> | null = null;
-
-async function getCachedGames() {
-  if (!cachedGames) {
-    cachedGames = await getAllGamesForScoring();
-  }
-  return cachedGames;
-}
-
-/** Clear the game cache — only needed for tests. */
-export function clearGameCache() {
-  cachedGames = null;
-}
 
 // ─────────────────────────────────────────────────────────────
 // TYPES
@@ -395,6 +376,39 @@ function getSessionBonus(genres: string[], sessionLength: string): number {
 }
 
 // ─────────────────────────────────────────────────────────────
+// DB PRE-FILTER HELPERS
+// ─────────────────────────────────────────────────────────────
+
+/** Extract the highest-weighted tags from a merged profile for DB filtering. */
+function getTopTags(
+  profile: TagProfile,
+  topN = 10
+): { genres: string[]; categories: string[]; developers: string[] } {
+  const top = (map: Map<string, number>) =>
+    [...map.entries()]
+      .filter(([, w]) => w > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, topN)
+      .map(([key]) => key);
+
+  return {
+    genres: top(profile.genres),
+    categories: top(profile.categories),
+    developers: top(profile.developers),
+  };
+}
+
+/** Convert quiz price preference to a relaxed DB ceiling (2x to keep borderline games for soft penalty). */
+function priceRangeToCeiling(priceRange: string): number | undefined {
+  const map: Record<string, number> = {
+    under10: 20,
+    under30: 60,
+    under60: 120,
+  };
+  return map[priceRange]; // "free" and "any" return undefined
+}
+
+// ─────────────────────────────────────────────────────────────
 // MAIN ENTRY POINT
 // ─────────────────────────────────────────────────────────────
 
@@ -462,18 +476,43 @@ export async function getRecommendations(params: {
   // Merge all profiles (weights are automatically redistributed)
   const userProfile = mergeProfiles(profiles);
 
-  // Use cached game data — games are static seeded data that never changes
-  const allGames = await getCachedGames();
+  // Pre-filter candidates at the DB level instead of loading all 122K games
+  const topTags = getTopTags(userProfile);
 
-  // Score each game, exclude already-owned games
+  const priceMax = quizAnswers
+    ? priceRangeToCeiling(quizAnswers.priceRange)
+    : undefined;
+
+  // Exclude owned games at DB level (guard for MSSQL param limit of ~2100)
+  const excludeIdArray = [...ownedAppIds];
+  const dbExcludeIds = excludeIdArray.length <= 1500 ? excludeIdArray : undefined;
+
+  let candidates = await getCandidateGames({
+    genres: topTags.genres,
+    categories: topTags.categories.length > 0 ? topTags.categories : undefined,
+    developers: topTags.developers.length > 0 ? topTags.developers : undefined,
+    priceMax,
+    excludeIds: dbExcludeIds,
+  });
+
+  // Fallback: if too few candidates, widen to genres-only filter
+  if (candidates.length < 50 && topTags.genres.length > 0) {
+    candidates = await getCandidateGames({
+      genres: topTags.genres,
+      excludeIds: dbExcludeIds,
+    });
+  }
+
+  // Score candidates (same logic, just fewer games to process)
   const scored: {
-    game: typeof allGames[0];
+    game: typeof candidates[0];
     score: number;
     reasons: string[];
   }[] = [];
 
-  for (const game of allGames) {
-    // Skip games the user already owns
+  for (const game of candidates) {
+    // Always filter owned games in JS as a safety net (DB may have already filtered,
+    // but this is essentially free for ~2K candidates)
     if (ownedAppIds.has(game.id)) continue;
 
     const { score, reasons } = scoreGame(game, userProfile, quizAnswers);
