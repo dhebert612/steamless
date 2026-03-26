@@ -36,3 +36,17 @@ More planning, who was doing what, a bit more communication, keeping each other 
 Machine Learning, Predictions, Recommendations, Quiz, CSS. Small bugs here and there. 
 
 
+## 2026-03-26 
+
+### What went well 
+We were very productive in a short amount of time, and shipped new features for the demo. Separation of tasks, fixed a lot of bugsd. Tackled new features, fast transition fro ML approach to weighted-averages. 
+
+### What we could've done different in this sprint? 
+Manage time better, don't burnout! Manage reasonable expectations given the time, and what you're willing to allocate to this project. Prompt better. 
+
+### What we would've like to improve/implement had we had more time? 
+Optimization the pages, make them load faster, actual ML predictions. E2E tests.
+
+### Where did we follow best-practices? 
+CI/CD, Security Templates, Comments, linting, CSS linting, SOME (tests) 
+
