@@ -18,7 +18,7 @@ export default function GameCard({ id, name, price, priceFormatted, badge, badge
 
   return (
     <Link href={`/games/${id}`} className={styles.card}>
-      <div className={styles.imageWrapper}>
+      <div className={styles['image-wrapper']}>
         <Image
           src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`}
           alt={name}

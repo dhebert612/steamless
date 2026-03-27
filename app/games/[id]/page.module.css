@@ -1,4 +1,4 @@
-.pageWrapper {
+.page-wrapper {
   min-height: calc(100vh - 4rem);
   background-color: var(--background);
   background-size: cover;
@@ -7,18 +7,18 @@
   background-repeat: no-repeat;
 }
 
-.pageWrapper[data-has-hero] {
+.page-wrapper[data-has-hero] {
   background-image: linear-gradient(
       to bottom,
-      rgba(10, 10, 10, 0.7) 0%,
-      rgba(10, 10, 10, 0.55) 40%,
-      rgba(10, 10, 10, 0.5) 60%,
-      rgba(10, 10, 10, 0.75) 100%
+      rgb(10 10 10 / 70%) 0%,
+      rgb(10 10 10 / 55%) 40%,
+      rgb(10 10 10 / 50%) 60%,
+      rgb(10 10 10 / 75%) 100%
     ),
     var(--library-hero-url);
 }
 
-.backLink {
+.back-link {
   display: inline-block;
   margin-bottom: 1rem;
   color: var(--foreground);
@@ -26,38 +26,38 @@
 }
 
 @media (prefers-color-scheme: light) {
-  html:not([data-theme="dark"]) .pageWrapper {
+  html:not([data-theme="dark"]) .page-wrapper {
     background-color: var(--background);
   }
 
-  html:not([data-theme="dark"]) .pageWrapper[data-has-hero] {
+  html:not([data-theme="dark"]) .page-wrapper[data-has-hero] {
     background-image: linear-gradient(
         to bottom,
-        rgba(241, 245, 249, 0.12) 0%,
-        rgba(241, 245, 249, 0.08) 50%,
-        rgba(241, 245, 249, 0.1) 100%
+        rgb(241 245 249 / 12%) 0%,
+        rgb(241 245 249 / 8%) 50%,
+        rgb(241 245 249 / 10%) 100%
       ),
       var(--library-hero-url);
     background-attachment: fixed;
   }
 }
 
-html[data-theme="light"] .pageWrapper {
+html[data-theme="light"] .page-wrapper {
   background-color: var(--background);
 }
 
-html[data-theme="light"] .pageWrapper[data-has-hero] {
+html[data-theme="light"] .page-wrapper[data-has-hero] {
   background-image: linear-gradient(
       to bottom,
-      rgba(241, 245, 249, 0.12) 0%,
-      rgba(241, 245, 249, 0.08) 50%,
-      rgba(241, 245, 249, 0.1) 100%
+      rgb(241 245 249 / 12%) 0%,
+      rgb(241 245 249 / 8%) 50%,
+      rgb(241 245 249 / 10%) 100%
     ),
     var(--library-hero-url);
   background-attachment: fixed;
 }
 
-html[data-theme="dark"] .pageWrapper {
+html[data-theme="dark"] .page-wrapper {
   background-color: var(--background);
 }
 
@@ -67,20 +67,20 @@ html[data-theme="dark"] .pageWrapper {
   padding: 1rem;
 }
 
-.contentGrid {
+.content-grid {
   display: grid;
-  grid-template-columns: 1fr 260px;
+  grid-template-columns: 1fr 320px;
   gap: 1.25rem;
   align-items: start;
 }
 
-@media (max-width: 900px) {
-  .contentGrid {
+@media (width <= 900px) {
+  .content-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.mainContent {
+.main-content {
   min-width: 0;
 }
 

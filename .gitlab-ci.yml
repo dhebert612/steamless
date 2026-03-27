@@ -6,7 +6,6 @@ stages:
 
 variables:
   NODE_ENV: production
-  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
   GIT_DEPTH: "1"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_AUDIT: "false"
@@ -15,18 +14,9 @@ workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "staging"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "web"
 
-# Fallback job: always runs on MR so pipeline is never empty (avoids "creation failed")
-mr_ready:
-  stage: test
-  image: alpine:latest
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_PIPELINE_SOURCE == "web"
-  script:
-    - echo "Merge request pipeline ready"
 
 # PIPELINE 1: MR Validation (on MR creation/changes)
 lint:
@@ -65,12 +55,13 @@ lint:
     - npm ci
     - npx prisma generate
     - npm run lint
+    - npm run lint:css
   cache:
     key:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull-push
 
 test:
@@ -129,7 +120,7 @@ test:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 build_mr:
@@ -179,7 +170,7 @@ build_mr:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 # PIPELINE 2: Post-Merge Build & Deploy (on merge to staging/main)
@@ -193,7 +184,7 @@ unit_test:
     USER: "test-placeholder"
     PASSWORD: "test-placeholder"
   rules:
-    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == "main"
   before_script:
     - npm ci
     - npx prisma generate
@@ -212,7 +203,7 @@ unit_test:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 build:
@@ -225,7 +216,7 @@ build:
     USER: "build-placeholder"
     PASSWORD: "build-placeholder"
   rules:
-    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == "main"
   before_script:
     - npm ci
     - npx prisma generate
@@ -246,14 +237,14 @@ build:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull-push
 
 release:
   stage: release
   image: node:22
   rules:
-    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "staging" || $CI_COMMIT_BRANCH == "main"
   dependencies:
     - build
   before_script:
@@ -272,7 +263,7 @@ release:
       files:
         - package-lock.json
     paths:
-      - .npm/
+      - node_modules/
     policy: pull
 
 deploy_staging:
@@ -307,6 +298,8 @@ deploy_staging:
       STEAM_API_KEY=$STEAM_API_KEY
       SESSION_SECRET=$SESSION_SECRET
       APP_URL="$APP_URL"
+      RAWG_API_KEY="$RAWG_API_KEY"
+      GAMES_POPULARITY="$GAMES_POPULARITY"
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME --name $APP_NAME --src-path app.zip"
 
@@ -341,5 +334,12 @@ deploy_production:
       AZURE_SAS="$AZURE_SAS_PRODUCTION"
       STEAM_API_KEY=$STEAM_API_KEY_PRODUCTION
       SESSION_SECRET=$SESSION_SECRET_PRODUCTION
+      RAWG_API_KEY="$RAWG_API_KEY_PRODUCTION"
+      GAMES_POPULARITY="$GAMES_POPULARITY_PRODUCTION"
     - sleep 50
     - "az webapp deploy --type zip --resource-group $RESOURCE_GROUP_NAME_PRODUCTION --name $APP_NAME_PRODUCTION --src-path app.zip"
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml

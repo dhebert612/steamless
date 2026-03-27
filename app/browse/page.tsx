@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Filter, { FilterOptions } from '@/app/components/browse/Filter';
 import Sort from '@/app/components/browse/Sort';
 import GameCard from '@/app/components/browse/GameCard';
+import { useCurrencyRatesWithRates } from '@/app/hooks/useCurrencyRates';
 import styles from './page.module.css';
 
 interface Game {
@@ -18,6 +19,7 @@ interface Game {
 }
 
 export default function Browse() {
+  const { cc, rates } = useCurrencyRatesWithRates();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('relevance');
   const [games, setGames] = useState<Game[]>([]);
@@ -27,7 +29,7 @@ export default function Browse() {
   const [currency, setCurrency] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterOptions>({
     genres: [],
-    priceRange: { min: 0, max: 1000 },
+    priceRange: undefined,
     tags: [],
   });
   const pageSize = 12;
@@ -52,15 +54,20 @@ export default function Browse() {
       setLoading(true);
       setError(null);
       try {
-         const uri = `/api/game?page=${page}
-          &pageSize=${pageSize}
-          &searchQuery=${searchQuery}
-          &sortBy=${sortBy}
-          &genres=${JSON.stringify(filters.genres)}
-          &tags=${JSON.stringify(filters.tags)}
-          &priceMin=${filters.priceRange?.min}
-          &priceMax=${filters.priceRange?.max}`
-        console.log('Fetching games with URI:', uri);
+         const params = new URLSearchParams({
+           page: String(page),
+           pageSize: String(pageSize),
+           searchQuery,
+           sortBy,
+           genres: JSON.stringify(filters.genres),
+           tags: JSON.stringify(filters.tags),
+           currency: cc,
+         });
+         if (filters.priceRange) {
+           params.set('priceMin', String(filters.priceRange.min));
+           params.set('priceMax', String(filters.priceRange.max));
+         }
+         const uri = `/api/game?${params.toString()}`;
         const res = await fetch(uri);
 
         if (!res.ok) {
@@ -76,40 +83,48 @@ export default function Browse() {
     }
 
     fetchGames();
-  }, [currency, filters.genres, filters.priceRange?.max, filters.priceRange?.min, filters.tags, page, searchQuery, sortBy]);
+  }, [cc, filters.genres, filters.priceRange, filters.tags, page, searchQuery, sortBy]);
 
   const onFilterChange = (newFilters: FilterOptions) => {
     setFilters(newFilters);
   };
 
   return (
-    <div className={styles.browsePage}>
-      <div className={styles.searchBar}>
+    <div className={styles['browse-page']}>
+      <div className={styles['search-bar']}>
         <input
           type="text"
           placeholder="Search..."
           aria-label="Search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className={styles.searchInput}
+          className={styles['search-input']}
         />
       </div>
 
-      <div className={styles.contentWrapper}>
-        <div className={styles.filterSection}>
-          <Filter onFilterChange={onFilterChange} />
+      <div className={styles['content-wrapper']}>
+        <div className={styles['filter-section']}>
+          <Filter onFilterChange={onFilterChange} currency={cc} rates={rates} />
         </div>
 
-        <div className={styles.mainContent}>
-          <div className={styles.sortSection}>
+        <div className={styles['main-content']}>
+          <div className={styles['sort-section']}>
             <Sort onSortChange={setSortBy} />
           </div>
 
-          {loading && <p className={styles.statusText}>Loading games...</p>}
-          {error && <p className={styles.errorText}>{error}</p>}
+          {error && <p className={styles['error-text']}>{error}</p>}
 
-          <div className={styles.gameGrid}>
-            {games.map((game) => (
+          <div className={styles['game-grid']}>
+            {loading ? [...Array(12)].map((_, i) => (
+              <div key={i} className={styles['skeleton-card']}>
+                <div className={styles['skeleton-image']} />
+                <div className={styles['skeleton-info']}>
+                  <div className={styles['skeleton-name']} />
+                  <div className={styles['skeleton-name-short']} />
+                  <div className={styles['skeleton-price']} />
+                </div>
+              </div>
+            )) : games.map((game) => (
               <GameCard
                 key={game.id}
                 id={game.id}
@@ -126,15 +141,15 @@ export default function Browse() {
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className={styles.pageButton}
+                className={styles['page-button']}
               >
                 Previous
               </button>
-              <span className={styles.pageInfo}>Page {page}</span>
+              <span className={styles['page-info']}>Page {page}</span>
               <button
                 onClick={() => setPage((p) => p + 1)}
                 disabled={games.length < pageSize}
-                className={styles.pageButton}
+                className={styles['page-button']}
               >
                 Next
               </button>

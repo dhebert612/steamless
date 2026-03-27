@@ -1,20 +1,20 @@
-.reviewContainer {
+.review-container {
     display: flex;
     align-items: center;
     justify-content: flex-end;
 }
 
-.reviewTitle {
+.review-title {
     margin: 0;
     color: #007acc;
 }
 
-.buttonContainer {
+.button-container {
     display: flex;
     gap: 10px;
 }
 
-.reviewButton {
+.review-button {
     padding: 8px 16px;
     min-width: 64px;
     display: flex;
@@ -29,56 +29,57 @@
 }
 
 /* Light-theme override: lighter background and black border */
-html[data-theme="light"] .reviewButton {
+html[data-theme="light"] .review-button {
     background-color: #cde8fa;
     color: #fff;
     border: 1px solid #000;
 }
 
-.reviewIcon {
+.review-icon {
     width: 20px;
     height: 20px;
     display: block;
 }
-.reviewButton:disabled {
+
+.review-button:disabled {
     background-color: var(--border-color);
     color: var(--text-secondary);
     cursor: not-allowed;
 }
 
-.reviewButton:hover:not(:disabled) {
+.review-button:hover:not(:disabled) {
     background-color: var(--accent-hover);
 }
 
-.reviewButtonSelected {
+.review-button-selected {
     background-color: var(--accent-hover) !important;
     box-shadow: 0 0 0 2px var(--highlight-color);
     transform: scale(1.05);
 }
 
-.messageContainer {
+.message-container {
     padding: var(--space-2);
     border-radius: var(--radius-sm);
     margin-bottom: var(--space-2);
 }
 
-.messageSuccess {
+.message-success {
     background-color: var(--status-positive-bg);
     border: 1px solid var(--status-positive-border);
     color: var(--status-positive-text);
 }
 
-.messageError {
+.message-error {
     background-color: var(--status-negative-bg);
     border: 1px solid var(--status-negative-border);
     color: var(--status-negative-text);
 }
 
-.loginMessage {
+.login-message {
     color: var(--text-secondary);
 }
 
-.sectionTitle {
+.section-title {
     margin: 0;
     color: #666;
     font-weight: 500;

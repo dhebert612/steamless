@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getSteamOwnedGames } from "@/lib/steam-api";
-import { getSteamSpyPlaytime } from "@/lib/steamspy";
+import { getSteamSpyPlaytime, isSteamSpyPlaytimeCached } from "@/lib/steamspy";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,7 @@ export async function GET() {
     const results: PersonalVsSteamSpyEntry[] = [];
 
     for (const g of sorted) {
+      const wasCached = isSteamSpyPlaytimeCached(g.appid);
       const steamSpy = await getSteamSpyPlaytime(g.appid);
       results.push({
         appId: g.appid,
@@ -44,7 +45,7 @@ export async function GET() {
         yourPlaytimeMinutes: g.playtime_forever,
         steamSpyAverageMinutes: steamSpy?.averageForever ?? null,
       });
-      await new Promise((r) => setTimeout(r, 700));
+      if (!wasCached) await new Promise((r) => setTimeout(r, 700));
     }
 
     return NextResponse.json(results, {

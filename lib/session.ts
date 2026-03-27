@@ -6,6 +6,8 @@ export interface SessionData {
   steamId?: string;
   username?: string;
   avatar?: string;
+  /** Steam region code for pricing (e.g. us, de, gb) */
+  currency?: string;
 }
 
 const sessionOptions: SessionOptions = {

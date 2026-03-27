@@ -1,48 +1,47 @@
 .card {
   display: flex;
   flex-direction: column;
-  background: rgba(25, 25, 25, 0.7);
+  background: rgb(25 25 25 / 70%);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid rgb(0 0 0 / 5%);
   border-radius: 16px;
   overflow: hidden;
   text-decoration: none;
   color: inherit;
   transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 4px 15px rgb(0 0 0 / 3%);
   position: relative;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .card {
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgb(15 23 42 / 60%);
+    border: 1px solid rgb(255 255 255 / 8%);
   }
 }
 
 html[data-theme="light"] .card {
-  background: rgba(245, 245, 245, 1);
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgb(245 245 245 / 100%);
+  border: 1px solid rgb(0 0 0 / 12%);
 }
 
 .card:hover {
   transform: translateY(-6px);
-  border-color: rgba(0, 102, 204, 0.4);
+  border-color: rgb(0 102 204 / 40%);
   box-shadow:
-    0 20px 40px -10px rgba(0, 0, 0, 0.1),
-    0 10px 20px -5px rgba(0, 102, 204, 0.1);
+    0 20px 40px -10px rgb(0 0 0 / 10%),
+    0 10px 20px -5px rgb(0 102 204 / 10%);
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .card:hover {
     box-shadow:
-      0 20px 40px -10px rgba(0, 0, 0, 0.4),
-      0 10px 20px -5px rgba(0, 102, 204, 0.3);
+      0 20px 40px -10px rgb(0 0 0 / 40%),
+      0 10px 20px -5px rgb(0 102 204 / 30%);
   }
 }
 
-.imageWrapper {
+.image-wrapper {
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -71,8 +70,7 @@ html[data-theme="light"] .card {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 10%);
   z-index: 2;
 }
 
@@ -92,7 +90,7 @@ html[data-theme="light"] .card {
 }
 
 .budget {
-  background: rgba(245, 158, 11, 0.85);
+  background: rgb(245 158 11 / 85%);
   color: #fff;
 }
 
@@ -107,12 +105,12 @@ html[data-theme="light"] .card {
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .info {
-    background: linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0) 100%);
+    background: linear-gradient(to top, rgb(15 23 42 / 90%) 0%, rgb(15 23 42 / 0%) 100%);
   }
 }
 
 html[data-theme="light"] .info {
-  background: linear-gradient(to top, rgba(245, 245, 245, 1) 0%, rgba(245, 245, 245, 0.2) 100%);
+  background: linear-gradient(to top, rgb(245 245 245 / 100%) 0%, rgb(245 245 245 / 20%) 100%);
 }
 
 .name {
@@ -148,20 +146,20 @@ html[data-theme="light"] .info {
 .price {
   font-weight: 700;
   color: var(--text-color);
-  background: rgba(0, 102, 204, 0.1);
+  background: rgb(0 102 204 / 10%);
   padding: 4px 10px;
   border-radius: 6px;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .price {
-    background: rgba(59, 130, 246, 0.15);
+    background: rgb(59 130 246 / 15%);
     color: #93c5fd;
   }
 }
 
 html[data-theme="light"] .price {
-  background: rgba(0, 102, 204, 0.1);
+  background: rgb(0 102 204 / 10%);
   color: var(--accent-color);
 }
 

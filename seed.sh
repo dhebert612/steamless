@@ -96,6 +96,15 @@ CREATE TABLE [Reaction] (
   FOREIGN KEY (ProfileUserId) REFERENCES [User](id),
 );"
 
+run_sql_db "
+IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='CurrencyRate' AND xtype='U')
+CREATE TABLE [CurrencyRate] (
+  id        INT IDENTITY(1,1) PRIMARY KEY,
+  code      NVARCHAR(10) NOT NULL UNIQUE,
+  rateToUsd FLOAT NOT NULL,
+  updatedAt DATETIME DEFAULT GETDATE()
+);"
+
 # ── Seed Users ────────────────────────────────
 echo "👤 Seeding users..."
 run_sql_db "
@@ -284,7 +293,23 @@ INSERT INTO [Reaction] (emoji, UserId, CommentId, GameId, ProfileUserId) VALUES
   ('laugh', 3, NULL, NULL, 4),
   ('heart', 4, NULL, NULL, 4),
   ('fire', 5, NULL, NULL, 5);"
-
+# ── Seed Currency Rates ───────────────────────
+echo "💱 Seeding currency rates..."
+run_sql_db "
+IF NOT EXISTS (SELECT 1 FROM [CurrencyRate])
+INSERT INTO [CurrencyRate] (code, rateToUsd) VALUES
+  ('USD', 1.00),
+  ('EUR', 0.92),
+  ('GBP', 0.79),
+  ('CAD', 1.36),
+  ('AUD', 1.53),
+  ('JPY', 149.50),
+  ('CHF', 0.88),
+  ('CNY', 7.24),
+  ('INR', 83.12),
+  ('MXN', 17.05),
+  ('BRL', 4.97),
+  ('ZAR', 18.45);"
 echo ""
 echo "🎉 Seed complete! Database 'Steamless' is ready."
 echo ""
@@ -294,4 +319,5 @@ docker exec "$CONTAINER" bash -c "$SQLCMD $CONN -d Steamless -Q \
           (SELECT COUNT(*) FROM [Game]) AS Games, \
           (SELECT COUNT(*) FROM [CommentGame]) AS Comments, \
           (SELECT COUNT(*) FROM [ReviewGame]) AS Reviews, \
-          (SELECT COUNT(*) FROM [Reaction]) AS Reactions'"
+          (SELECT COUNT(*) FROM [Reaction]) AS Reactions, \
+          (SELECT COUNT(*) FROM [CurrencyRate]) AS CurrencyRates'"

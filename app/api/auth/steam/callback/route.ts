@@ -14,10 +14,17 @@ export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const callbackUrl = `${baseUrl}${url.pathname}${url.search}`;
 
-  const steamUser = await verifySteamCallback(callbackUrl, steamApiKey);
-  if (!steamUser) {
-    return NextResponse.redirect(new URL("/?error=auth_failed", baseUrl));
+  const authResult = await verifySteamCallback(callbackUrl, steamApiKey);
+  if (!authResult.ok) {
+    const errorParam =
+      authResult.reason === "profile_not_public"
+        ? "steam_profile_private"
+        : authResult.reason === "game_details_not_public"
+          ? "steam_library_private"
+          : "auth_failed";
+    return NextResponse.redirect(new URL(`/?error=${errorParam}`, baseUrl));
   }
+  const steamUser = authResult.user;
 
   // Find or create user (findFirst since steamId uses a filtered unique index, not @unique in schema)
   let user = await prisma.user.findFirst({

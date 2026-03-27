@@ -21,20 +21,39 @@ export interface PersonalVsSteamSpyEntry {
   steamSpyAverageMinutes: number | null;
 }
 
+type PlaytimeUnit = "minutes" | "hours" | "days";
+
 interface PersonalVsSteamSpyChartProps {
   data: PersonalVsSteamSpyEntry[];
+  unit: PlaytimeUnit;
 }
 
-export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChartProps) {
+function convertMinutes(minutes: number, unit: PlaytimeUnit) {
+  if (unit === "hours") return minutes / 60;
+  if (unit === "days") return minutes / (60 * 24);
+  return minutes;
+}
+
+function getUnitLabel(unit: PlaytimeUnit) {
+  if (unit === "hours") return "h";
+  if (unit === "days") return "d";
+  return "min";
+}
+
+export default function PersonalVsSteamSpyChart({ data, unit }: PersonalVsSteamSpyChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
 
+    const unitLabel = getUnitLabel(unit);
     const chartData = data.map((d) => ({
       ...d,
       nameShort: d.name.length > 25 ? d.name.slice(0, 22) + "…" : d.name,
+      yourPlaytimeValue: convertMinutes(d.yourPlaytimeMinutes, unit),
+      steamSpyAverageValue:
+        d.steamSpyAverageMinutes === null ? null : convertMinutes(d.steamSpyAverageMinutes, unit),
     }));
 
     const root = am5.Root.new(chartRef.current);
@@ -94,7 +113,7 @@ export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChar
 
     const yourTooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{name}\nYou: {valueX} min",
+      labelText: `{name}\nYou: {valueX.formatNumber('#,###.##')} ${unitLabel}`,
       getFillFromSprite: false,
     });
     yourTooltip.get("background")?.setAll({ fill: am5.color(0x16a34a), strokeWidth: 0 });
@@ -105,7 +124,7 @@ export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChar
         name: "Your playtime",
         xAxis,
         yAxis,
-        valueXField: "yourPlaytimeMinutes",
+        valueXField: "yourPlaytimeValue",
         categoryYField: "nameShort",
         sequencedInterpolation: true,
         clustered: true,
@@ -128,7 +147,7 @@ export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChar
 
     const avgTooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{name}\nSteamSpy avg: {valueX} min",
+      labelText: `{name}\nSteamSpy avg: {valueX.formatNumber('#,###.##')} ${unitLabel}`,
       getFillFromSprite: false,
     });
     avgTooltip.get("background")?.setAll({ fill: am5.color(0x64748b), strokeWidth: 0 });
@@ -139,7 +158,7 @@ export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChar
         name: "SteamSpy average",
         xAxis,
         yAxis,
-        valueXField: "steamSpyAverageMinutes",
+        valueXField: "steamSpyAverageValue",
         categoryYField: "nameShort",
         sequencedInterpolation: true,
         clustered: true,
@@ -161,7 +180,7 @@ export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChar
     avgSeries.data.setAll(
       chartData.map((d) => ({
         ...d,
-        steamSpyAverageMinutes: d.steamSpyAverageMinutes ?? 0,
+        steamSpyAverageValue: d.steamSpyAverageValue ?? 0,
       }))
     );
 
@@ -189,7 +208,7 @@ export default function PersonalVsSteamSpyChart({ data }: PersonalVsSteamSpyChar
     return () => {
       root.dispose();
     };
-  }, [data, theme]);
+  }, [data, theme, unit]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Your playtime vs SteamSpy average">

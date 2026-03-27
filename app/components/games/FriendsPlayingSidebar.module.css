@@ -1,7 +1,7 @@
 .sidebar {
   padding: 1rem;
   background: var(--panel-bg, #1e293b);
-  border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--panel-border, rgb(255 255 255 / 8%));
   border-radius: 8px;
   height: fit-content;
   position: sticky;
@@ -9,129 +9,208 @@
 }
 
 .title {
-  font-weight: 600;
-  margin: 0 0 0.75rem 0;
-  color: var(--text, #e2e8f0);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin: 0 0 0.35rem;
+  color: var(--muted, rgb(255 255 255 / 55%));
+}
+
+.hint {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--muted, rgb(255 255 255 / 45%));
+  margin: 0 0 0.65rem;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  color: var(--muted, rgb(255 255 255 / 55%));
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-row input {
+  width: 0.85rem;
+  height: 0.85rem;
+  accent-color: #6366f1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.toggle-label {
+  line-height: 1.3;
 }
 
 .empty {
-  color: var(--muted, rgba(255, 255, 255, 0.55));
+  color: var(--muted, rgb(255 255 255 / 55%));
+  font-size: 0.85rem;
   margin: 0;
 }
 
-.friendList {
+/* ── Table ────────────────────────────────────────────────── */
+.table {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
 }
 
-.friendItem {
-  margin: 0;
+/* Each row is a 4-column grid: name | predicted | actual | delta */
+.row {
+  display: grid;
+  grid-template-columns: 1fr 54px 62px 50px;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--panel-border, rgb(255 255 255 / 6%));
 }
 
-.friendLink {
+.row:last-child {
+  border-bottom: none;
+}
+
+/* Header row */
+.header-row {
+  padding: 0 0 0.4rem;
+  border-bottom: 1px solid var(--panel-border, rgb(255 255 255 / 12%));
+  margin-bottom: 0.1rem;
+}
+
+.header-row .friend-cell,
+.header-row .cell,
+.header-row .badge-cell {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+/* ── Cells ────────────────────────────────────────────────── */
+.friend-cell {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0;
+  gap: 0.45rem;
+  overflow: hidden;
   text-decoration: none;
   color: var(--text, #e2e8f0);
-  border-radius: 4px;
-  transition: background 0.15s;
+  transition: opacity 0.15s;
 }
 
-.friendLink:hover {
-  background: rgba(255, 255, 255, 0.06);
+.friend-cell:hover {
+  opacity: 0.75;
 }
 
+.cell {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text, #e2e8f0);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.badge-cell {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Avatar ───────────────────────────────────────────────── */
 .avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
   flex-shrink: 0;
 }
 
-.avatarPlaceholder {
-  width: 32px;
-  height: 32px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
+.avatar-placeholder {
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 10%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--muted);
+  font-size: 0.7rem;
   flex-shrink: 0;
 }
 
-.friendName {
-  flex: 1;
-  min-width: 0;
+.name {
+  font-size: 0.82rem;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.playtime {
-  color: var(--muted, rgba(255, 255, 255, 0.55));
-  flex-shrink: 0;
+/* ── Dim text ─────────────────────────────────────────────── */
+.dim {
+  color: var(--muted);
+  font-weight: 400;
 }
 
-/* Light mode */
+/* ── Delta badge ──────────────────────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 0.12rem 0.38rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge[data-exceeded="true"] {
+  background: rgb(34 197 94 / 15%);
+  color: #4ade80;
+}
+
+.badge[data-exceeded="false"] {
+  background: rgb(239 68 68 / 12%);
+  color: #f87171;
+}
+
+/* ── Light mode ───────────────────────────────────────────── */
 @media (prefers-color-scheme: light) {
   html:not([data-theme="dark"]) .sidebar {
-    background: #ffffff;
-    border-color: rgba(0, 0, 0, 0.08);
+    background: #fff;
+    border-color: rgb(0 0 0 / 8%);
   }
-  html:not([data-theme="dark"]) .title {
+
+  html:not([data-theme="dark"]) .friend-cell {
     color: #1e293b;
   }
-  html:not([data-theme="dark"]) .empty {
-    color: rgba(0, 0, 0, 0.5);
-  }
-  html:not([data-theme="dark"]) .friendLink {
+
+  html:not([data-theme="dark"]) .cell {
     color: #1e293b;
   }
-  html:not([data-theme="dark"]) .friendLink:hover {
-    background: rgba(0, 0, 0, 0.04);
-  }
-  html:not([data-theme="dark"]) .avatarPlaceholder {
-    background: rgba(0, 0, 0, 0.08);
-    color: rgba(0, 0, 0, 0.5);
-  }
-  html:not([data-theme="dark"]) .playtime {
-    color: rgba(0, 0, 0, 0.5);
+
+  html:not([data-theme="dark"]) .avatar-placeholder {
+    background: rgb(0 0 0 / 8%);
+    color: rgb(0 0 0 / 50%);
   }
 }
 
 html[data-theme="light"] .sidebar {
-  background: #ffffff;
-  border-color: rgba(0, 0, 0, 0.08);
+  background: #fff;
+  border-color: rgb(0 0 0 / 8%);
 }
 
-html[data-theme="light"] .title {
+html[data-theme="light"] .friend-cell {
   color: #1e293b;
 }
 
-html[data-theme="light"] .empty {
-  color: rgba(0, 0, 0, 0.5);
-}
-
-html[data-theme="light"] .friendLink {
+html[data-theme="light"] .cell {
   color: #1e293b;
 }
 
-html[data-theme="light"] .friendLink:hover {
-  background: rgba(0, 0, 0, 0.04);
-}
-
-html[data-theme="light"] .avatarPlaceholder {
-  background: rgba(0, 0, 0, 0.08);
-  color: rgba(0, 0, 0, 0.5);
-}
-
-html[data-theme="light"] .playtime {
-  color: rgba(0, 0, 0, 0.5);
+html[data-theme="light"] .avatar-placeholder {
+  background: rgb(0 0 0 / 8%);
+  color: rgb(0 0 0 / 50%);
 }

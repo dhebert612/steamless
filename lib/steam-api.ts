@@ -3,6 +3,8 @@
  * We use in-memory cache + fetch cache to stay well under the limit.
  */
 
+import { formatPriceByIso } from "./currency";
+
 const PLAYER_CACHE_SECONDS = parseInt(
   process.env.STEAM_PLAYER_COUNT_CACHE_SECONDS ?? "600",
   10
@@ -16,10 +18,28 @@ const PRICE_CACHE_SECONDS = parseInt(
 /** Store region for pricing (e.g. 'us' USD, 'ca' CAD). Default: us */
 const STORE_CC = process.env.STEAM_STORE_CC ?? "us";
 
-/** In-memory cache: "appId:cc" -> { price, priceFormatted, discountPercent?, initialFormatted?, expiresAt } */
+/** Steam sometimes sends `discount_percent` as a string; normalize for comparisons and spreads. */
+function parseSteamDiscountPercent(raw: unknown): number | undefined {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return Math.round(raw);
+  }
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return undefined;
+}
+
+function normalizeSteamCurrencyIso(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const t = raw.trim();
+  return t ? t.toUpperCase() : undefined;
+}
+
+/** In-memory cache: "appId:cc" -> { price, priceFormatted, currency?, discountPercent?, initialPrice?, initialFormatted?, expiresAt } */
 const priceCache = new Map<
   string,
-  { price: number; priceFormatted: string; discountPercent?: number; initialFormatted?: string; expiresAt: number }
+  { price: number; priceFormatted: string; currency?: string; discountPercent?: number; initialPrice?: number; initialFormatted?: string; expiresAt: number }
 >();
 const playerCache = new Map<
   number,
@@ -87,8 +107,12 @@ async function fetchPlayerCount(appId: number): Promise<number | null> {
 export interface SteamPriceResult {
   price: number;
   priceFormatted: string;
+  /** ISO 4217 currency code Steam actually used (e.g. "EUR", "USD"). */
+  currency?: string;
   /** Discount percentage (0–100). Present when on sale. */
   discountPercent?: number;
+  /** Original price as a raw number (pre-discount). Used for currency conversion. */
+  initialPrice?: number;
   /** Original price formatted (e.g. "$39.99"). Present when discounted. */
   initialFormatted?: string;
 }
@@ -110,7 +134,9 @@ export async function getSteamPrice(
     return {
       price: cached.price,
       priceFormatted: cached.priceFormatted,
+      ...(cached.currency && { currency: cached.currency }),
       ...(cached.discountPercent != null && { discountPercent: cached.discountPercent }),
+      ...(cached.initialPrice != null && { initialPrice: cached.initialPrice }),
       ...(cached.initialFormatted && { initialFormatted: cached.initialFormatted }),
     };
   }
@@ -128,7 +154,9 @@ export async function getSteamPrice(
       priceCache.set(cacheKey, {
         price: result.price,
         priceFormatted: result.priceFormatted,
+        ...(result.currency && { currency: result.currency }),
         ...(result.discountPercent != null && { discountPercent: result.discountPercent }),
+        ...(result.initialPrice != null && { initialPrice: result.initialPrice }),
         ...(result.initialFormatted && { initialFormatted: result.initialFormatted }),
         expiresAt: Date.now() + PRICE_CACHE_SECONDS * 1000,
       });
@@ -158,21 +186,52 @@ async function fetchSteamPrice(
     }
     if (!price_overview?.final) return null;
 
-    const price = price_overview.final / 100;
+    const finalRaw =
+      typeof price_overview.final === "number" ? price_overview.final : 0;
+    const price = finalRaw / 100;
     const priceFormatted =
       price_overview.final_formatted ?? `$${price.toFixed(2)}`;
-    const discountPercent =
-      typeof price_overview.discount_percent === "number" && price_overview.discount_percent > 0
-        ? price_overview.discount_percent
+    const steamCurrency = normalizeSteamCurrencyIso(price_overview.currency);
+    const initialRaw =
+      typeof price_overview.initial === "number" && price_overview.initial > 0
+        ? price_overview.initial
         : undefined;
+    /** True when list price (cents) is above sale price — some regions omit or zero `discount_percent`. */
+    const onSaleByCents =
+      initialRaw != null && finalRaw > 0 && initialRaw > finalRaw;
+
+    let discountPercent = parseSteamDiscountPercent(price_overview.discount_percent);
+    if (discountPercent == null && onSaleByCents && initialRaw != null) {
+      const inferred = Math.round((1 - finalRaw / initialRaw) * 100);
+      if (inferred > 0 && inferred < 100) discountPercent = inferred;
+    }
+
+    let initialPrice =
+      onSaleByCents && initialRaw != null ? initialRaw / 100 : undefined;
+    if (
+      initialPrice == null &&
+      discountPercent != null &&
+      discountPercent > 0 &&
+      discountPercent < 100 &&
+      price > 0
+    ) {
+      const derived = price / (1 - discountPercent / 100);
+      if (derived > price * 1.001) initialPrice = derived;
+    }
+    const rawInitialFormatted =
+      typeof price_overview.initial_formatted === "string"
+        ? price_overview.initial_formatted.trim()
+        : "";
     const initialFormatted =
-      discountPercent && price_overview.initial_formatted
-        ? price_overview.initial_formatted
+      initialPrice != null && steamCurrency
+        ? rawInitialFormatted || formatPriceByIso(initialPrice, steamCurrency)
         : undefined;
     return {
       price,
       priceFormatted,
+      ...(steamCurrency && { currency: steamCurrency }),
       ...(discountPercent != null && { discountPercent }),
+      ...(initialPrice != null && { initialPrice }),
       ...(initialFormatted && { initialFormatted }),
     };
   } catch {
@@ -192,7 +251,7 @@ export interface SteamPackageDetails {
   price: number;
   /** Formatted price (e.g. "CDN$ 23.38") */
   priceFormatted: string;
-  /** Original price before discount, in dollars */
+  /** Original price before discount, as a raw number */
   initialPrice?: number;
   /** Formatted original price */
   initialFormatted?: string;
@@ -200,6 +259,8 @@ export interface SteamPackageDetails {
   discountPercent?: number;
   /** Bundle savings text (e.g. "Save 10% off all 2 items!") */
   saveText?: string;
+  /** ISO 4217 currency code Steam returned for this package (e.g. "USD", "EUR") */
+  currencyCode?: string;
 }
 
 const packageCache = new Map<
@@ -307,9 +368,17 @@ async function fetchPackageDetails(
 
     const initialCents = priceObj?.initial ?? 0;
     const finalCents = priceObj?.final ?? 0;
-    const discountPercent = priceObj?.discount_percent;
-    const currencyCode = priceObj?.currency ?? "USD";
-    const initialPrice = initialCents / 100;
+    const onSaleByCents =
+      initialCents > 0 && finalCents > 0 && initialCents > finalCents;
+
+    let discountPercent = parseSteamDiscountPercent(priceObj?.discount_percent);
+    if (discountPercent == null && onSaleByCents) {
+      const inferred = Math.round((1 - finalCents / initialCents) * 100);
+      if (inferred > 0 && inferred < 100) discountPercent = inferred;
+    }
+
+    const currencyCode = normalizeSteamCurrencyIso(priceObj?.currency) ?? "USD";
+    const initialPrice = onSaleByCents ? initialCents / 100 : undefined;
     const price = finalCents / 100;
 
     const formatPrice = (cents: number) => {
@@ -333,12 +402,15 @@ async function fetchPackageDetails(
         d.page_image ??
         `https://cdn.cloudflare.steamstatic.com/steam/apps/${apps[0]?.id ?? 0}/header.jpg`,
       apps,
+      currencyCode,
       price,
       priceFormatted: formatPrice(finalCents),
-      initialPrice: initialCents > 0 ? initialPrice : undefined,
+      initialPrice,
       initialFormatted:
-        initialCents > 0 && discountPercent ? formatPrice(initialCents) : undefined,
-      discountPercent,
+        initialPrice != null && discountPercent != null
+          ? formatPrice(initialCents)
+          : undefined,
+      ...(discountPercent != null && { discountPercent }),
       saveText: apps.length > 1 ? `Save on all ${apps.length} items!` : undefined,
     };
   } catch {
@@ -935,6 +1007,65 @@ export interface SteamGameSchema {
   gameName: string;
   achievements: SteamAchievementSchema[];
   stats: SteamStatSchema[];
+}
+
+/**
+ * Fetches game details (genres, developers, publisher) from Steam appdetails endpoint.
+ * Cached for 1 day. No API key required.
+ * @param appId Steam App ID
+ * @returns Object with genres, developers, and publisher arrays, or null if unavailable
+ */
+export async function getSteamAppDetails(
+  appId: number
+): Promise<{
+  genres: string[];
+  developers: string[];
+  publisher: string | null;
+} | null> {
+  try {
+    const res = await fetch(
+      `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us`,
+      { next: { revalidate: PRICE_CACHE_SECONDS } }
+    );
+    const data = await res.json();
+    const app = data?.[String(appId)];
+    if (!app?.success || !app.data) return null;
+
+    const appData = app.data;
+    
+    // Extract genres
+    const genres: string[] = [];
+    if (Array.isArray(appData.genres)) {
+      for (const g of appData.genres) {
+        if (typeof g.description === "string") {
+          genres.push(g.description);
+        }
+      }
+    }
+
+    // Extract developers
+    const developers: string[] = [];
+    if (Array.isArray(appData.developers)) {
+      for (const d of appData.developers) {
+        if (typeof d === "string") {
+          developers.push(d);
+        }
+      }
+    }
+
+    // Extract publisher
+    let publisher: string | null = null;
+    if (Array.isArray(appData.publishers) && appData.publishers.length > 0) {
+      const pub = appData.publishers[0];
+      if (typeof pub === "string") {
+        publisher = pub;
+      }
+    }
+
+    return { genres, developers, publisher };
+  } catch {
+    return null;
+  }
 }
 
 const gameSchemaCache = new Map<

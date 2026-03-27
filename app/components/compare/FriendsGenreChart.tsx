@@ -24,7 +24,18 @@ export default function FriendsGenreChart({ data }: FriendsGenreChartProps) {
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
 
-    const chartData = data.map((d) => ({
+    // Limit to top 8 slices, group rest as "Other" to prevent label overflow
+    const MAX_SLICES = 8;
+    let limitedData: FriendsGenreEntry[];
+    if (data.length > MAX_SLICES) {
+      const topSlices = data.slice(0, MAX_SLICES - 1);
+      const otherTotal = data.slice(MAX_SLICES - 1).reduce((sum, d) => sum + d.playtimeMinutes, 0);
+      limitedData = [...topSlices, { genre: "Other", playtimeMinutes: otherTotal }];
+    } else {
+      limitedData = data;
+    }
+
+    const chartData = limitedData.map((d) => ({
       genre: d.genre,
       value: Math.round(d.playtimeMinutes / 60),
     }));
@@ -71,6 +82,8 @@ export default function FriendsGenreChart({ data }: FriendsGenreChartProps) {
     series.labels.template.setAll({
       fill: am5.color(pieLabelFill(theme)),
       fontSize: 12,
+      oversizedBehavior: "hide",
+      text: "{category}: {valuePercentTotal.formatNumber('#.0')}%",
     });
     series.ticks.template.setAll({
       stroke: am5.color(pieTickStroke(theme)),
@@ -97,13 +110,19 @@ export default function FriendsGenreChart({ data }: FriendsGenreChartProps) {
       am5.Legend.new(root, {
         centerX: am5.percent(50),
         x: am5.percent(50),
-        layout: root.horizontalLayout,
+        layout: root.gridLayout,
+        marginTop: 10,
       })
     );
-    legend.labels.template.set("fill", am5.color(legendLabelFill(theme)));
-    legend.valueLabels.template.set("fill", am5.color(legendLabelFill(theme)));
-    // Only show top 4 genres in legend (data is pre-sorted)
-    legend.data.setAll(series.dataItems.slice(0, 4));
+    legend.labels.template.setAll({
+      fill: am5.color(legendLabelFill(theme)),
+      fontSize: 12,
+    });
+    legend.valueLabels.template.setAll({
+      fill: am5.color(legendLabelFill(theme)),
+      fontSize: 12,
+    });
+    legend.data.setAll(series.dataItems);
 
     return () => {
       root.dispose();

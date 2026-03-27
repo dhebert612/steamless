@@ -29,9 +29,9 @@ export default function Sort({ onSortChange }: SortProps) {
   };
 
   return (
-    <div className={styles.sortContainer}>
+    <div className={styles['sort-container']}>
       <button 
-        className={styles.sortButton}
+        className={styles['sort-button']}
         onClick={() => setIsOpen(!isOpen)}
       >
         sort: {selectedSort}
@@ -39,11 +39,11 @@ export default function Sort({ onSortChange }: SortProps) {
       </button>
 
       {isOpen && (
-        <div className={styles.sortDropdown}>
+        <div className={styles['sort-dropdown']}>
           {sortOptions.map((option) => (
             <button
               key={option.value}
-              className={`${styles.sortOption} ${
+              className={`${styles['sort-option']} ${
                 selectedSort === option.label ? styles.selected : ''
               }`}
               onClick={() => handleSortSelect(option)}

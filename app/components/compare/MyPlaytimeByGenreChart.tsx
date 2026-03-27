@@ -18,16 +18,37 @@ export interface MyPlaytimeByGenreEntry {
   playtimeMinutes: number;
 }
 
+type PlaytimeUnit = "minutes" | "hours" | "days";
+
 interface MyPlaytimeByGenreChartProps {
   data: MyPlaytimeByGenreEntry[];
+  unit: PlaytimeUnit;
 }
 
-export default function MyPlaytimeByGenreChart({ data }: MyPlaytimeByGenreChartProps) {
+function convertMinutes(minutes: number, unit: PlaytimeUnit) {
+  if (unit === "hours") return minutes / 60;
+  if (unit === "days") return minutes / (60 * 24);
+  return minutes;
+}
+
+function getUnitLabel(unit: PlaytimeUnit) {
+  if (unit === "hours") return "h";
+  if (unit === "days") return "d";
+  return "min";
+}
+
+export default function MyPlaytimeByGenreChart({ data, unit }: MyPlaytimeByGenreChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
+
+    const convertedData = data.map((entry) => ({
+      ...entry,
+      playtimeValue: convertMinutes(entry.playtimeMinutes, unit),
+    }));
+    const unitLabel = getUnitLabel(unit);
 
     const root = am5.Root.new(chartRef.current);
     root.setThemes([am5themes_Animated.new(root)]);
@@ -65,7 +86,7 @@ export default function MyPlaytimeByGenreChart({ data }: MyPlaytimeByGenreChartP
       fill: am5.color(axisLabelFill(theme)),
       fontSize: 13,
     });
-    yAxis.data.setAll(data);
+    yAxis.data.setAll(convertedData);
 
     const xAxis = chart.xAxes.push(
       am5xy.ValueAxis.new(root, {
@@ -85,7 +106,7 @@ export default function MyPlaytimeByGenreChart({ data }: MyPlaytimeByGenreChartP
     const tooltipLabelFill = am5.color(0xe2e8f0);
     const tooltip = am5.Tooltip.new(root, {
       pointerOrientation: "horizontal",
-      labelText: "{genre}: {valueX} min",
+      labelText: `{genre}: {valueX.formatNumber('#,###.##')} ${unitLabel}`,
       getFillFromSprite: false,
     });
     tooltip.get("background")?.setAll({ fill: am5.color(0x22c55e), strokeWidth: 0 });
@@ -95,7 +116,7 @@ export default function MyPlaytimeByGenreChart({ data }: MyPlaytimeByGenreChartP
       am5xy.ColumnSeries.new(root, {
         xAxis,
         yAxis,
-        valueXField: "playtimeMinutes",
+        valueXField: "playtimeValue",
         categoryYField: "genre",
         sequencedInterpolation: true,
         tooltip,
@@ -113,7 +134,7 @@ export default function MyPlaytimeByGenreChart({ data }: MyPlaytimeByGenreChartP
         ],
       }),
     });
-    series.data.setAll(data);
+    series.data.setAll(convertedData);
 
     const cursor = am5xy.XYCursor.new(root, {});
     cursor.lineX.setAll({ stroke: am5.color(cursorStroke(theme)), strokeOpacity: 0.5, strokeDasharray: [4, 4] });
@@ -123,7 +144,7 @@ export default function MyPlaytimeByGenreChart({ data }: MyPlaytimeByGenreChartP
     return () => {
       root.dispose();
     };
-  }, [data, theme]);
+  }, [data, theme, unit]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Your playtime by genre">

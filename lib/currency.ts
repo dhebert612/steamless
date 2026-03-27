@@ -1,6 +1,6 @@
 /**
- * Steam store region/currency codes. Verified to work with appdetails API.
- * Some codes (e.g. uk) may return USD; use gb for UK. Source: SteamDB.
+ * Steam store region/currency codes + display currencies.
+ * Steam codes verified with appdetails API. Display-only use USD + conversion.
  */
 export const CURRENCY_OPTIONS = [
   { code: "us", label: "USD ($)" },
@@ -21,6 +21,20 @@ export const CURRENCY_OPTIONS = [
   { code: "th", label: "THB (฿)" },
   { code: "tw", label: "TWD ($)" },
   { code: "za", label: "ZAR (R)" },
+  { code: "pl", label: "PLN (zł)" },
+  { code: "tr", label: "TRY (₺)" },
+  { code: "se", label: "SEK (kr)" },
+  { code: "dk", label: "DKK (kr)" },
+  { code: "hu", label: "HUF (Ft)" },
+  { code: "cn", label: "CNY (¥)" },
+  { code: "il", label: "ILS (₪)" },
+  { code: "ro", label: "RON (lei)" },
+  { code: "id", label: "IDR (Rp)" },
+  { code: "my", label: "MYR (RM)" },
+  { code: "ph", label: "PHP (₱)" },
+  { code: "cz", label: "CZK (Kč)" },
+  { code: "is", label: "ISK (kr)" },
+  { code: "ru", label: "RUB (₽)" },
 ] as const;
 
 export type CurrencyCode = (typeof CURRENCY_OPTIONS)[number]["code"];
@@ -35,8 +49,15 @@ export function isValidCurrency(code: string): code is CurrencyCode {
   return VALID_CURRENCIES.has(code);
 }
 
+/** Steam region codes that return native prices from appdetails API. */
+export const STEAM_NATIVE_CC = new Set([
+  "us", "ca", "gb", "de", "au", "jp", "br", "mx", "kr", "in", "ch", "nz",
+  "sg", "hk", "no", "th", "tw", "za",   "pl", "tr", "se", "dk", "hu", "cn",
+  "il", "ro", "id", "my", "ph", "cz", "ru",
+]);
+
 /** Map Steam region code to ISO 4217 currency code. */
-const CC_TO_CURRENCY: Record<string, string> = {
+export const CC_TO_CURRENCY: Record<string, string> = {
   us: "USD",
   ca: "CAD",
   gb: "GBP",
@@ -55,6 +76,20 @@ const CC_TO_CURRENCY: Record<string, string> = {
   th: "THB",
   tw: "TWD",
   za: "ZAR",
+  pl: "PLN",
+  tr: "TRY",
+  se: "SEK",
+  dk: "DKK",
+  hu: "HUF",
+  cn: "CNY",
+  il: "ILS",
+  ro: "RON",
+  id: "IDR",
+  my: "MYR",
+  ph: "PHP",
+  cz: "CZK",
+  is: "ISK",
+  ru: "RUB",
 };
 
 /** Format a price (in dollars) for the given Steam region code. */
@@ -65,8 +100,23 @@ export function formatPriceByCc(price: number, cc: string): string {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
+      currencyDisplay: "narrowSymbol",
     }).format(price);
   } catch {
     return `$${price.toFixed(2)}`;
+  }
+}
+
+/** Format an amount in an ISO 4217 code (e.g. Steam's `price_overview.currency`). */
+export function formatPriceByIso(amount: number, iso: string): string {
+  if (amount === 0) return "Free";
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: iso,
+      currencyDisplay: "narrowSymbol",
+    }).format(amount);
+  } catch {
+    return `${iso} ${amount.toFixed(2)}`;
   }
 }

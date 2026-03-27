@@ -20,8 +20,8 @@ html[data-theme="light"] .toggle {
 }
 
 .toggle:hover {
-  background: rgba(0, 102, 204, 0.1);
-  border-color: rgba(0, 102, 204, 0.4);
+  background: rgb(0 102 204 / 10%);
+  border-color: rgb(0 102 204 / 40%);
   color: var(--accent-color);
 }
 
@@ -31,5 +31,5 @@ html[data-theme="light"] .toggle {
 
 .toggle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.3);
+  box-shadow: 0 0 0 2px rgb(0 102 204 / 30%);
 }

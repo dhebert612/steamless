@@ -36,24 +36,27 @@ export async function GET() {
       });
     }
 
-    const results: MyValueGameEntry[] = [];
-    for (const g of withPlaytime.slice(0, 50)) {
-      const priceData = await getSteamPrice(g.appid);
-      const price = priceData?.price ?? 0;
-      if (price <= 0) continue;
+    const candidates = withPlaytime.slice(0, 50);
+    const BATCH = 5;
+    const settled: MyValueGameEntry[] = [];
 
-      const playtimeMinutes = g.playtime_forever;
-      const hoursPerDollar = playtimeMinutes / 60 / price;
-
-      results.push({
-        appId: g.appid,
-        name: g.name,
-        priceDollars: price,
-        playtimeMinutes,
-        hoursPerDollar,
-      });
-      await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < candidates.length; i += BATCH) {
+      const batch = candidates.slice(i, i + BATCH);
+      const priceResults = await Promise.all(batch.map((g) => getSteamPrice(g.appid)));
+      for (let j = 0; j < batch.length; j++) {
+        const g = batch[j];
+        const price = priceResults[j]?.price ?? 0;
+        if (price <= 0) continue;
+        settled.push({
+          appId: g.appid,
+          name: g.name,
+          priceDollars: price,
+          playtimeMinutes: g.playtime_forever,
+          hoursPerDollar: g.playtime_forever / 60 / price,
+        });
+      }
     }
+    const results = settled;
 
     results.sort((a, b) => b.hoursPerDollar - a.hoursPerDollar);
     const top = results.slice(0, 15);

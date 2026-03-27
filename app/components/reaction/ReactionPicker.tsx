@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import styles from './ReactionPicker.module.css';
 import { EmojiType, EMOJI_MAP, EMOJI_LIST } from '../../../lib/emojiConfig';
+import { useSessionUser } from '@/app/components/providers/SessionProvider';
 
 interface ReactionData {
   emoji: EmojiType;
@@ -29,7 +30,8 @@ export function ReactionPicker({
   const [reactions, setReactions] = useState<ReactionData[]>(initialReactions ?? []);
   const [showPicker, setShowPicker] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [userId, setUserId] = useState<number | null>(null);
+  const { user } = useSessionUser();
+  const userId = user?.userId ?? null;
   const pickerRef = useRef<HTMLDivElement>(null);
 
   // Build query param based on target type
@@ -43,16 +45,6 @@ export function ReactionPicker({
         return `profileUserId=${targetId}`;
     }
   }, [targetType, targetId]);
-
-  // Fetch current user session
-  useEffect(() => {
-    fetch('/api/auth/me')
-      .then((res) => res.json())
-      .then((data) => {
-        setUserId(data.user?.userId ?? null);
-      })
-      .catch(() => setUserId(null));
-  }, []);
 
   // Fetch reactions if not provided
   useEffect(() => {
@@ -138,12 +130,12 @@ export function ReactionPicker({
   );
 
   return (
-    <div className={`${styles.reactionContainer} ${loading ? styles.loading : ''}`}>
+    <div className={`${styles['reaction-container']} ${loading ? styles.loading : ''}`}>
       {/* Display existing reactions */}
       {reactions.map((reaction) => (
         <button
           key={reaction.emoji}
-          className={`${styles.reactionBadge} ${reaction.userReacted ? styles.userReacted : ''}`}
+          className={`${styles['reaction-badge']} ${reaction.userReacted ? styles['user-reacted'] : ''}`}
           onClick={() => handleToggleReaction(reaction.emoji)}
           disabled={!userId}
           title={
@@ -161,9 +153,9 @@ export function ReactionPicker({
 
       {/* Add reaction button with picker */}
       { availableEmojis.length > 0 && 
-        <div className={styles.pickerWrapper} ref={pickerRef}>
+        <div className={styles['picker-wrapper']} ref={pickerRef}>
             <button
-              className={styles.addButton}
+              className={styles['add-button']}
               onClick={() => setShowPicker(!showPicker)}
               disabled={!userId || availableEmojis.length === 0}
               title={!userId ? 'Login to react' : 'Add reaction'}
@@ -171,11 +163,11 @@ export function ReactionPicker({
               +
             </button>        
             {showPicker &&(
-            <div className={styles.emojiPicker}>
+            <div className={styles['emoji-picker']}>
               {availableEmojis.map((emoji) => (
                 <button
                   key={emoji}
-                  className={styles.emojiOption}
+                  className={styles['emoji-option']}
                   onClick={() => handleToggleReaction(emoji)}
                   title={emoji}
                 >

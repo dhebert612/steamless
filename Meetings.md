@@ -158,3 +158,74 @@ Redis caching (Fixed)
 ## What we're working on
 Finish tests and implementations on Stats page
 Implement CSS changes (UI)
+
+## 2026-03-09 
+
+David: 
+-Fix the scroll to the feed page 
+
+Andrew: 
+-Adding a table to the DB 
+
+Marco: 
+-Fixing the CSS bugs 
+
+Byron: 
+-Looking at ML algos 
+
+# Issues 
+- Production Images not showing 
+
+### 3/12/2026 
+
+## What we did and/or currently working on
+- CSS Styling 
+- Fix price issues 
+- Started the feed page fixes 
+- Looking at ML algorithms 
+- Did some mutation testing to our API routes
+
+## Issues 
+- Production bugs, images not showing 
+- Some of the CSS have not been applied correctly  
+
+## What are we going to do  
+- David will takeover API endpoints 
+- Get started to the ML algorithms and what we want to send to the AI or algo 
+- Byron am taking over the feed scrolling issue  
+
+## 2026-03-23 
+
+### What we did 
+- Fix problems in production images not loading 
+- Optimize some queries 
+- Fixed CSS in the Game Page 
+- Refactored the Session Provider for logging in 
+- Fix whitespace scroll 
+
+### Issues 
+- Graph prediction (Dependent on ML)
+- Pros & Cons for API endpoints
+
+### What are we doing to do 
+- Predictions 
+- ML algorithmn 
+- e2e testing  
+
+## 2026-03-25 
+
+### What we did 
+- Predicting upcoming games 
+- Finished converting the metrics for min/hours/day and added vulnerability scannning 
+- Playtime prediction 
+- Suggestion List / Quiz 
+
+### Issues 
+- The SteamAPI doesn't have an endpoint for upcoming games, SteamSpy doesn't work either
+- SteamSpy doesn't have average session just average time played 
+- Working on friends prediction, does't work if friends profile is private 
+
+
+### What are we going to do 
+- Try to finish the friends prediction 
+- Optimizations 

@@ -1,8 +1,8 @@
-.chartWrapper {
+.chart-wrapper {
   position: relative;
   width: 100%;
 }
 
-.chartSubtitle {
+.chart-subtitle {
   color: var(--muted-color, #666);
 }

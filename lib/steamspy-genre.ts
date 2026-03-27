@@ -1,14 +1,13 @@
 /**
  * SteamSpy API for genre-level playtime aggregation.
- * Fetches games by genre and computes average playtime.
  * @see https://steamspy.com/api.php (request=genre&genre=X)
  *
  * Response shape: { [appid: string]: { average_forever: number, ... } }
  * - Keys are Steam app IDs as strings (e.g. "730", "1172470")
- * - average_forever is playtime in seconds (displayed as "562:52" = minutes:seconds on SteamSpy)
+ * - average_forever and median_forever are in minutes (same units as the SteamSpy site totals)
+ * - Rate limit: 1 request per second
  */
 
-/** SteamSpy genre endpoint returns games keyed by app ID */
 interface SteamSpyGenreGame {
   appid: number;
   name: string;
@@ -56,7 +55,7 @@ export interface GenrePlaytime {
 
 /**
  * Fetches average and median playtime for a genre from SteamSpy.
- * SteamSpy returns games with average_forever and median_forever in seconds.
+ * SteamSpy returns average_forever and median_forever in minutes.
  */
 export async function getSteamSpyPlaytimeFullByGenre(
   genre: string
@@ -70,9 +69,21 @@ export async function getSteamSpyPlaytimeFullByGenre(
   try {
     const res = await fetch(
       `https://steamspy.com/api.php?request=genre&genre=${encodeURIComponent(genre)}`,
-      { cache: "no-store" }
+      {
+        cache: "no-store",
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; Steamless/1.0)" },
+      }
     );
+    if (!res.ok) {
+      console.error(`SteamSpy genre fetch HTTP ${res.status} for "${genre}"`);
+      return null;
+    }
     const data = (await res.json()) as Record<string, SteamSpyGenreGame>;
+
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      console.error(`SteamSpy unexpected response shape for "${genre}":`, data);
+      return null;
+    }
 
     const avgPlaytimes = Object.values(data)
       .map((g) => g?.average_forever)
@@ -81,12 +92,20 @@ export async function getSteamSpyPlaytimeFullByGenre(
       .map((g) => g?.median_forever)
       .filter((v): v is number => typeof v === "number" && v > 0);
 
-    if (avgPlaytimes.length === 0 || medPlaytimes.length === 0) return null;
+    if (avgPlaytimes.length === 0 || medPlaytimes.length === 0) {
+      console.error(
+        `SteamSpy "${genre}": no playtime data. games=${Object.keys(data).length}`
+      );
+      return null;
+    }
 
-    const sumAvgSeconds = avgPlaytimes.reduce((a, b) => a + b, 0);
-    const sumMedSeconds = medPlaytimes.reduce((a, b) => a + b, 0);
-    const avgMinutes = Math.round(sumAvgSeconds / avgPlaytimes.length / 60);
-    const medMinutes = Math.round(sumMedSeconds / medPlaytimes.length / 60);
+    // Values are already in minutes
+    const avgMinutes = Math.round(
+      avgPlaytimes.reduce((a, b) => a + b, 0) / avgPlaytimes.length
+    );
+    const medMinutes = Math.round(
+      medPlaytimes.reduce((a, b) => a + b, 0) / medPlaytimes.length
+    );
 
     cacheFull.set(key, {
       averagePlaytimeMinutes: avgMinutes,
@@ -96,7 +115,7 @@ export async function getSteamSpyPlaytimeFullByGenre(
 
     return { genre, averagePlaytimeMinutes: avgMinutes, medianPlaytimeMinutes: medMinutes };
   } catch (e) {
-    console.error("SteamSpy genre fetch failed:", e);
+    console.error(`SteamSpy genre fetch failed for "${genre}":`, e);
     return null;
   }
 }
@@ -112,8 +131,8 @@ export async function getSteamSpyPlaytimeByGenre(
 }
 
 /**
- * Fetches average and median playtime for multiple genres.
- * Runs sequentially to respect SteamSpy rate limits (~1 req/min).
+ * Fetches average and median playtime for multiple genres sequentially.
+ * Waits 1100ms between requests to respect SteamSpy's 1 req/sec rate limit.
  */
 export async function getSteamSpyPlaytimeFullByGenres(
   genres: readonly string[] = STEAMSPY_GENRES
@@ -125,7 +144,7 @@ export async function getSteamSpyPlaytimeFullByGenres(
     if (full != null && full.averagePlaytimeMinutes > 0) {
       results.push(full);
     }
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 1100));
   }
 
   results.sort((a, b) => b.averagePlaytimeMinutes - a.averagePlaytimeMinutes);

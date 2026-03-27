@@ -6,9 +6,10 @@
  * This is a client component because the search is fully interactive.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import GamesGrid from './components/home/GamesGrid';
+import { SteamLoginErrorBanner } from './components/auth/SteamLoginErrorBanner';
 import { Game } from '@prisma/client/edge';
 import Link from 'next/link';
 import styles from './page.module.css';
@@ -122,15 +123,18 @@ export default function Home() {
     }
 
   return (
-    <div className={styles.homePage}>
+    <div className={styles['home-page']}>
       <main className={styles.main}>
+        <Suspense fallback={null}>
+          <SteamLoginErrorBanner />
+        </Suspense>
         <h1>Steamless</h1>
         <p className={styles.subtitle}>Discover your next adventure.</p>
 
-        <div className={styles.searchWrapper} ref={searchWrapperRef}>
-          <div className={styles.searchInputContainer}>
+        <div className={styles['search-wrapper']} ref={searchWrapperRef}>
+          <div className={styles['search-input-container']}>
             <svg
-              className={styles.searchIcon}
+              className={styles['search-icon']}
               xmlns="http://www.w3.org/2000/svg"
               width="24"
               height="24"
@@ -160,14 +164,14 @@ export default function Home() {
           </div>
 
           {games.length > 0 && (
-            <ul id="search-results" role="listbox" className={styles.searchResults}>
+            <ul id="search-results" role="listbox" className={styles['search-results']}>
               {games.map((value, index) => (
                 <li
                   key={value.id}
                   id={`search-result-${index}`}
                   role="option"
                   aria-selected={index === focusedIndex}
-                  className={`${styles.searchResultItem}${index === focusedIndex ? ` ${styles.searchResultFocused}` : ''}`}
+                  className={`${styles['search-result-item']}${index === focusedIndex ? ` ${styles['search-result-focused']}` : ''}`}
                 >
                   <Link href={`/games/${value.id}`}>
                     {highlightMatch(value.name, searchedGame)}

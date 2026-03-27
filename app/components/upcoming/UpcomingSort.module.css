@@ -1,0 +1,108 @@
+.sort-container {
+  position: relative;
+  display: inline-block;
+  min-width: 220px;
+}
+
+.sort-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--background);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sort-button {
+    background-color: #1a1a1a;
+    border-color: #333;
+  }
+}
+
+html[data-theme="light"] .sort-button {
+  background-color: var(--background);
+  border-color: var(--border-color);
+}
+
+.sort-button:hover {
+  background-color: var(--tertiary-color);
+  border-color: var(--text-secondary);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sort-button:hover {
+    background-color: #252525;
+    border-color: #444;
+  }
+}
+
+html[data-theme="light"] .sort-button:hover {
+  background-color: var(--tertiary-color);
+  border-color: var(--text-secondary);
+}
+
+.arrow {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  transition: transform 0.2s ease;
+  margin-left: auto;
+}
+
+.sort-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.25rem;
+  background-color: var(--background);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  z-index: 10;
+  width: 100%;
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .sort-dropdown {
+    background-color: #1a1a1a;
+    border-color: #333;
+  }
+}
+
+.sort-option {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--text-color);
+}
+
+.sort-option:hover {
+  background: var(--accent-color);
+  color: white;
+}
+
+.sort-option.active {
+  background: var(--accent-color);
+  color: white;
+  font-weight: 600;
+}
+
+.sort-option:not(:last-child) {
+  border-bottom: 1px solid var(--border-color);
+}

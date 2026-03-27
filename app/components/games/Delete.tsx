@@ -15,7 +15,8 @@ export function Delete({ onDelete }: { onDelete: () => void }){
                 alignItems: 'center',
                 fontSize: '0.875rem',
                 fontWeight: '500',
-                transition: 'all 0.15s'
+                transition: 'all 0.15s',
+                height: '100%'
             }}
             onMouseEnter={(e) => {
                 e.currentTarget.style.background = '#dc2626';

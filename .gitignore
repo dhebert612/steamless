@@ -181,3 +181,9 @@ temp/
 
 # Claude 
 .claude/
+
+# stryker temp files
+.stryker-tmp
+
+# Build/coverage output at repo root only — not Next.js app/reports routes
+/reports/

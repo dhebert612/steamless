@@ -6,6 +6,7 @@ import styles from "./PlaytimeByGenreChart.module.css";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
 import { useTheme } from "@/app/hooks/useTheme";
+import { useCurrencyRates, formatPrice } from "@/app/hooks/useCurrencyRates";
 import {
   axisLabelFill,
   axisLabelFillSecondary,
@@ -19,6 +20,8 @@ export interface ValueScoreGame {
   priceDollars: number;
   averagePlaytimeMinutes: number;
   hoursPerDollar: number;
+  /** Price in USD per hour of playtime */
+  costPerHour?: number;
 }
 
 interface ValueScoreChartProps {
@@ -28,14 +31,25 @@ interface ValueScoreChartProps {
 export default function ValueScoreChart({ data }: ValueScoreChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
+  const { iso, rate } = useCurrencyRates();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
 
-    const chartData = data.map((d) => ({
-      ...d,
-      nameShort: d.name.length > 28 ? d.name.slice(0, 25) + "…" : d.name,
-    }));
+    const chartData = data
+      .map((d) => {
+        const hours = d.averagePlaytimeMinutes / 60;
+        const cph = hours > 0 ? d.priceDollars / hours : 0;
+        const barValue = cph > 0 ? (1 / cph) * 100 : 0;
+        return {
+          ...d,
+          nameShort: d.name.length > 28 ? d.name.slice(0, 25) + "…" : d.name,
+          barValue,
+          costPerHourFormatted: formatPrice(cph, iso, rate),
+          priceFormatted: formatPrice(d.priceDollars, iso, rate),
+        };
+      })
+      .sort((a, b) => b.barValue - a.barValue);
 
     const root = am5.Root.new(chartRef.current);
     root.setThemes([am5themes_Animated.new(root)]);
@@ -52,47 +66,53 @@ export default function ValueScoreChart({ data }: ValueScoreChartProps) {
         wheelX: "none",
         wheelY: "none",
         paddingTop: 8,
-        paddingBottom: 8,
+        paddingBottom: 60,
         paddingLeft: 8,
         paddingRight: 24,
       })
     );
 
-    const yAxis = chart.yAxes.push(
+    const xAxis = chart.xAxes.push(
       am5xy.CategoryAxis.new(root, {
         categoryField: "nameShort",
-        renderer: am5xy.AxisRendererY.new(root, {
-          inversed: true,
+        renderer: am5xy.AxisRendererX.new(root, {
           cellStartLocation: 0.1,
           cellEndLocation: 0.9,
-          minGridDistance: 20,
+          minGridDistance: 40,
         }),
       })
     );
-    yAxis.get("renderer").labels.template.setAll({
+    xAxis.get("renderer").labels.template.setAll({
       fill: am5.color(axisLabelFill(theme)),
-      fontSize: 12,
+      fontSize: 11,
+      rotation: -45,
+      centerY: am5.p50,
+      centerX: am5.p100,
+      paddingRight: 4,
     });
-    yAxis.data.setAll(chartData);
+    xAxis.data.setAll(chartData);
 
-    const xAxis = chart.xAxes.push(
+    const yAxis = chart.yAxes.push(
       am5xy.ValueAxis.new(root, {
-        renderer: am5xy.AxisRendererX.new(root, {}),
+        renderer: am5xy.AxisRendererY.new(root, {}),
         min: 0,
       })
     );
-    xAxis.get("renderer").grid.template.setAll({
+    yAxis.get("renderer").grid.template.setAll({
       stroke: am5.color(gridStroke(theme)),
       strokeOpacity: 0.4,
     });
-    xAxis.get("renderer").labels.template.setAll({
+    yAxis.get("renderer").labels.template.setAll({
       fill: am5.color(axisLabelFillSecondary(theme)),
       fontSize: 11,
     });
+    yAxis.get("renderer").labels.template.adapters.add("text", (text) => {
+      return text ? text + "%" : text;
+    });
 
     const valueTooltip = am5.Tooltip.new(root, {
-      pointerOrientation: "horizontal",
-      labelText: "{name}\n{valueX} h/$ · ${priceDollars}",
+      pointerOrientation: "vertical",
+      labelText: "{name}\n{costPerHourFormatted}/h · {priceFormatted}",
       getFillFromSprite: false,
     });
     valueTooltip.get("background")?.setAll({ fill: am5.color(0xd97706), strokeWidth: 0 });
@@ -102,18 +122,18 @@ export default function ValueScoreChart({ data }: ValueScoreChartProps) {
       am5xy.ColumnSeries.new(root, {
         xAxis,
         yAxis,
-        valueXField: "hoursPerDollar",
-        categoryYField: "nameShort",
+        valueYField: "barValue",
+        categoryXField: "nameShort",
         sequencedInterpolation: true,
         tooltip: valueTooltip,
       })
     );
     series.columns.template.setAll({
-      cornerRadiusBL: 6,
-      cornerRadiusBR: 6,
+      cornerRadiusTL: 6,
+      cornerRadiusTR: 6,
       strokeOpacity: 0,
       fillGradient: am5.LinearGradient.new(root, {
-        rotation: 0,
+        rotation: 90,
         stops: [
           { color: am5.color(0xf59e0b) },
           { color: am5.color(0xd97706) },
@@ -130,11 +150,11 @@ export default function ValueScoreChart({ data }: ValueScoreChartProps) {
     return () => {
       root.dispose();
     };
-  }, [data, theme]);
+  }, [data, theme, iso, rate]);
 
   return (
-    <div className={styles.chartWrapper} aria-label="Best value games (hours per dollar)">
-      <div ref={chartRef} style={{ width: "100%", height: "480px" }} />
+    <div className={styles.chartWrapper} aria-label="Best value games (value score)">
+      <div ref={chartRef} style={{ width: "100%", height: "520px" }} />
       <div className={styles.logoCover} aria-hidden />
     </div>
   );

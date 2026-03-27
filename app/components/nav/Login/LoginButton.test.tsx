@@ -3,25 +3,23 @@
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import { LoginButton } from "./LoginButton";
+import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
+
+function renderLoginButton(user: SessionUser | null = null) {
+  return render(
+    <SessionProvider initialUser={user}>
+      <LoginButton />
+    </SessionProvider>
+  );
+}
 
 describe("LoginButton", () => {
   beforeEach(() => {
     global.fetch = jest.fn();
   });
 
-  it("shows loading state initially", () => {
-    (global.fetch as jest.Mock).mockImplementation(
-      () => new Promise(() => {})
-    );
-    render(<LoginButton />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
-  });
-
   it("shows Sign in through Steam when not logged in", async () => {
-    (global.fetch as jest.Mock).mockResolvedValue({
-      json: () => Promise.resolve({ user: null }),
-    });
-    render(<LoginButton />);
+    renderLoginButton();
     await waitFor(() => {
       expect(screen.getByText("Sign in through Steam")).toBeInTheDocument();
     });
@@ -30,17 +28,11 @@ describe("LoginButton", () => {
   });
 
   it("shows user info and Log out when logged in", async () => {
-    (global.fetch as jest.Mock).mockResolvedValue({
-      json: () =>
-        Promise.resolve({
-          user: {
-            userId: 1,
-            username: "TestUser",
-            avatar: "https://example.com/avatar.jpg",
-          },
-        }),
+    renderLoginButton({
+      userId: 1,
+      username: "TestUser",
+      avatar: "https://example.com/avatar.jpg",
     });
-    render(<LoginButton />);
     await waitFor(() => {
       expect(screen.getByText("TestUser")).toBeInTheDocument();
     });

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import GameCard from './GameCard';
+import { useCurrencyRates } from '@/app/hooks/useCurrencyRates';
 import styles from './GamesGrid.module.css';
 
 interface TrendingGame {
@@ -24,6 +25,7 @@ interface TrendingData {
 }
 
 export default function GamesGrid() {
+  const { cc } = useCurrencyRates();
   const [data, setData] = useState<TrendingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -60,12 +62,30 @@ export default function GamesGrid() {
     }
 
     fetchTrending();
-  }, [currency]);
+  }, [cc]);
 
   if (loading) {
     return (
       <div className={styles.container}>
-        <div className={styles.loading}>Loading trending games...</div>
+        {[...Array(2)].map((_, si) => (
+          <section key={si} className={styles.section}>
+            <div className={styles['skeleton-section-title']} />
+            <div className={styles.grid}>
+              {[...Array(4)].map((_, ci) => (
+                <div key={ci} className={styles['skeleton-card']}>
+                  <div className={styles['skeleton-image']} />
+                  <div className={styles['skeleton-info']}>
+                    <div className={styles['skeleton-title']} />
+                    <div className={styles['skeleton-meta']}>
+                      <div className={styles['skeleton-price']} />
+                      <div className={styles['skeleton-stat']} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     );
   }

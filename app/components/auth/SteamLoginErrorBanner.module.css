@@ -1,0 +1,41 @@
+.banner {
+  margin: 0 auto 1.25rem;
+  max-width: 42rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  border: 1px solid var(--border-subtle, rgb(255 255 255 / 12%));
+  background: var(--banner-bg, rgb(220 160 40 / 12%));
+  color: var(--foreground, inherit);
+}
+
+.banner a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.banner strong {
+  font-weight: 600;
+}
+
+.dismiss {
+  margin-top: 0.65rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, rgb(255 255 255 / 20%));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  opacity: 0.9;
+}
+
+html[data-theme="light"] .banner {
+  background: rgb(180 120 0 / 10%);
+  border-color: rgb(0 0 0 / 12%);
+}

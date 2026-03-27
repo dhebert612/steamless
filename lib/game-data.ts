@@ -1,7 +1,14 @@
 import type { GameDetails, GameBundle, PlayerProgress, SimilarGame, FriendPlayingGame } from "./game-types";
 import { getSteamPlayerCount, getSteamPrice, getSteamPackageIds, getSteamPackageDetails, getSteamBundlesFromPage, getSteamPlayerAchievements, getSteamFriendList, getSteamOwnedGame, getSteamPlayerSummaries } from "./steam-api";
 import { getSteamSpyPlaytime } from "./steamspy";
-import { isValidCurrency, DEFAULT_CURRENCY, formatPriceByCc } from "./currency";
+import {
+  isValidCurrency,
+  DEFAULT_CURRENCY,
+  CC_TO_CURRENCY,
+  formatPriceByCc,
+  formatPriceByIso,
+} from "./currency";
+import { getRateToUsd, convertCurrency } from "./currency-rates";
 import { getGameFromDb, getSimilarGamesFromDb } from "./crud";
 
 /** Steam CDN URL for game header image (landscape, ~460×215). */
@@ -15,7 +22,7 @@ export function getSteamLibraryHeroUrl(appId: number): string {
 }
 
 /** Parse stored string (JSON array or comma-separated) into string[]. */
-function parseStringArray(value: string): string[] {
+export function parseStringArray(value: string): string[] {
   const trimmed = value?.trim();
   if (!trimmed) return [];
   try {
@@ -43,10 +50,13 @@ export async function getGame(
     currency === "uk" ? "gb" : currency === "eu" ? "de" : currency;
   const cc = normalized && isValidCurrency(normalized) ? normalized : DEFAULT_CURRENCY;
 
-  const [activePlayerCount, steamPrice, steamSpyPlaytime] = await Promise.all([
+  const iso = CC_TO_CURRENCY[cc] ?? "USD";
+
+  const [activePlayerCount, steamPrice, steamSpyPlaytime, rate] = await Promise.all([
     getSteamPlayerCount(id),
     getSteamPrice(id, cc),
     getSteamSpyPlaytime(id),
+    iso !== "USD" ? getRateToUsd(iso) : Promise.resolve(1),
   ]);
 
   const positiveReviews = dbGame.reviewGame.filter((r: { review: boolean }) => r.review).length;
@@ -65,14 +75,74 @@ export async function getGame(
 
   const priceNum = Number(dbGame.price);
 
+  let finalPrice: number;
+  let finalPriceFormatted: string | undefined;
+  let finalInitialFormatted: string | undefined;
+
+  if (steamPrice && steamPrice.price === 0) {
+    finalPrice = 0;
+    finalPriceFormatted = "Free";
+  } else if (steamPrice) {
+    const steamIso = steamPrice.currency?.toUpperCase();
+    if (!steamIso || steamIso === iso) {
+      // Steam returned the correct currency — use directly
+      finalPrice = steamPrice.price;
+      finalPriceFormatted = steamPrice.priceFormatted;
+      finalInitialFormatted =
+        steamPrice.initialFormatted ??
+        (steamPrice.initialPrice != null && steamIso
+          ? formatPriceByIso(steamPrice.initialPrice, steamIso)
+          : undefined);
+    } else {
+      // Mismatch: Steam returned a different currency — convert both final and initial prices
+      const converted = await convertCurrency(steamPrice.price, steamIso, iso);
+      if (converted != null) {
+        finalPrice = converted;
+        finalPriceFormatted = formatPriceByCc(converted, cc);
+        if (steamPrice.initialPrice != null) {
+          const convertedInitial = await convertCurrency(steamPrice.initialPrice, steamIso, iso);
+          if (convertedInitial != null) {
+            finalInitialFormatted = formatPriceByCc(convertedInitial, cc);
+          } else {
+            finalInitialFormatted =
+              steamPrice.initialFormatted ??
+              formatPriceByIso(steamPrice.initialPrice, steamIso);
+          }
+        }
+      } else {
+        // Conversion failed (rate missing) — fall back to whatever Steam returned
+        finalPrice = steamPrice.price;
+        finalPriceFormatted = steamPrice.priceFormatted;
+        finalInitialFormatted =
+          steamPrice.initialFormatted ??
+          (steamPrice.initialPrice != null
+            ? formatPriceByIso(steamPrice.initialPrice, steamIso)
+            : undefined);
+      }
+    }
+  } else if (priceNum === 0) {
+    finalPrice = 0;
+    finalPriceFormatted = "Free";
+  } else {
+    // No Steam price — fall back to DB price × exchange rate
+    if (rate == null) {
+      // Rate not available — show USD price rather than mislabel the currency
+      finalPrice = priceNum;
+      finalPriceFormatted = formatPriceByCc(priceNum, "us");
+    } else {
+      finalPrice = priceNum * rate;
+      finalPriceFormatted = formatPriceByCc(finalPrice, cc);
+    }
+  }
+
   return {
     id: dbGame.id,
     name: dbGame.name,
     releaseDate: releaseDateStr,
-    price: steamPrice?.price ?? priceNum,
-    priceFormatted: steamPrice?.priceFormatted,
+    price: finalPrice,
+    priceFormatted: finalPriceFormatted,
     discountPercent: steamPrice?.discountPercent,
-    initialFormatted: steamPrice?.initialFormatted,
+    initialFormatted: finalInitialFormatted,
     desc: dbGame.description ?? "",
     developers: parseStringArray(dbGame.developers),
     publisher: dbGame.publisher,
@@ -85,13 +155,12 @@ export async function getGame(
     reviewCount: totalReviews > 0 ? totalReviews : undefined,
     activePlayerCount: activePlayerCount ?? undefined,
     averagePlaytimeMinutes: steamSpyPlaytime?.averageForever ?? undefined,
-    ...(steamPrice?.discountPercent != null && { discountPercent: steamPrice.discountPercent }),
-    ...(steamPrice?.initialFormatted && { initialFormatted: steamPrice.initialFormatted }),
+    average2WeeksMinutes: steamSpyPlaytime?.average2Weeks ?? undefined,
   };
 }
 
 /** Overly broad genres that cause irrelevant matches (e.g. Strategy matches Dota 2 with Bloons TD 6) */
-const BROAD_GENRES = new Set([
+export const BROAD_STEAM_GENRES = new Set([
   "strategy",
   "action",
   "adventure",
@@ -153,7 +222,7 @@ export async function getSimilarGames(
 ): Promise<SimilarGame[]> {
   // Never use broad genres (Strategy, Action, etc.) - they match unrelated games.
   const genresToUse = genres.filter(
-    (g) => g?.trim() && !BROAD_GENRES.has(g.trim().toLowerCase())
+    (g) => g?.trim() && !BROAD_STEAM_GENRES.has(g.trim().toLowerCase())
   );
   const devs = developers ?? [];
   const cats = categories.filter((c) => c?.trim());
@@ -243,6 +312,7 @@ export async function getBundlesForGame(
   const normalized =
     currency === "uk" ? "gb" : currency === "eu" ? "de" : currency;
   const cc = normalized && isValidCurrency(normalized) ? normalized : DEFAULT_CURRENCY;
+  const iso = CC_TO_CURRENCY[cc] ?? "USD";
 
   const packageIds = await getSteamPackageIds(appId, cc);
   const details = await Promise.all(
@@ -253,14 +323,38 @@ export async function getBundlesForGame(
   for (const d of details) {
     if (!d || d.apps.length < 2) continue;
     if (!d.apps.some((a) => a.id === appId)) continue;
+
+    let bundlePrice = d.price;
+    let bundlePriceFormatted = d.priceFormatted;
+    let bundleInitialFormatted = d.initialFormatted;
+
+    // Detect currency mismatch (Steam returned a different currency than requested)
+    const bundleIso = (d.currencyCode ?? "USD").toUpperCase();
+    if (bundleIso !== iso && d.price > 0) {
+      const converted = await convertCurrency(d.price, bundleIso, iso);
+      if (converted != null) {
+        bundlePrice = converted;
+        bundlePriceFormatted = formatPriceByCc(converted, cc);
+        if (d.initialPrice != null) {
+          const convertedInitial = await convertCurrency(d.initialPrice, bundleIso, iso);
+          if (convertedInitial != null) {
+            bundleInitialFormatted = formatPriceByCc(convertedInitial, cc);
+          } else {
+            bundleInitialFormatted =
+              d.initialFormatted ?? formatPriceByIso(d.initialPrice, bundleIso);
+          }
+        }
+      }
+    }
+
     bundles.push({
       packageId: d.packageId,
       name: d.name,
       headerImage: d.headerImage,
       apps: d.apps,
-      price: d.price,
-      priceFormatted: d.priceFormatted,
-      initialFormatted: d.initialFormatted,
+      price: bundlePrice,
+      priceFormatted: bundlePriceFormatted,
+      initialFormatted: bundleInitialFormatted,
       discountPercent: d.discountPercent,
       saveText: d.saveText,
     });

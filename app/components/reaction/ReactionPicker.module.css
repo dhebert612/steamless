@@ -1,14 +1,13 @@
-.reactionContainer {
+.reaction-container {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-  flex-direction: row-reverse;
+  flex-flow: row-reverse wrap;
   justify-content: start;
   perspective: 1000px;
 }
 
-.reactionBadge {
+.reaction-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -20,56 +19,58 @@
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   user-select: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%), inset 0 1px 0 rgb(255 255 255 / 10%);
   position: relative;
   overflow: hidden;
 }
 
-.reactionBadge::before {
+.reaction-badge::before {
   content: '';
   position: absolute;
   top: 0;
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 15%), transparent);
   transition: left 0.5s ease;
 }
 
-.reactionBadge:hover::before {
+.reaction-badge:hover::before {
   left: 100%;
 }
 
-.reactionBadge:hover {
+.reaction-badge:hover {
   transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%), inset 0 1px 0 rgb(255 255 255 / 15%);
 }
 
-.reactionBadge:active {
+.reaction-badge:active {
   transform: translateY(0) scale(0.98);
   transition: all 0.1s ease;
 }
 
-.reactionBadge.userReacted {
+.reaction-badge.user-reacted {
   background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 50%, var(--highlight-color) 100%);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%), inset 0 1px 0 rgb(255 255 255 / 20%);
+  animation: pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.reactionBadge.userReacted:hover {
+.reaction-badge.user-reacted:hover {
   background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent-color) 50%, var(--highlight-color) 100%);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%), inset 0 1px 0 rgb(255 255 255 / 25%);
 }
 
-@keyframes popIn {
+@keyframes pop-in {
   0% {
     transform: scale(0.8);
     opacity: 0.5;
   }
+
   50% {
     transform: scale(1.1);
   }
+
   100% {
     transform: scale(1);
     opacity: 1;
@@ -78,11 +79,11 @@
 
 .emoji {
   line-height: 1;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1));
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 10%));
   transition: transform 0.2s ease;
 }
 
-.reactionBadge:hover .emoji {
+.reaction-badge:hover .emoji {
   transform: scale(1.2) rotate(-5deg);
   animation: wobble 0.5s ease;
 }
@@ -99,17 +100,17 @@
   min-width: 14px;
   text-align: center;
   padding: 2px 6px;
-  background: rgba(0, 0, 0, 0.1);
+  background: rgb(0 0 0 / 10%);
   border-radius: 10px;
   letter-spacing: 0.5px;
 }
 
-.reactionBadge.userReacted .count {
-  background: rgba(255, 255, 255, 0.2);
+.reaction-badge.user-reacted .count {
+  background: rgb(255 255 255 / 20%);
 }
 
 /* Add reaction button */
-.addButton {
+.add-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -125,7 +126,7 @@
   font-weight: 300;
 }
 
-.addButton:hover {
+.add-button:hover {
   border-color: var(--accent-color);
   border-style: solid;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent-color) 10%, transparent) 0%, color-mix(in srgb, var(--accent-hover) 10%, transparent) 100%);
@@ -134,12 +135,12 @@
 }
 
 /* Emoji picker dropdown */
-.pickerWrapper {
+.picker-wrapper {
   position: relative;
   display: inline-block;
 }
 
-.emojiPicker {
+.emoji-picker {
   position: absolute;
   bottom: 100%;
   left: 50%;
@@ -152,15 +153,15 @@
   border: 1px solid color-mix(in srgb, var(--accent-color) 30%, transparent);
   border-radius: 24px;
   box-shadow: 
-    0 10px 40px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(255, 255, 255, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 10px 40px rgb(0 0 0 / 20%),
+    0 0 0 1px rgb(255 255 255 / 5%),
+    inset 0 1px 0 rgb(255 255 255 / 10%);
   z-index: 100;
-  animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: slide-up 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   backdrop-filter: blur(10px);
 }
 
-.emojiPicker::before {
+.emoji-picker::before {
   content: '';
   position: absolute;
   bottom: -6px;
@@ -173,14 +174,14 @@
   border-bottom: 1px solid color-mix(in srgb, var(--accent-color) 30%, transparent);
 }
 
-.profileReactions .emojiPicker {
+.profile-reactions .emoji-picker {
   bottom: auto;
   top: 100%;
   margin-bottom: 0;
   margin-top: 8px;
 }
 
-.profileReactions .emojiPicker::before {
+.profile-reactions .emoji-picker::before {
   top: -6px;
   bottom: auto;
   border-right: none;
@@ -189,18 +190,19 @@
   border-top: 1px solid color-mix(in srgb, var(--accent-color) 30%, transparent);
 }
 
-@keyframes slideUp {
+@keyframes slide-up {
   from {
     opacity: 0;
     transform: translateX(-50%) translateY(10px) scale(0.9);
   }
+
   to {
     opacity: 1;
     transform: translateX(-50%) translateY(0) scale(1);
   }
 }
 
-.emojiOption {
+.emoji-option {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -214,7 +216,7 @@
   position: relative;
 }
 
-.emojiOption::after {
+.emoji-option::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -224,31 +226,31 @@
   transition: opacity 0.2s ease;
 }
 
-.emojiOption:hover {
+.emoji-option:hover {
   background: transparent;
   transform: scale(1.35) translateY(-4px);
 }
 
-.emojiOption:hover::after {
+.emoji-option:hover::after {
   opacity: 1;
 }
 
-.emojiOption:active {
+.emoji-option:active {
   transform: scale(1.1) translateY(0);
 }
 
-.emojiOption.selected {
+.emoji-option.selected {
   background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 100%);
 }
 
 /* Disabled state when not logged in */
-.addButton:disabled {
+.add-button:disabled {
   cursor: not-allowed;
   opacity: 0.4;
   transform: none;
 }
 
-.addButton:disabled:hover {
+.add-button:disabled:hover {
   border-color: var(--border-color);
   border-style: dashed;
   background: transparent;
@@ -263,7 +265,7 @@
   pointer-events: none;
 }
 
-.loading .reactionBadge {
+.loading .reaction-badge {
   animation: pulse 1.5s ease-in-out infinite;
 }
 
@@ -273,7 +275,7 @@
 }
 
 /* Ripple effect on click */
-.reactionBadge::after {
+.reaction-badge::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -281,13 +283,13 @@
   width: 0;
   height: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgb(255 255 255 / 30%);
   transform: translate(-50%, -50%);
   transition: width 0.3s ease, height 0.3s ease, opacity 0.3s ease;
   opacity: 0;
 }
 
-.reactionBadge:active::after {
+.reaction-badge:active::after {
   width: 120px;
   height: 120px;
   opacity: 0;

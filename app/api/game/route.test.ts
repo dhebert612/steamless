@@ -9,6 +9,15 @@ jest.mock("@/lib/steam-api", () => ({
   getSteamPrice: jest.fn().mockResolvedValue(null),
 }));
 
+jest.mock("@/lib/currency-session", () => ({
+  getEffectiveCurrency: jest.fn().mockResolvedValue("us"),
+}));
+
+jest.mock("@/lib/currency-rates", () => ({
+  toUsd: jest.fn().mockResolvedValue(null),
+  getRateToUsd: jest.fn().mockResolvedValue(1),
+}));
+
 import { getGames } from "@/lib/crud";
 
 function createMockRequest(url: string): NextRequest {
@@ -41,7 +50,9 @@ describe("GET /api/game", () => {
     const response = await GET(request);
     expect(response.status).toBe(200);
     const json = await response.json();
-    expect(json.games).toEqual(mockGames);
+    expect(json.games).toEqual(
+      mockGames.map((g) => ({ ...g, priceFormatted: expect.any(String) }))
+    );
     expect(getGames).toHaveBeenCalledWith(1, 12, undefined, undefined, undefined);
   });
 
@@ -81,7 +92,9 @@ describe("GET /api/game", () => {
     expect(response.status).toBe(200);
     const json = await response.json();
     expect(getGames).toHaveBeenCalledWith(1, 12, "Witcher", undefined, undefined);
-    expect(json.games).toEqual(mockGames);
+    expect(json.games).toEqual(
+      mockGames.map((g) => ({ ...g, priceFormatted: expect.any(String) }))
+    );
   });
 
   it("includes sortBy when provided", async () => {

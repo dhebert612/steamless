@@ -1,44 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 import styles from "./LoginButton.module.css";
 
-interface User {
-  userId: number;
-  steamId?: string;
-  username?: string;
-  avatar?: string;
-}
-
 export function LoginButton() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((res) => res.json())
-      .then((data) => {
-        setUser(data.user ?? null);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { user, setUser } = useSessionUser();
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    window.location.reload();
+    window.location.href = "/";
   };
-
-  if (loading) {
-    return <div className={styles.button} aria-hidden>Loading…</div>;
-  }
 
   if (user) {
     return (
       <div className={styles.user}>
-        <Link href="/profile" className={styles.profileLink}>
+        <Link href="/profile" className={styles['profile-link']}>
           {user.avatar && (
             <Image
               src={user.avatar}
@@ -70,7 +49,7 @@ export function LoginButton() {
       rel="noopener noreferrer"
     >
       <svg
-        className={styles.steamIcon}
+        className={styles['steam-icon']}
         viewBox="0 0 24 24"
         fill="currentColor"
         aria-hidden

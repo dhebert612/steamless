@@ -35,20 +35,24 @@ export async function GET() {
       });
     }
 
-    const results: PricePlaytimeEntry[] = [];
     const toFetch = withPlaytime.slice(0, 80);
-    for (const g of toFetch) {
-      const priceData = await getSteamPrice(g.appid);
-      const price = priceData?.price ?? 0;
-      if (price < 0) continue;
+    const BATCH = 5;
+    const results: PricePlaytimeEntry[] = [];
 
-      results.push({
-        appId: g.appid,
-        name: g.name,
-        priceDollars: price,
-        playtimeHours: g.playtime_forever / 60,
-      });
-      await new Promise((r) => setTimeout(r, 80));
+    for (let i = 0; i < toFetch.length; i += BATCH) {
+      const batch = toFetch.slice(i, i + BATCH);
+      const priceResults = await Promise.all(batch.map((g) => getSteamPrice(g.appid)));
+      for (let j = 0; j < batch.length; j++) {
+        const g = batch[j];
+        const price = priceResults[j]?.price ?? 0;
+        if (price < 0) continue;
+        results.push({
+          appId: g.appid,
+          name: g.name,
+          priceDollars: price,
+          playtimeHours: g.playtime_forever / 60,
+        });
+      }
     }
 
     return NextResponse.json(results, {

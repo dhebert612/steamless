@@ -7,6 +7,7 @@ import styles from "./PlaytimeByGenreChart.module.css";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
 import { useTheme } from "@/app/hooks/useTheme";
+import { useCurrencyRates, formatPrice } from "@/app/hooks/useCurrencyRates";
 import {
   axisLabelFillSecondary,
   gridStroke,
@@ -28,6 +29,7 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const router = useRouter();
+  const { iso, rate } = useCurrencyRates();
 
   useLayoutEffect(() => {
     if (!chartRef.current || data.length === 0) return;
@@ -86,13 +88,6 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
     });
 
     const tooltipLabelFill = am5.color(0xe2e8f0);
-    const tooltip = am5.Tooltip.new(root, {
-      pointerOrientation: "horizontal",
-      labelText: "{name}\n${priceLabel} · {playtimeLabel} hours",
-      getFillFromSprite: false,
-    });
-    tooltip.get("background")?.setAll({ fill: am5.color(0x0ea5e9), strokeWidth: 0 });
-    (tooltip as { get: (k: string) => { set: (k: string, v: unknown) => void } | undefined }).get("label")?.set("fill", tooltipLabelFill);
 
     const series = chart.series.push(
       am5xy.LineSeries.new(root, {
@@ -100,7 +95,8 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
         yAxis,
         valueXField: "priceDollars",
         valueYField: "playtimeHours",
-        tooltip,
+        /** No line between points — avoids one long path through all dots at the same price. */
+        connect: false,
       })
     );
 
@@ -108,12 +104,31 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
 
     series.bullets.push((root, _series, dataItem) => {
       const circle = am5.Circle.new(root, {
-        radius: 6,
+        radius: 7,
         fill: am5.color(0x0ea5e9),
         stroke: am5.color(0x0284c7),
         strokeWidth: 2,
+        cursorOverStyle: "pointer",
+        /** Non-empty so AmCharts enables hover tooltips; body comes from the adapter below. */
+        tooltipText: " ",
       });
-      circle.set("cursorOverStyle", "pointer");
+      circle.adapters.add("tooltipText", () => {
+        const ctx = dataItem.dataContext as {
+          name?: string;
+          priceFormatted?: string;
+          playtimeLabel?: string;
+        };
+        if (!ctx?.name) return "";
+        return `${ctx.name}\n${ctx.priceFormatted ?? ""} · ${ctx.playtimeLabel ?? ""} hours`;
+      });
+      circle.events.on("pointerover", () => {
+        const tip = circle.get("tooltip");
+        tip?.get("background")?.setAll({ fill: am5.color(0x0ea5e9), strokeWidth: 0 });
+        tip?.set("pointerOrientation", "horizontal");
+        (tip as { get?: (k: string) => { set: (k: string, v: unknown) => void } | undefined })?.get?.(
+          "label"
+        )?.set("fill", tooltipLabelFill);
+      });
       const dataContext = dataItem.dataContext as PricePlaytimeEntry | undefined;
       circle.events.on("click", () => {
         const appId = dataContext?.appId;
@@ -126,11 +141,13 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
 
     const dataWithLabels = data.map((d) => ({
       ...d,
-      priceLabel: d.priceDollars.toFixed(2),
+      priceDollars: d.priceDollars * rate,
+      priceFormatted: formatPrice(d.priceDollars, iso, rate),
       playtimeLabel: d.playtimeHours.toFixed(1),
     }));
     series.data.setAll(dataWithLabels);
 
+    /** No snapToSeries — it can steal hover from bullets; dots use their own tooltips. */
     const cursor = am5xy.XYCursor.new(root, {});
     cursor.lineX.setAll({ stroke: am5.color(cursorStroke(theme)), strokeOpacity: 0.5, strokeDasharray: [4, 4] });
     cursor.lineY.setAll({ stroke: am5.color(cursorStroke(theme)), strokeOpacity: 0.5, strokeDasharray: [4, 4] });
@@ -139,7 +156,7 @@ export default function PricePlaytimeChart({ data }: PricePlaytimeChartProps) {
     return () => {
       root.dispose();
     };
-  }, [data, theme, router]);
+  }, [data, theme, router, iso, rate]);
 
   return (
     <div className={styles.chartWrapper} aria-label="Price vs playtime scatter">

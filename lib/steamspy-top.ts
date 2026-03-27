@@ -8,7 +8,7 @@ interface SteamSpyTopGame {
   appid: number;
   name: string;
   price?: number; // cents
-  average_forever?: number; // seconds
+  average_forever?: number; // minutes
   owners?: string;
   [key: string]: unknown;
 }
@@ -57,12 +57,12 @@ export async function getTopValueGames(limit = 15): Promise<ValueScoreGame[]> {
     const games: ValueScoreGame[] = [];
     for (const g of Object.values(data)) {
       const priceCents = g?.price ?? 0;
-      const avgSeconds = g?.average_forever;
-      if (priceCents <= 0 || typeof avgSeconds !== "number" || avgSeconds <= 0)
+      const avgForever = g?.average_forever;
+      if (priceCents <= 0 || typeof avgForever !== "number" || avgForever <= 0)
         continue;
 
       const priceDollars = priceCents / 100;
-      const avgMinutes = avgSeconds / 60;
+      const avgMinutes = avgForever;
       const hoursPerDollar = avgMinutes / 60 / priceDollars;
 
       games.push({

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./page.module.css";
 import { EMOJI_MAP, type EmojiType } from "@/lib/emojiConfig";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 
 interface FeedItem {
     type: "reaction" | "comment" | "review";
@@ -75,9 +76,11 @@ export default function Following() {
     const [friendsLoading, setFriendsLoading] = useState(true);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
     const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+    const sidebarRef = useRef<HTMLElement | null>(null);
     const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const feedCacheRef = useRef<Map<number, FeedCache>>(new Map());
     const lastRefreshRef = useRef<number>(0);
+    const { user } = useSessionUser();
 
     const fetchFeed = useCallback(async (pageNum: number) => {
         if (loading) return;
@@ -108,13 +111,13 @@ export default function Following() {
     // Fetch friends list
     useEffect(() => {
         async function fetchFriends() {
-            try {
-                const meRes = await fetch('/api/auth/me');
-                if (!meRes.ok) return;
-                const meData = await meRes.json();
-                const steamId = meData.user?.steamId;
-                if (!steamId) return;
+            const steamId = user?.steamId;
+            if (!steamId) {
+                setFriendsLoading(false);
+                return;
+            }
 
+            try {
                 const friendsRes = await fetch(`/api/profile/steam/friends?steamId=${steamId}`);
                 if (!friendsRes.ok) return;
                 const friendsData = await friendsRes.json();
@@ -134,8 +137,7 @@ export default function Following() {
             }
         }
         fetchFriends();
-    }, []);
-
+    }, [user?.steamId]);
     // Initial load
     useEffect(() => {
         fetchFeed(1);
@@ -180,6 +182,41 @@ export default function Following() {
         };
     }, [loading, initialLoad, fetchFeed]);
 
+    // FIX (#81): Forward wheel events from whitespace to the feed scroll area.
+    //
+    // The page layout has .scroll-area (overflow-y: auto) as the feed's scroll
+    // container, but it only covers the feed column (~556px). The large whitespace
+    // areas — body background on the left/right of the 900px page-wrapper, and
+    // the flex gap between the feed and sidebar — are outside .scroll-area in the
+    // DOM, so wheel events there have nothing to scroll.
+    //
+    // This listener catches wheel events on the entire document and manually
+    // scrolls .scroll-area, UNLESS the cursor is over the sidebar (which has its
+    // own independent scroll). This makes whitespace behave as if it were part of
+    // the feed scroll zone without changing the two-scroll-zone architecture.
+    useEffect(() => {
+        const scrollArea = scrollAreaRef.current;
+        const sidebar = sidebarRef.current;
+        if (!scrollArea) return;
+
+        const handleWheel = (e: WheelEvent) => {
+            // Don't interfere if the user is scrolling over the sidebar —
+            // the sidebar has its own overflow-y: auto for the friends list.
+            if (sidebar && sidebar.contains(e.target as Node)) return;
+
+            // Don't interfere if already inside the scroll area — it handles
+            // its own scroll natively via overflow-y: auto.
+            if (scrollArea.contains(e.target as Node)) return;
+
+            // The wheel event landed on whitespace (body, page-wrapper gap, etc.)
+            // Forward it to the feed scroll area.
+            scrollArea.scrollTop += e.deltaY;
+        };
+
+        document.addEventListener('wheel', handleWheel, { passive: true });
+        return () => document.removeEventListener('wheel', handleWheel);
+    }, []);
+
     // Infinite scroll via IntersectionObserver on the scroll container
     useEffect(() => {
         if (!sentinelRef.current || !hasMore) return;
@@ -198,13 +235,13 @@ export default function Following() {
     }, [hasMore, loading, page, fetchFeed]);
 
     return (
-        <div className={styles.pageWrapper}>
+        <div className={styles['page-wrapper']}>
             <div className={styles.container}>
                 <h1 className={styles.title}>Following Feed</h1>
 
-                <div ref={scrollAreaRef} className={styles.scrollArea}>
+                <div ref={scrollAreaRef} className={styles['scroll-area']}>
                 {initialLoad && (
-                    <div className={styles.loadingContainer}>
+                    <div className={styles['loading-container']}>
                         <div className={styles.spinner} />
                         <p>Loading feed...</p>
                     </div>
@@ -218,7 +255,7 @@ export default function Following() {
                     {feed.map((item, index) => (
                         <div key={`${item.type}-${item.id}-${index}`} className={styles.card}>
                             {/* Top row: avatar + user info */}
-                            <div className={styles.cardTop}>
+                            <div className={styles['card-top']}>
                                 <Image
                                     src={item.profilePicture || "/default-avatar.png"}
                                     alt={item.username}
@@ -227,8 +264,8 @@ export default function Following() {
                                     className={styles.avatar}
                                     unoptimized
                                 />
-                                <div className={styles.cardHeader}>
-                                    <div className={styles.userRow}>
+                                <div className={styles['card-header']}>
+                                    <div className={styles['user-row']}>
                                         <span className={styles.username}>{item.username}</span>
                                         <span className={styles.action}>
                                             {item.type === "review"
@@ -244,30 +281,30 @@ export default function Following() {
 
                             {/* Content area */}
                             {item.type === "review" && item.review !== undefined && (
-                                <span className={`${styles.reviewBadge} ${item.review ? styles.positive : styles.negative}`}>
+                                <span className={`${styles['review-badge']} ${item.review ? styles.positive : styles.negative}`}>
                                     {item.review ? "👍 Recommended" : "👎 Not Recommended"}
                                 </span>
                             )}
 
                             {item.type === "comment" && item.comment && (
-                                <p className={styles.commentText}>&ldquo;{item.comment}&rdquo;</p>
+                                <p className={styles['comment-text']}>&ldquo;{item.comment}&rdquo;</p>
                             )}
 
                             {item.type === "reaction" && item.emoji && (
-                                <span className={styles.reactionEmoji}>
+                                <span className={styles['reaction-emoji']}>
                                     {EMOJI_MAP[item.emoji as EmojiType] || item.emoji}
                                 </span>
                             )}
 
                             {/* Game preview image */}
                             {item.gameId && (
-                                <Link href={`/games/${item.gameId}`} className={styles.gamePreview}>
+                                <Link href={`/games/${item.gameId}`} className={styles['game-preview']}>
                                     <Image
                                         src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${item.gameId}/library_600x900.jpg`}
                                         alt={item.gameName || "Game"}
                                         width={460}
                                         height={15}
-                                        className={styles.gameImage}
+                                        className={styles['game-image']}
                                         unoptimized
                                     />
                                 </Link>
@@ -279,45 +316,45 @@ export default function Following() {
                 {/* Sentinel element for infinite scroll */}
                 <div ref={sentinelRef} className={styles.sentinel}>
                     {loading && !initialLoad && (
-                        <div className={styles.loadingContainer}>
+                        <div className={styles['loading-container']}>
                             <div className={styles.spinner} />
                         </div>
                     )}
                 </div>
 
                 {!hasMore && feed.length > 0 && (
-                    <p className={styles.endMessage}>You&apos;re all caught up!</p>
+                    <p className={styles['end-message']}>You&apos;re all caught up!</p>
                 )}
             </div>
             </div>
 
             {/* Friends Sidebar */}
-            <aside className={styles.sidebar}>
-                <h2 className={styles.sidebarTitle}>Friends</h2>
-                <div className={styles.friendsList}>
+            <aside ref={sidebarRef} className={styles.sidebar}>
+                <h2 className={styles['sidebar-title']}>Friends</h2>
+                <div className={styles['friends-list']}>
                     {friendsLoading ? (
-                        <div className={styles.sidebarLoading}>
+                        <div className={styles['sidebar-loading']}>
                             <div className={styles.spinner} />
                         </div>
                     ) : friends.length === 0 ? (
-                        <p className={styles.noFriends}>No friends found</p>
+                        <p className={styles['no-friends']}>No friends found</p>
                     ) : (
                         friends.map((friend) => (
-                            <div key={friend.steamid} className={styles.friendItem}>
-                                <div className={styles.friendAvatarWrapper}>
+                            <div key={friend.steamid} className={styles['friend-item']}>
+                                <div className={styles['friend-avatar-wrapper']}>
                                     <Image
                                         src={friend.avatarfull || "/default-avatar.png"}
                                         alt={friend.personaname || "Friend"}
                                         width={36}
                                         height={36}
-                                        className={styles.friendAvatar}
+                                        className={styles['friend-avatar']}
                                         unoptimized
                                     />
-                                    <span className={`${styles.statusDot} ${friend.personastate && friend.personastate > 0 ? styles.online : styles.offline}`} />
+                                    <span className={`${styles['status-dot']} ${friend.personastate && friend.personastate > 0 ? styles.online : styles.offline}`} />
                                 </div>
-                                <div className={styles.friendInfo}>
-                                    <span className={styles.friendName}>{friend.personaname || "Unknown"}</span>
-                                    <span className={styles.friendStatus}>{getStatusText(friend.personastate)}</span>
+                                <div className={styles['friend-info']}>
+                                    <span className={styles['friend-name']}>{friend.personaname || "Unknown"}</span>
+                                    <span className={styles['friend-status']}>{getStatusText(friend.personastate)}</span>
                                 </div>
                             </div>
                         ))

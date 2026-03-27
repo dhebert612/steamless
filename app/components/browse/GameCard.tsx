@@ -43,14 +43,14 @@ export default function GameCard({ id, name, price, priceFormatted, searchQuery 
   };
 
   return (
-    <Link href={`/games/${id}`} className={styles.gameCard}>
-      <div className={styles.imageContainer}>
+    <Link href={`/games/${id}`} className={styles['game-card']}>
+      <div className={styles['image-container']}>
         <Image 
           src={imageUrl} 
           alt={name}
           fill
           sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
-          className={styles.gameImage}
+          className={styles['game-image']}
           onError={(e) => {
             e.currentTarget.style.display = 'none';
           }}
@@ -59,9 +59,9 @@ export default function GameCard({ id, name, price, priceFormatted, searchQuery 
           <span>No Image</span>
         </div>
       </div>
-      <div className={styles.gameInfo}>
-        <h3 className={styles.gameName}>{renderHighlightedName()}</h3>
-        <p className={styles.gamePrice}>{displayPrice}</p>
+      <div className={styles['game-info']}>
+        <h3 className={styles['game-name']}>{renderHighlightedName()}</h3>
+        <p className={styles['game-price']}>{displayPrice}</p>
       </div>
     </Link>
   );

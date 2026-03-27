@@ -8,15 +8,17 @@ import { prefetchReportsPublic } from "@/lib/reports-prefetch";
 import { LoginButton } from "./Login/LoginButton";
 import { CurrencySelector } from "./CurrencySelector";
 import { ThemeToggle } from "./ThemeToggle";
+import { useSessionUser } from "@/app/components/providers/SessionProvider";
 import styles from "./Navbar.module.css";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/browse", label: "Browse" },
+  { href: "/upcoming", label: "Upcoming" },
   { href: "/following", label: "Following", requiresAuth: true },
   { href: "/reports", label: "Reports" },
-  // { href: "/upcoming", label: "Upcoming" }, // Hidden for now
   { href: "/compare", label: "Compare", requiresAuth: true },
+  { href: "/recommendations", label: "For You", requiresAuth: true },
 ] as const;
 
 interface User {
@@ -32,7 +34,7 @@ export default function Navbar({
   currentCurrency?: string;
 }) {
   const [logoError, setLogoError] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useSessionUser();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export default function Navbar({
       <div className={styles.logo}>
         <Link href="/">
           {logoError ? (
-            <div className={styles.logoPlaceholder}>Logo</div>
+            <div className={styles['logo-placeholder']}>Logo</div>
           ) : (
             <Image
               src="/steamless_logo.jpg"

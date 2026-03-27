@@ -5,11 +5,17 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { GameDetails, GameBundle, PlayerProgress } from "@/lib/game-types";
-import GameDescription from "./GameDescription";
+import GameDescription, { enjoymentEmoji } from "./GameDescription";
+import { SessionProvider, type SessionUser } from "@/app/components/providers/SessionProvider";
+import { predictPlaytime } from "@/lib/playtime-prediction";
 
 /** Renders GameDescription and waits for GameComments async fetch to complete (avoids act() warnings). */
-async function renderAndWait(ui: React.ReactElement) {
-  const result = render(ui);
+async function renderAndWait(ui: React.ReactElement, user: SessionUser | null = null) {
+  const result = render(
+    <SessionProvider initialUser={user}>
+      {ui}
+    </SessionProvider>
+  );
   await waitFor(
     () => {
       const signInLink = screen.queryByRole("link", { name: /sign in through steam/i });
@@ -23,9 +29,6 @@ async function renderAndWait(ui: React.ReactElement) {
 
 beforeEach(() => {
   global.fetch = jest.fn((url: string) => {
-    if (url.includes("/api/auth/me")) {
-      return Promise.resolve({ json: () => Promise.resolve({ user: null }) } as Response);
-    }
     if (url.includes("/api/comment/game/")) {
       return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
     }
@@ -34,6 +37,26 @@ beforeEach(() => {
     }
     return Promise.reject(new Error(`Unexpected fetch: ${url}`));
   }) as jest.Mock;
+});
+
+describe('enjoymentEmoji helper', () => {
+  test('returns No reviews for null or NaN', () => {
+    expect(enjoymentEmoji(null)).toEqual({ emoji: '😶', label: 'No reviews' });
+    expect(enjoymentEmoji(Number.NaN)).toEqual({ emoji: '😶', label: 'No reviews' });
+  });
+
+  test('returns correct emoji and label for thresholds', () => {
+    expect(enjoymentEmoji(95)).toEqual({ emoji: '😁', label: 'Very positive' });
+    expect(enjoymentEmoji(80)).toEqual({ emoji: '😁', label: 'Very positive' });
+    expect(enjoymentEmoji(79.9)).toEqual({ emoji: '🙂', label: 'Mostly positive' });
+    expect(enjoymentEmoji(60)).toEqual({ emoji: '🙂', label: 'Mostly positive' });
+    expect(enjoymentEmoji(50)).toEqual({ emoji: '😐', label: 'Mixed' });
+    expect(enjoymentEmoji(40)).toEqual({ emoji: '😐', label: 'Mixed' });
+    expect(enjoymentEmoji(30)).toEqual({ emoji: '😕', label: 'Mostly negative' });
+    expect(enjoymentEmoji(20)).toEqual({ emoji: '😕', label: 'Mostly negative' });
+    expect(enjoymentEmoji(10)).toEqual({ emoji: '😠', label: 'Very negative' });
+    expect(enjoymentEmoji(0)).toEqual({ emoji: '😠', label: 'Very negative' });
+  });
 });
 
 const defaultGame: GameDetails = {
@@ -200,10 +223,77 @@ describe("GameDescription", () => {
     expect(screen.getByText("Game artwork")).toBeInTheDocument();
   });
 
-  it("renders Charts placeholder", async () => {
+  it("renders Playtime Prediction section (chart shows unavailable when API fetch is not mocked)", async () => {
     await renderAndWait(<GameDescription game={defaultGame} />);
-    expect(screen.getByRole("heading", { name: "Charts" })).toBeInTheDocument();
-    expect(screen.getByText("Charts coming soon")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Playtime Prediction" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("Playtime data unavailable.")).toBeInTheDocument();
+    });
+  });
+
+  /**
+   * Mutation-hardened: UI must reflect the same `predictPlaytime` output as the API would return.
+   * Wrong trend thresholds, swapped axes, or dropping the fetch success path should fail here.
+   */
+  describe("Playtime Prediction with mocked API success", () => {
+    const AVERAGE_FOREVER = 6000;
+    const AVERAGE_2W = 6600;
+    const predictionPayload = {
+      averageForever: AVERAGE_FOREVER,
+      average2Weeks: AVERAGE_2W,
+      medianForever: 5800,
+      prediction: predictPlaytime(AVERAGE_FOREVER, AVERAGE_2W),
+    };
+
+    beforeEach(() => {
+      global.fetch = jest.fn((url: string) => {
+        if (url.includes(`/api/games/${defaultGame.id}/playtime-stats`)) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(predictionPayload),
+          } as Response);
+        }
+        if (url.includes("/api/comment/game/")) {
+          return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
+        }
+        if (url.includes("/api/review/game/")) {
+          return Promise.resolve({ json: () => Promise.resolve({ review: [] }) } as Response);
+        }
+        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+      }) as jest.Mock;
+    });
+
+    it("renders Rising trend and formatted stats aligned with predictPlaytime output", async () => {
+      expect(predictionPayload.prediction.trend).toBe("rising");
+
+      await renderAndWait(<GameDescription game={defaultGame} />);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Loading playtime data…")).not.toBeInTheDocument();
+      });
+      expect(screen.queryByText("Playtime data unavailable.")).not.toBeInTheDocument();
+
+      expect(screen.getAllByText("100h").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("110h").length).toBeGreaterThanOrEqual(1);
+
+      const trendBadge = document.querySelector('[data-trend="rising"]');
+      expect(trendBadge).not.toBeNull();
+      expect(trendBadge).toHaveTextContent("↑");
+      expect(trendBadge).toHaveTextContent("Rising");
+
+      const { confidence, predictedNextMonth } = predictionPayload.prediction;
+      const sub = screen.getByText(
+        new RegExp(`${confidence}% confidence · next`)
+      );
+      expect(sub).toBeInTheDocument();
+      expect(sub.textContent).toContain(
+        predictedNextMonth >= 60
+          ? predictedNextMonth % 60 === 0
+            ? `${Math.floor(predictedNextMonth / 60)}h`
+            : `${Math.floor(predictedNextMonth / 60)}h ${predictedNextMonth % 60}m`
+          : `${predictedNextMonth} min`
+      );
+    });
   });
 
   it("renders Play Now button with steam protocol to open game store page", async () => {
@@ -295,19 +385,10 @@ describe("GameDescription", () => {
     });
 
     it("shows comment input when user is logged in", async () => {
-      (global.fetch as jest.Mock).mockImplementation((url: string) => {
-        if (url.includes("/api/auth/me")) {
-          return Promise.resolve({ json: () => Promise.resolve({ user: { userId: 1 } }) } as Response);
-        }
-        if (url.includes("/api/comment/game/")) {
-          return Promise.resolve({ json: () => Promise.resolve({ comments: [] }) } as Response);
-        }
-        if (url.includes("/api/review/game/")) {
-          return Promise.resolve({ json: () => Promise.resolve({ review: [] }) } as Response);
-        }
-        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
-      });
-      await renderAndWait(<GameDescription game={defaultGame} />);
+      await renderAndWait(
+        <GameDescription game={defaultGame} />,
+        { userId: 1, username: "TestUser" }
+      );
       await waitFor(() => {
         expect(screen.getByPlaceholderText(/Share your thoughts/i)).toBeInTheDocument();
       });
